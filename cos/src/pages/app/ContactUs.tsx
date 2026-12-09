@@ -784,7 +784,12 @@ function StillNeedHelpSection() {
         <h2 className="text-3xl font-medium text-white sm:text-4xl md:text-5xl">
           Still need help?
         </h2>
-        <p className="mt-4 text-3xl text-[#FC7844] sm:text-4xl md:text-5xl">
+        <p className="mx-auto mt-4 max-w-xl text-sm text-gray-300 sm:text-base">
+          Our team is here to help with your questions about auctions, shipping
+          and buying a vehicle. Call or message us and we will get back to you
+          as soon as possible.
+        </p>
+        <p className="mt-6 text-3xl text-[#FC7844] sm:text-4xl md:text-5xl">
           03275877890
         </p>
       </div>

@@ -122,8 +122,11 @@ def give_customer_role(user):
 
 def create_missing_customers():
     """Makes a Customer for every existing Seller, Buyer and Auction User that has none. Safe to run again."""
+    if not frappe.db.exists("DocType", CUSTOMER):
+        print("ERPNext is not installed on this site (there is no Customer doctype). Install it first: bench get-app erpnext, then bench --site <site> install-app erpnext.")
+        return
     if not available():
-        print("The Customer doctype or its Cars on Ship User field is missing; run bench migrate first.")
+        print("The Customer doctype exists, but its Cars on Ship User field does not yet. Run: bench --site carsonship.com migrate")
         return
     users = frappe.get_all(
         "User",

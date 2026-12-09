@@ -28,6 +28,10 @@ import {
 import CitySelect from '@/components/ui/CitySelect';
 
 import { submitAdWithFiles, updateAdWithFiles, fetchAdForEdit } from '@/api/ad';
+import { getMakes, getModels, getYears } from '@/api/frappe-rest-api';
+import { claimApiVerification, requestVerification, type FoundCar } from '@/api/auctionVerification';
+import AuctionCarLookup from '@/components/ui/AuctionCarLookup';
+import VerifySheetDialog, { type VerificationPayment } from '@/components/ui/VerifySheetDialog';
 import CarInfoModal from '@/components/ui/CarInfoModal';
 import type {
   Gearbox,
@@ -483,6 +487,14 @@ export default function Addcar() {
   // Photos already on the ad being edited (the seller can drop some).
   const [existingImages, setExistingImages] = useState<{ image: string; image_type?: 'Interior' | 'Exterior'; show_on_card?: 0 | 1 }[]>([]);
   const [loadedEditFor, setLoadedEditFor] = useState<string | null>(null);
+  // The car found in the auction service (auction house + date + lot number). When it has an auction sheet the ad is
+  // verified for free and the "Verified Auction Sheet" box is ticked and locked.
+  const [foundCar, setFoundCar] = useState<FoundCar | null>(null);
+  // The seller's own tick on the "Verified Auction Sheet" box (an ordinary ad): saving then asks for the verification fee.
+  const [wantsVerification, setWantsVerification] = useState(false);
+  const [showVerifyDialog, setShowVerifyDialog] = useState(false);
+  // The ad being edited: already verified (or waiting to be) means the box is ticked and locked.
+  const [adVerification, setAdVerification] = useState<{ verified: boolean; status: string }>({ verified: false, status: '' });
 
   const editQuery = useQuery({
     queryKey: ['ad-edit', editName],
@@ -497,6 +509,7 @@ export default function Addcar() {
     const filled = formDataFromAd(editDoc);
     setFormData(filled);
     setAskForPrice(!Number(editDoc.price));
+    setAdVerification({ verified: flag(editDoc.verified_auction_sheet), status: str(editDoc.verification_status) });
     // A personal car opens in the short personal form, any other ad in the full form.
     setMode(filled.personalCar ? 'personal' : 'main');
     setSelectedCarInfo(
@@ -517,7 +530,7 @@ export default function Addcar() {
   const videoErrorTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const showMediaErrors = (errors: string[]) => {
     clearTimeout(mediaErrorTimer.current);
-    showMediaErrors(errors);
+    setMediaErrors(errors);
     if (errors.length > 0) mediaErrorTimer.current = setTimeout(() => setMediaErrors([]), 2000);
   };
   const showVideoError = (message: string) => {
@@ -831,6 +844,73 @@ export default function Addcar() {
     setIsModalOpen(false);
   };
 
+  // ── Fill the form from the car found in the auction service ────
+  // Names are compared without case, spaces or punctuation ("MERCEDES BENZ" = "Mercedes-Benz"). A value with no match on
+  // our side is left empty for the seller to pick.
+  const applyFoundCar = async (car: FoundCar) => {
+    const norm = (v: string) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const pick = (list: { name: string }[], value: string) => {
+      const n = norm(value);
+      return n ? list.find((o) => norm(o.name) === n)?.name ?? '' : '';
+    };
+    setFoundCar(car);
+    setWantsVerification(false);
+
+    let make = '';
+    let model = '';
+    let year = '';
+    try {
+      const allMakes = await queryClient.ensureQueryData({ queryKey: ['makes'], queryFn: getMakes });
+      make = pick(allMakes, car.make);
+      if (make) {
+        const makeModels = await queryClient.ensureQueryData({ queryKey: ['models', make], queryFn: () => getModels(make) });
+        model = pick(makeModels, car.model);
+      }
+      const allYears = await queryClient.ensureQueryData({ queryKey: ['years'], queryFn: getYears });
+      year = allYears.map((y) => String(y.year)).find((y) => y === String(car.year)) ?? '';
+    } catch {
+      // the reference lists could not be loaded: the seller picks the car info themselves
+    }
+    const carInfoMatched = !!(make && model && year);
+
+    const gear = /^(a|f?at|iat|cvt|dct)/i.test(car.transmission)
+      ? gearboxes.find((g: Gearbox) => /auto|cvt/i.test(g.name))?.name ?? ''
+      : /^m/i.test(car.transmission)
+        ? gearboxes.find((g: Gearbox) => /manual/i.test(g.name))?.name ?? ''
+        : '';
+    const fuel = pick(fuelTypes, car.fuel);
+    const drive = pick(driveTypes, car.drive);
+    const colour = pick(colours, car.colour) || colours.find((c: Colour) => norm(car.colour) && norm(c.name).includes(norm(car.colour)))?.name || '';
+
+    setFormData((prev) => ({
+      ...prev,
+      lotNumber: String(car.lot_number || prev.lotNumber).slice(0, MAX_LOT_NUMBER_LENGTH),
+      carInfo: carInfoMatched ? { year, make, model, variant: '' } : prev.carInfo,
+      mileage: car.mileage ? String(car.mileage).slice(0, MAX_MILEAGE_DIGITS) : prev.mileage,
+      exteriorColor: colour || prev.exteriorColor,
+      additionalInfo: {
+        ...prev.additionalInfo,
+        gearbox: gear || prev.additionalInfo.gearbox,
+        fuelType: fuel || prev.additionalInfo.fuelType,
+        driveType: drive || prev.additionalInfo.driveType,
+        engineSize: car.engine_cc ? `${car.engine_cc} cc` : prev.additionalInfo.engineSize,
+      },
+    }));
+    if (carInfoMatched) setSelectedCarInfo(`${year} ${make} ${model}`);
+
+    if (carInfoMatched) {
+      toast.success(
+        car.has_auction_sheet ? 'Car found. Its details were filled in and the auction sheet is verified.' : 'Car found. Its details were filled in.',
+        { duration: 2500 }
+      );
+    } else {
+      toast.success(
+        `Car found: ${car.year} ${car.make} ${car.model}. Please pick it in Car Info (we could not match it to our list).`,
+        { duration: 2500 }
+      );
+    }
+  };
+
   const handleClearCarInfo = () => {
     setSelectedCarInfo('');
     setFormData((prev) => ({
@@ -1052,11 +1132,39 @@ const handleImageUpload = (
   };
 
   // ── Form Submission ───────────────────────────────────────────
+  // The ad is already saved when this runs, so a problem here is shown but never undoes the ad.
+  const askForVerification = async (adName: string, payment: VerificationPayment) => {
+    try {
+      await requestVerification({ ad: adName, mode: payment.mode, files: payment.files });
+      toast.success('Verification requested. Our team will check your auction report.', { duration: 2500 });
+      queryClient.invalidateQueries({ queryKey: ['wallet'] });
+    } catch (err) {
+      toast.error(
+        `Your ad was saved, but the verification request failed: ${err instanceof Error ? err.message : 'please try again from the ad'}`,
+        { duration: 2500 }
+      );
+    }
+  };
+
+  // The "Verified Auction Sheet" box: ticked and locked when the car came from the auction service with its sheet, or when the
+  // ad is already verified / waiting to be. Otherwise it is the seller's own request, which has to be paid for on save.
+  const verifiedByApi = !!foundCar?.has_auction_sheet;
+  const verifyLocked = verifiedByApi || adVerification.verified || adVerification.status === 'Pending';
+  const needsVerificationPayment = mode === 'main' && wantsVerification && !verifyLocked;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!validateForm()) return;
 
+    if (needsVerificationPayment) {
+      setShowVerifyDialog(true); // asks for the fee; saving continues from the dialog
+      return;
+    }
+    await saveAd(null);
+  };
+
+  const saveAd = async (payment: VerificationPayment | null) => {
     setIsSubmitting(true);
 
     try {
@@ -1092,6 +1200,7 @@ const handleImageUpload = (
           { ...payload, mediaFiles: [...payload.exteriorImages, ...payload.interiorImages] },
           existingImages
         );
+        if (payment) await askForVerification(editName, payment);
         toast.success('Ad updated successfully');
         queryClient.invalidateQueries({ queryKey: ['userwise-ads'] });
         navigate(`/seller/car/${editName}`);
@@ -1102,6 +1211,17 @@ const handleImageUpload = (
         ...payload,
         mediaFiles: [...payload.exteriorImages, ...payload.interiorImages],
       });
+
+      // Verified Auction Sheet: free when the car came from the auction service with its sheet, otherwise paid (see the dialog).
+      if (mode === 'main' && foundCar?.has_auction_sheet) {
+        try {
+          await claimApiVerification(result.name, foundCar);
+        } catch (err) {
+          toast.error(`Your ad was saved, but it could not be verified: ${err instanceof Error ? err.message : 'please try again later'}`, { duration: 2500 });
+        }
+      } else if (payment) {
+        await askForVerification(result.name, payment);
+      }
 
       toast.success(`Ad created successfully! ID: ${result.name}`);
       // The seller's own lists (My Cars, the profile's personal cars) must show it.
@@ -1117,6 +1237,7 @@ const handleImageUpload = (
       toast.error(errorMessage, { duration: 2000 });
     } finally {
       setIsSubmitting(false);
+      setShowVerifyDialog(false);
     }
   };
 
@@ -1143,6 +1264,10 @@ const handleImageUpload = (
 
             <div className="px-6 py-8 sm:px-8">
               <div className="max-w-md mx-auto space-y-6">
+                {mode === 'main' && !isEditing && (
+                  <AuctionCarLookup found={foundCar} onFound={(car) => void applyFoundCar(car)} />
+                )}
+
                 {mode === 'main' && (
                 <>
                 {/* Lot Number */}
@@ -1305,6 +1430,29 @@ const handleImageUpload = (
                   {hasError('auctionReport') && (
                     <p className="mt-1.5 text-xs text-red-600">{fieldErrors.auctionReport}</p>
                   )}
+                </div>
+
+                {/* Verified Auction Sheet */}
+                <div data-field="verifiedAuctionSheet">
+                  <label
+                    className={`flex w-fit items-center gap-2 text-sm font-bold text-gray-800 ${verifyLocked ? 'cursor-default' : 'cursor-pointer'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={verifyLocked || wantsVerification}
+                      disabled={verifyLocked}
+                      onChange={(e) => setWantsVerification(e.target.checked)}
+                      className="h-4 w-4 accent-[#FC7844] disabled:cursor-default"
+                    />
+                    Verified Auction Sheet
+                  </label>
+                  <p className="mt-1.5 text-xs text-gray-500">
+                    {verifiedByApi || adVerification.verified
+                      ? 'The auction sheet of this car is verified.'
+                      : adVerification.status === 'Pending'
+                        ? 'Verification is pending: our team is checking your auction report.'
+                        : 'Tick this to have our team verify your auction report. A verification fee is charged when you save the ad.'}
+                  </p>
                 </div>
 
                 <hr className="my-2 border-gray-100" />
@@ -2235,6 +2383,12 @@ const handleImageUpload = (
         open={showCancelDialog}
         onStay={() => setShowCancelDialog(false)}
         onDashboard={() => navigate('/seller')}
+      />
+      <VerifySheetDialog
+        open={showVerifyDialog}
+        busy={isSubmitting}
+        onCancel={() => setShowVerifyDialog(false)}
+        onConfirm={(payment) => void saveAd(payment)}
       />
     </div>
   );
