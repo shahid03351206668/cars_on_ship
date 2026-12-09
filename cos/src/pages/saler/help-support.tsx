@@ -1,68 +1,140 @@
-// pages/HelpSupport.tsx
-import { useState } from 'react'
-import { Search, Truck, Wallet, FileText, Package, Settings, AlertCircle, ChevronDown, Phone, MessageCircle, Mail, MapPin } from 'lucide-react'
+// pages/SellerHelpSupport.tsx
+import { useState, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import {
+  Search, Phone, MessageCircle, Mail, MapPin,
+  AlertCircle, ChevronDown,
+  Ship, Receipt, FileText, Truck, UserCog, AlertTriangle,
+} from 'lucide-react'
+import { getCsrfToken, BASE_URL } from "../../api/vehicles";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-interface HelpCategory {
-  id: string
-  icon: React.ReactNode
-  label: string
-  description: string
+
+interface HelpCard {
+  name: string
+  title: string
+  sub_title: string
+  question_1?: string; answer_1?: string
+  question_2?: string; answer_2?: string
+  question_3?: string; answer_3?: string
+  question_4?: string; answer_4?: string
 }
 
 interface FAQ {
-  id: string
   question: string
   answer: string
 }
 
-// ─── Static data (swap descriptions/answers with CMS or API) ─────────────────
-const HELP_CATEGORIES: HelpCategory[] = [
-  { id: 'shipment', icon: <Truck className="w-5 h-5" />, label: 'Shipment Issues', description: 'Delays, tracking, documentation' },
-  { id: 'payments', icon: <Wallet className="w-5 h-5" />, label: 'Payments & Wallet', description: 'Refunds, transactions, balance' },
-  { id: 'documents', icon: <FileText className="w-5 h-5" />, label: 'Documents', description: 'Upload problems, compliance' },
-  { id: 'customs', icon: <Package className="w-5 h-5" />, label: 'Customs & Clearance', description: 'Regulations, fees' },
-  { id: 'account', icon: <Settings className="w-5 h-5" />, label: 'Account Settings', description: 'Password, profile' },
-  { id: 'problem', icon: <AlertCircle className="w-5 h-5" />, label: 'Report a Problem', description: 'Technical issues' },
-]
+// ─── Auth helper ──────────────────────────────────────────────────────────────
 
-const FAQS: FAQ[] = [
-  {
-    id: 'f1',
-    question: 'How long does vehicle shipping take?',
-    answer:
-      'Shipping times vary depending on origin and destination. Typically, international shipments take 4–8 weeks, while domestic transfers take 1–2 weeks. You can monitor progress in real-time via the Tracking page.',
-  },
-  {
-    id: 'f2',
-    question: 'When will my wallet refund be processed?',
-    answer:
-      'Refunds are typically processed within 3–5 business days after approval. You will receive a notification once the amount is credited back to your wallet balance.',
-  },
-  {
-    id: 'f3',
-    question: 'How do I track my shipment?',
-    answer:
-      'Navigate to the Tracking section in the sidebar. Enter your Ship ID or select your active shipment to view real-time location and status updates.',
-  },
-  {
-    id: 'f4',
-    question: 'What documents are required for customs?',
-    answer:
-      'Required documents typically include the Bill of Lading, Commercial Invoice, Packing List, and country-specific import permits. Check the Documents section for your shipment\'s specific requirements.',
-  },
-]
+const getStoredAuth = (): { sid: string | null } => {
+  try {
+    const raw = localStorage.getItem("cos-auth");
+    if (!raw) return { sid: null };
+    const parsed = JSON.parse(raw) as { state?: { sid?: string } };
+    return { sid: parsed?.state?.sid ?? null };
+  } catch {
+    return { sid: null };
+  }
+};
+
+const authHeaders = (): Record<string, string> => {
+  const { sid } = getStoredAuth();
+  return {
+    "X-Frappe-CSRF-Token": getCsrfToken(),
+    ...(sid ? { "X-Frappe-Session-Id": sid } : {}),
+  };
+};
+
+// ─── API ──────────────────────────────────────────────────────────────────────
+
+const getHelpCards = async (): Promise<HelpCard[]> => {
+  const url = new URL(`/api/resource/Seller Help And Support`, BASE_URL);
+  url.searchParams.set("fields", JSON.stringify([
+    "name", "title", "sub_title",
+    "question_1", "answer_1",
+    "question_2", "answer_2",
+    "question_3", "answer_3",
+    "question_4", "answer_4",
+  ]));
+  url.searchParams.set("limit", "100");
+
+  const res = await fetch(url.toString(), {
+    method: "GET",
+    credentials: "include",
+    headers: authHeaders(),
+  });
+
+  if (!res.ok) throw new Error("Failed to fetch help cards");
+  const json = await res.json();
+  return (json.data as HelpCard[]) ?? [];
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const extractFAQs = (card: HelpCard): FAQ[] =>
+  ([1, 2, 3, 4] as const)
+    .map((n) => ({
+      question: card[`question_${n}` as keyof HelpCard] as string | undefined,
+      answer: card[`answer_${n}` as keyof HelpCard] as string | undefined,
+    }))
+    .filter((f): f is FAQ => Boolean(f.question && f.answer));
+
+// 24×24 orange icons, no surrounding box (matches reference)
+const CARD_ICONS = [
+  <Ship className="w-6 h-6 text-orange-500" />,
+  <Receipt className="w-6 h-6 text-orange-500" />,
+  <FileText className="w-6 h-6 text-orange-500" />,
+  <Truck className="w-6 h-6 text-orange-500" />,
+  <UserCog className="w-6 h-6 text-orange-500" />,
+  <AlertTriangle className="w-6 h-6 text-orange-500" />,
+];
+
+// ─── Static contact options ───────────────────────────────────────────────────
+
+const CONTACT_OPTIONS = [
+  { icon: <Phone className="w-5 h-5 text-orange-500" />, label: 'Phone Support', detail: 'Available: Mon–Fri, 9 AM – 6 PM' },
+  { icon: <MessageCircle className="w-5 h-5 text-orange-500" />, label: 'Live Chat', detail: 'Status: Online' },
+  { icon: <Mail className="w-5 h-5 text-orange-500" />, label: 'Email Support', detail: 'support@carsonship.com' },
+  { icon: <MapPin className="w-5 h-5 text-orange-500" />, label: 'Office Address', detail: 'View on Map' },
+];
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
-function CategoryCard({ category }: { category: HelpCategory }) {
+
+function HelpCardTile({
+  card,
+  icon,
+  isSelected,
+  onClick,
+}: {
+  card: HelpCard
+  icon: React.ReactNode
+  isSelected: boolean
+  onClick: () => void
+}) {
   return (
-    <button className="flex items-start gap-3 p-4 text-left transition-all bg-white border border-gray-100 shadow-sm rounded-xl hover:border-orange-300 hover:shadow-md group">
-      <div className="flex items-center justify-center text-orange-500 transition-colors rounded-lg w-9 h-9 bg-orange-50 group-hover:bg-orange-100 shrink-0">
-        {category.icon}
-      </div>
-      <div>
-        <p className="text-[13px] font-semibold text-gray-800">{category.label}</p>
-        <p className="text-[11px] text-gray-400 mt-0.5">{category.description}</p>
+    <button
+      onClick={onClick}
+      className={`
+        flex items-center gap-4 px-5 py-[18px] text-left transition-all rounded-xl border
+        grow-0 shrink-0 basis-[calc(50%-8px)] md:basis-[calc(33.333%-11px)] lg:basis-[calc(25%-12px)]
+        ${isSelected
+          ? 'border-orange-400 bg-orange-50'
+          : 'border-gray-200 bg-white hover:border-orange-300 hover:bg-orange-50/40'}
+      `}
+    >
+      {/* Bare 24×24 orange icon — no border box */}
+      <div className="shrink-0">{icon}</div>
+
+      <div className="min-w-0">
+        <p className="text-[16px] font-bold leading-tight text-black truncate">
+          {card.title}
+        </p>
+        {card.sub_title && (
+          <p className="text-[12px] text-black mt-1 leading-snug line-clamp-2">
+            {card.sub_title}
+          </p>
+        )}
       </div>
     </button>
   )
@@ -78,7 +150,7 @@ function FAQItem({ faq }: { faq: FAQ }) {
       >
         <span className="text-[13px] font-medium text-gray-800">{faq.question}</span>
         <ChevronDown
-          className={`w-4 h-4 text-gray-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
       {open && (
@@ -88,97 +160,194 @@ function FAQItem({ faq }: { faq: FAQ }) {
   )
 }
 
+function CardGridSkeleton() {
+  return (
+    <div className="flex flex-wrap justify-center gap-4 animate-pulse">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div
+          key={i}
+          className="h-[88px] bg-gray-100 rounded-xl grow-0 shrink-0 basis-[calc(50%-8px)] md:basis-[calc(33.333%-11px)] lg:basis-[calc(25%-12px)]"
+        />
+      ))}
+    </div>
+  )
+}
+
+function FAQSkeleton() {
+  return (
+    <div className="animate-pulse">
+      {[1, 2, 3, 4].map((i) => (
+        <div key={i} className="py-4 border-b border-gray-100 last:border-0">
+          <div className="h-4 bg-gray-100 rounded w-3/4" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
-export default function HelpSupport() {
+
+export default function SellerHelpSupport() {
   const [query, setQuery] = useState('')
+  const [selectedCardName, setSelectedCardName] = useState<string | null>(null)
+
+  const { data: cards = [], isLoading, isError } = useQuery({
+    queryKey: ['seller-help-cards'],
+    queryFn: getHelpCards,
+  })
+
+  // Live filter by card.title as the user types — case-insensitive,
+  // whitespace-trimmed. Falls back to the full list when the search box
+  // is empty so the page behaves exactly as before with no query.
+  const filteredCards = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return cards
+    return cards.filter((c) => c.title?.toLowerCase().includes(q))
+  }, [cards, query])
+
+  // If the currently-selected card gets filtered out by a new search, fall
+  // back to the first visible match instead of pointing at a hidden card.
+  const effectiveSelected =
+    selectedCardName && filteredCards.some((c) => c.name === selectedCardName)
+      ? selectedCardName
+      : filteredCards[0]?.name ?? null
+
+  const selectedCard = filteredCards.find((c) => c.name === effectiveSelected) ?? null
+  const faqs = selectedCard ? extractFAQs(selectedCard) : []
 
   return (
-    <div className="max-w-screen-lg mx-auto space-y-8">
-      {/* ── Hero ── */}
-      <div className="pt-4 text-center">
-        <h1 className="text-2xl font-bold text-gray-900">How Can We Help You Today?</h1>
-        <p className="mt-1 text-sm text-gray-500">Find answers, track issues, or contact our support team.</p>
+    <div className="py-2 max-w-none mx-auto space-y-5">
 
-        {/* Search */}
-        <div className="relative max-w-md mx-auto mt-5">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search help articles, shipment issues, payments..."
-            className="w-full pl-4 pr-24 py-2.5 rounded-lg border border-gray-200 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition"
-          />
-          <button className="absolute right-1 top-1 bottom-1 px-4 bg-orange-500 hover:bg-orange-600 text-white rounded-md text-sm font-medium flex items-center gap-1.5 transition-colors">
-            <Search className="w-4 h-4" />
-            Search
-          </button>
+      {/* ── Section 1: Hero + Search + Categories ── */}
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+
+        {/* Hero */}
+        <div className="px-8 pt-8 pb-6 text-center">
+          <h1 className="text-[32px] font-bold text-gray-900 tracking-tight">
+            How Can We Help You Today?
+          </h1>
+          <p className="mt-1 text-[16px] text-[#212123]">
+            Find answers, track issues, or contact our support team.
+          </p>
+          <form
+            onSubmit={(e) => e.preventDefault()}
+            className="relative max-w-lg mx-auto mt-5"
+          >
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search help articles, shipment issues, payments..."
+              className="w-full pl-4 pr-28 py-2.5 rounded-lg border border-[#9c9c9c] text-[16px] text-[#212123] outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition bg-white"
+            />
+            <button
+              type="submit"
+              className="absolute right-1 top-1 bottom-1 px-4 bg-orange-500 hover:bg-orange-600 text-white rounded-md text-sm font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              <Search className="w-4 h-4" />
+              Search
+            </button>
+          </form>
+        </div>
+
+        {/* Categories */}
+        <div className="px-8 py-6">
+          <p className="text-[18px] font-medium text-black mb-4">Quick Help Categories</p>
+
+          {isLoading && <CardGridSkeleton />}
+
+          {isError && (
+            <div className="flex items-center gap-2 py-6 justify-center text-red-400">
+              <AlertCircle className="w-4 h-4" />
+              <p className="text-sm">Failed to load help categories. Please try again.</p>
+            </div>
+          )}
+
+          {!isLoading && !isError && filteredCards.length === 0 && (
+            <p className="text-sm text-gray-400 py-6 text-center">
+              {query.trim()
+                ? `No help categories match "${query.trim()}".`
+                : 'No help categories available.'}
+            </p>
+          )}
+
+          {!isLoading && !isError && filteredCards.length > 0 && (
+            // flex-wrap + justify-center: full rows fill the width, and any
+            // partial last row (e.g. 2 cards under a row of 4) is centered —
+            // this also gracefully re-centers whatever subset survives a
+            // search, at every breakpoint, with no layout changes needed.
+            <div className="flex flex-wrap justify-center gap-4">
+              {filteredCards.map((card, idx) => (
+                <HelpCardTile
+                  key={card.name}
+                  card={card}
+                  icon={CARD_ICONS[idx % CARD_ICONS.length]}
+                  isSelected={effectiveSelected === card.name}
+                  onClick={() => setSelectedCardName(card.name)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* ── Quick Help Categories ── */}
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-gray-700">Quick Help Categories</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-          {HELP_CATEGORIES.map((cat) => (
-            <CategoryCard key={cat.id} category={cat} />
-          ))}
-        </div>
+      {/* ── Section 2: FAQ ── */}
+      <div className="bg-white border border-gray-200 rounded-2xl px-8 py-6">
+        <p className="text-[18px] font-medium text-black mb-1">Frequently Asked Questions</p>
+
+        {selectedCard && (
+          <p className="text-[11px] text-gray-400 mb-3">
+            {selectedCard.title}
+            {selectedCard.sub_title ? ` · ${selectedCard.sub_title}` : ''}
+          </p>
+        )}
+
+        {isLoading && <FAQSkeleton />}
+
+        {isError && (
+          <div className="flex items-center gap-2 py-6 justify-center text-red-400">
+            <AlertCircle className="w-4 h-4" />
+            <p className="text-sm">Failed to load FAQs. Please try again later.</p>
+          </div>
+        )}
+
+        {!isLoading && !isError && faqs.length === 0 && (
+          <p className="text-sm text-gray-400 py-6 text-center">No FAQs available for this category.</p>
+        )}
+
+        {!isLoading && !isError && faqs.length > 0 && (
+          <div>
+            {faqs.map((faq, idx) => (
+              <FAQItem key={idx} faq={faq} />
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* ── FAQ ── */}
-      <div className="p-5 bg-white border border-gray-100 shadow-sm rounded-xl">
-        <h2 className="mb-2 text-sm font-semibold text-gray-700">Frequently Asked Questions</h2>
-        <div>
-          {FAQS.map((faq) => (
-            <FAQItem key={faq.id} faq={faq} />
-          ))}
-        </div>
-      </div>
+      {/* ── Section 3: Contact ── */}
+      <div className="bg-white border border-gray-200 rounded-2xl px-8 py-6">
+        <p className="text-[18px] font-medium text-black mb-4">Contact Our Support Team</p>
 
-      {/* ── Contact ── */}
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-gray-700">Contact Our Support Team</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[
-            {
-              icon: <Phone className="w-5 h-5" />,
-              label: 'Phone Support',
-              detail: 'Available: Mon–Fri, 9 AM – 6 PM',
-              action: null,
-            },
-            {
-              icon: <MessageCircle className="w-5 h-5" />,
-              label: 'Live Chat',
-              detail: 'Status: Online / Offline indicator',
-              action: null,
-            },
-            {
-              icon: <Mail className="w-5 h-5" />,
-              label: 'Email Support',
-              detail: 'support@carsonship.com',
-              action: null,
-            },
-            {
-              icon: <MapPin className="w-5 h-5" />,
-              label: 'Office Address',
-              detail: 'View on Map',
-              action: null,
-            },
-          ].map((c) => (
+          {CONTACT_OPTIONS.map((c) => (
             <div
               key={c.label}
-              className="flex flex-col items-center gap-2 p-4 text-center transition-all bg-white border border-gray-100 shadow-sm cursor-pointer rounded-xl hover:border-orange-300 hover:shadow-md group"
+              className="flex flex-col items-center gap-2.5 p-4 text-center bg-white border border-gray-200 rounded-xl  transition-all  "
             >
-              <div className="flex items-center justify-center w-10 h-10 text-orange-500 transition-colors rounded-full bg-orange-50 group-hover:bg-orange-100">
+              <div
+                className="flex items-center justify-center rounded-lg bg-white  transition-colors border border-[#9c9c9c]"
+                style={{ width: 40, height: 40, border: '1px solid #000' }}
+              >
                 {c.icon}
               </div>
               <div>
-                <p className="text-[13px] font-semibold text-gray-800">{c.label}</p>
-                <p className="text-[11px] text-gray-400 mt-0.5">{c.detail}</p>
+                <p className="text-[13px] font-semibold text-black">{c.label}</p>
+                <p className="text-[11px] text-black mt-0.5">{c.detail}</p>
               </div>
             </div>
           ))}
         </div>
       </div>
+
     </div>
   )
 }

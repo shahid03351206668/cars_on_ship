@@ -173,9 +173,22 @@ function CarouselPrevious({
   className,
   variant = "outline",
   size = "icon-sm",
+  onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+  const { orientation, scrollPrev } = useCarousel()
+
+  // Hide-at-the-start behavior — commented out while CarCard's carousel
+  // uses opts={{ loop: true }}, which keeps canScrollPrev always true
+  // anyway (so this never fired in loop mode). Uncomment this, and add
+  // `canScrollPrev` back to the destructure above, to restore the
+  // hide-instead-of-disable behavior for a non-looping carousel. (It was
+  // rendered conditionally rather than just `disabled` because a disabled
+  // button still gets `pointer-events-none` from the shared Button styles,
+  // which makes the browser skip it during hit-testing and fall through to
+  // whatever is underneath — the slide image — triggering ITS click
+  // handler instead.)
+  // if (!canScrollPrev) return null
 
   return (
     <Button
@@ -189,8 +202,10 @@ function CarouselPrevious({
           : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
         className
       )}
-      disabled={!canScrollPrev}
-      onClick={scrollPrev}
+      onClick={(e) => {
+        onClick?.(e)
+        scrollPrev()
+      }}
       {...props}
     >
       <ChevronLeftIcon />
@@ -203,9 +218,16 @@ function CarouselNext({
   className,
   variant = "outline",
   size = "icon-sm",
+  onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollNext, canScrollNext } = useCarousel()
+  const { orientation, scrollNext } = useCarousel()
+
+  // See the matching comment in CarouselPrevious — commented out while
+  // loop mode is active; uncomment (and add `canScrollNext` back to the
+  // destructure above) to restore hide-at-the-end behavior for a
+  // non-looping carousel.
+  // if (!canScrollNext) return null
 
   return (
     <Button
@@ -219,8 +241,10 @@ function CarouselNext({
           : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
         className
       )}
-      disabled={!canScrollNext}
-      onClick={scrollNext}
+      onClick={(e) => {
+        onClick?.(e)
+        scrollNext()
+      }}
       {...props}
     >
       <ChevronRightIcon />

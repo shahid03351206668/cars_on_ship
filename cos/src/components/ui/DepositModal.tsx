@@ -58,7 +58,7 @@ function PaymentForm({ onSuccess, onClose }: { onSuccess?: () => void; onClose: 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Amount (USD)</label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Amount (PKR)</label>
         <input
           type="number"
           value={amount}

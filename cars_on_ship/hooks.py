@@ -119,9 +119,42 @@ app_license = "MIT"
 # Hook on document methods and events
 
 doc_events = {
-    "User": {
-        "on_update": "cars_on_ship.main.create_saler_profile",
-    }
+    # a Sales Invoice made by hand for a won car is added to that COS Auction Bid when it is submitted (cars_on_ship/invoicing.py)
+    "Sales Invoice": {
+        "on_submit": ["cars_on_ship.invoicing.link_invoice", "cars_on_ship.auctioneer.invoice_changed"],
+        "on_cancel": ["cars_on_ship.invoicing.unlink_invoice", "cars_on_ship.auctioneer.invoice_changed"],
+        "on_update_after_submit": "cars_on_ship.auctioneer.invoice_changed",
+    },
+    # a confirmed customer payment tells the customer (and the Auctioneers when it settles a won car's invoice)
+    "Payment Entry": {
+        "on_submit": ["cars_on_ship.invoicing.payment_confirmed", "cars_on_ship.auctioneer.invoice_changed"],
+        "on_cancel": "cars_on_ship.auctioneer.invoice_changed",
+    },
+    # a journal entry (e.g. a credit note settlement) can also pay an invoice: re-check the car's Payment Confirmed stage
+    "Journal Entry": {
+        "on_submit": "cars_on_ship.auctioneer.invoice_changed",
+        "on_cancel": "cars_on_ship.auctioneer.invoice_changed",
+    },
+    "Ad": {
+        "before_insert": "cars_on_ship.ad_expiry.set_ad_defaults",
+        "validate": ["cars_on_ship.ad_expiry.protect_ad_lifecycle_fields", "cars_on_ship.auction_verification.protect_verified"],
+        "after_insert": "cars_on_ship.cos_notify.notify_followers_of_new_ad",
+    },
+    "Activity Log": {
+        "after_insert": "cars_on_ship.cos_notify.push_activity_log",
+    },
+    # "User": {
+    #     "on_update": "cars_on_ship.main.create_saler_profile",
+    # },
+    # Disabled: this fired on every User.save() (including the first one
+    # inside authentication.create_user) and raced ahead of
+    # authentication._create_profile_if_missing, creating a bare
+    # Buyer/Saler Profile with no phone/whatsapp before that function got
+    # a chance to run — since a profile already existed by then,
+    # _create_profile_if_missing just skipped, so phone/whatsapp were
+    # never set. _create_profile_if_missing is the complete, current
+    # implementation (phone, whatsapp, verification, 2FA, single-profile-
+    # for-sellers); this hook is superseded by it, not complementary.
 }
 
 # Scheduled Tasks
@@ -144,6 +177,17 @@ doc_events = {
 #		"cars_on_ship.tasks.monthly"
 #	],
 # }
+
+# adds the field that ties an ERPNext Customer to its website user (cars_on_ship/customers.py)
+after_migrate = ["cars_on_ship.customers.setup", "cars_on_ship.auction_bids.after_migrate", "cars_on_ship.auctioneer.after_migrate", "cars_on_ship.invoicing.setup"]
+
+scheduler_events = {
+    "hourly": ["cars_on_ship.auctioneer.sync_all_payment_stages"],  # safety net for Payment Confirmed (e.g. Payment Reconciliation)
+    "daily": [
+        "cars_on_ship.ad_expiry.deactivate_expired_ads",
+        "cars_on_ship.cos_notify.cleanup_old_notifications",
+    ],
+}
 
 # Testing
 # -------
@@ -214,14 +258,27 @@ before_request = ["cars_on_ship.authentication.set_session_from_header"]
 # auth_hooks = [
 #	"cars_on_ship.auth.validate"
 # ]
+get_default_path = "cars_on_ship.cars_on_ship.utils.get_default_path"
 website_redirect_all_to_index = 0
+blocked_default_pages = ["about", "faq", "login"]
+
+react_routes = ["cars","seller","buyer","aboutus","how-to-buy","update","contact","terms"]
 
 website_route_rules = [
     # Dev Route (Points to cos.html)
     {"from_route": "/cos/<path:app_path>", "to_route": "cos"},
     {"from_route": "/cos", "to_route": "cos"},
-
     # Production Route (Points to cos_app.html)
     {"from_route": "/cos_app/<path:app_path>", "to_route": "cos_app"},
     {"from_route": "/cos_app", "to_route": "cos_app"},
 ]
+
+for rr in react_routes:
+    website_route_rules.append({"from_route": f"/{rr}/<path:app_path>", "to_route": "cos_app"})
+    website_route_rules.append({"from_route": f"/{rr}", "to_route": "cos_app"})
+
+for bdp in blocked_default_pages:
+    website_route_rules.append({"from_route": f"/{bdp}/<path:app_path>", "to_route": "cos_app"})
+    website_route_rules.append({"from_route": f"/{bdp}", "to_route": "cos_app"})
+
+# home_page = "cos_app"

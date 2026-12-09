@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cars on Ship</title>
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/files/Favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/files/Favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="/assets/cars_on_ship/frontend/index.css">
+</head>
+<body>
+    <div id="root"></div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+      const socket = io("https://carsonship.com", { path: "/cos-socket/" });
+      socket.on("connect", () => console.log("connected:", socket.id));
+      socket.on("chat_message", (data) => {
+        console.log('💬 [Socket] chat_message received:', data);
+        window.dispatchEvent(new CustomEvent('chatMessage', { detail: data }));
+      });
+      console.log('✅ [Init] Socket.io initialized successfully');
+    </script>
+    <script type="module" src="/assets/cars_on_ship/frontend/index.js"></script>
+</body>
+</html>

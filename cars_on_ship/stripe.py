@@ -93,6 +93,16 @@ def handle_stripe_webhook():
 
     if event['type'] == 'payment_intent.succeeded':
         frappe.log_error("Stripe Success", frappe.as_json(event['data']['object']))
+        try:
+            # wallet deposits get a Payment Entry for the person's Customer (once per Stripe payment)
+            from cars_on_ship.deposits import record_online_deposit
+
+            record_online_deposit(event['data']['object'])
+        except Exception:
+            frappe.db.rollback()
+            frappe.log_error(frappe.get_traceback(), "Wallet deposit Payment Entry")
+            frappe.local.response.http_status_code = 500  # Stripe will send it again
+            return {"status": "error", "message": "Payment Entry could not be made"}
 
     frappe.local.response.http_status_code = 200
     return {"status": "ok"}
@@ -143,6 +153,8 @@ def create_checkout_session(amount=None):
             metadata={
                 "user_email": user_email
             },
+            # the webhook gets the payment itself, so it carries the tags too (-> Payment Entry)
+            payment_intent_data={"metadata": {"purpose": "wallet_deposit", "user_email": user_email}},
             success_url=f"{frappe.utils.get_url()}/wallet-success",
             cancel_url=f"{frappe.utils.get_url()}/wallet-payment",
         )

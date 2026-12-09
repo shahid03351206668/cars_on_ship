@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { useAuthStore } from "../../store/auth";
 import type { UserRole } from "../../api/auth";
+import { dashboardPath } from "../../lib/dashboard";
 
 interface Props {
   children: React.ReactNode;
@@ -12,17 +13,18 @@ export default function ProtectedRoute({ children, allowedRole }: Props) {
 
   // Not logged in → go to auth
   if (!isAuthenticated || !user) {
-    return <Navigate to="/auth" replace />;
+    return <Navigate to="/" replace />;
   }
 
-  // Wrong role → redirect to their correct home
-  if (user.role !== allowedRole) {
-    return (
-      <Navigate
-        to={user.role === "Sales User" ? "/saler-home" : "/buyer-home"}
-        replace
-      />
-    );
+  const roles = user.roles ?? [user.role]; // fallback for any stale cached session
+  // An Auctioneer is kept on their own dashboard, even if the account somehow
+  // also holds another role.
+  if (roles.includes("Auctioneer") && allowedRole !== "Auctioneer") {
+    return <Navigate to="/auctioneer" replace />;
+  }
+
+  if (!roles.includes(allowedRole)) {
+    return <Navigate to={dashboardPath(roles)} replace />;
   }
 
   return <>{children}</>;

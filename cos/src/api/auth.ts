@@ -1,14 +1,27 @@
-export type UserRole = "Buyer" | "Sales User";
+import { useAuthStore } from "../store/auth";
+
+export type UserRole = "Buyer" | "Sales User" | "Auction User" | "Auctioneer";
 
 export interface RegisterPayload {
   user_name: string;
   email: string;
+  password: string;
   phone: string;
+  company_name?: string;
   role: UserRole;
 }
 
+interface ServerMessage<T> {
+  session_success: boolean;
+  success: boolean;
+  success_key: number;
+  message: string;
+  data: T;
+}
+
 export interface LoginPayload {
-  usr: string;
+  email: string;
+  password: string;
 }
 
 export interface AuthUser {
@@ -17,7 +30,20 @@ export interface AuthUser {
   username: string;
   email: string;
   user_image: string | null;
-  role: UserRole;
+  role: UserRole;       // primary/original role — kept for back-compat
+  roles: UserRole[];    // every app role this account currently holds
+  user_type?: string;   // "System User" (staff) or "Website User"
+}
+
+export interface RoleStatus {
+  roles: UserRole[];
+  has_buyer_profile: boolean;
+}
+
+export interface BuyerProfileSetupPayload {
+  full_name: string;
+  phone: string;
+  email?: string;
 }
 
 // ─── Base URL ─────────────────────────────────────────────────
@@ -56,24 +82,60 @@ const parseError = (data: Record<string, unknown>): string | null => {
   return null;
 };
 
+// ─── Session-expiry detection (frontend-only) ──────────────────
+// Frappe returns 403 + exc_type "PermissionError" + a "Login to access"
+// message when a request arrives as Guest — which is exactly what
+// happens once the session has expired server-side. We detect that
+// specific signature here, in one place, so every caller that routes
+// through it gets automatic logout + redirect without individually
+// handling it.
+export const isSessionExpiredResponse = (status: number, data: any): boolean => {
+  if (data?.session_expired === 1) return true; // Frappe sets this on native cookie expiry
+  if (status === 403 && data?.exc_type === "PermissionError") {
+    const raw = String(data?._server_messages ?? data?.exception ?? "");
+    if (/login to access/i.test(raw)) return true;
+  }
+  return false;
+};
+
+let handlingExpiry = false; // guards against multiple concurrent 403s double-firing this
+
+export const handleSessionExpired = () => {
+  if (handlingExpiry) return;
+  handlingExpiry = true;
+
+  useAuthStore.getState().logout();
+
+  if (window.location.pathname !== "/") {
+    window.location.assign("/");
+  }
+};
+
+// ─── Strip undefined/null keys before sending ──────────────────
+// Mirrors the old URLSearchParams loop's behavior (which skipped
+// undefined/null values) — JSON.stringify alone only drops `undefined`,
+// not `null`, so we filter explicitly to keep both cases consistent.
+const cleanBody = (body: Record<string, unknown>): Record<string, unknown> => {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(body)) {
+    if (v !== undefined && v !== null) out[k] = v;
+  }
+  return out;
+};
+
 // ─── Public POST (login, register — no auth needed) ───────────
 export const postForm = async <T>(
   path: string,
   body: Record<string, unknown>
 ): Promise<T> => {
-  const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(body)) {
-    if (v !== undefined && v !== null) params.append(k, String(v));
-  }
-
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     credentials: "include",
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
+      "Content-Type": "application/json",
       "X-Frappe-CSRF-Token": getCsrfToken(),
     },
-    body: params.toString(),
+    body: JSON.stringify(cleanBody(body)),
   });
 
   const data = await res.json();
@@ -90,29 +152,31 @@ export const postForm = async <T>(
 };
 
 // ─── Authenticated POST (attaches sid in header) ──────────────
+
 export const authPost = async <T>(
   path: string,
   body: Record<string, unknown>
 ): Promise<T> => {
   const sid = getStoredSid();
 
-  const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(body)) {
-    if (v !== undefined && v !== null) params.append(k, String(v));
-  }
-
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     credentials: "include",
     headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
+      "Content-Type": "application/json",
       "X-Frappe-CSRF-Token": getCsrfToken(),
       ...(sid ? { "X-Frappe-Session-Id": sid } : {}),
     },
-    body: params.toString(),
+    body: JSON.stringify(cleanBody(body)),
   });
 
   const data = await res.json();
+
+  if (isSessionExpiredResponse(res.status, data)) {
+    handleSessionExpired();
+    throw new Error("Your session has expired. Please log in again.");
+  }
+
   const errMsg = parseError(data);
   if (errMsg) throw new Error(errMsg);
 
@@ -143,6 +207,12 @@ export const authGet = async <T>(
   });
 
   const data = await res.json();
+
+  if (isSessionExpiredResponse(res.status, data)) {
+    handleSessionExpired();
+    throw new Error("Your session has expired. Please log in again.");
+  }
+
   const errMsg = parseError(data);
   if (errMsg) throw new Error(errMsg);
 
@@ -158,25 +228,88 @@ export const authGet = async <T>(
 // ─── Register ─────────────────────────────────────────────────
 export const registerUser = async (
   payload: RegisterPayload
-): Promise<{ success: boolean; message: string }> => {
-  return postForm("/api/method/cars_on_ship.authentication.create_user", {
-    user: payload.user_name,
-    email: payload.email,
-    phone: payload.phone,
-    role: payload.role,
-  });
+): Promise<AuthUser> => {
+  const msg = await postForm<ServerMessage<AuthUser>>(
+    "/api/method/cars_on_ship.authentication.create_user",
+    {
+      user: payload.user_name,
+      email: payload.email,
+      password: payload.password,
+      phone: payload.phone,
+      company_name: payload.company_name,
+      role: payload.role,
+    }
+  );
+
+  const user = msg.data;
+
+  if (!user?.sid) {
+    throw new Error("Registration succeeded but login failed. Please log in.");
+  }
+
+  return user;
 };
+
 
 // ─── Login ────────────────────────────────────────────────────
 export const loginUser = async (
-  payload: LoginPayload & { phone: string }
+  payload: LoginPayload
 ): Promise<AuthUser> => {
-  const result = await postForm<{
-    success: boolean;
-    message: string;
-    data: AuthUser;
-  }>("/api/method/cars_on_ship.authentication.login", {
-    usr: payload.phone,
-  });
-  return result.data;
+  const res = await fetch(`${BASE_URL}/api/method/cars_on_ship.authentication.login`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Frappe-CSRF-Token": "fetch",
+    },
+    body: JSON.stringify({ usr: payload.email.trim(), pwd: payload.password }),
+  })
+
+  const data = await res.json()
+
+  if (data?.message?.success === false) {
+    throw new Error(data.message.message || "Invalid login credentials")
+  }
+
+  const user = data?.message?.data
+  if (!user?.sid) {
+    throw new Error("Invalid login credentials")
+  }
+
+  return user as AuthUser
+}
+
+
+// ─── Forgot password ──────────────────────────────────────────
+// Frappe's own function: it e-mails the person a link to Frappe's standard "Update Password" page.
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  await postForm("/api/method/frappe.core.doctype.user.user.reset_password", { user: email.trim() });
+};
+
+// ─── Role status (does this user already have a Buyer Profile?) ───
+export const getRoleStatus = async (): Promise<RoleStatus> => {
+  const msg = await authGet<ServerMessage<RoleStatus>>(
+    "/api/method/cars_on_ship.authentication.get_role_status"
+  );
+  return msg.data;
+};
+
+// ─── Switch to buyer (user already has Buyer role + profile) ──
+export const switchToBuyer = async (): Promise<AuthUser> => {
+  const msg = await authPost<ServerMessage<AuthUser>>(
+    "/api/method/cars_on_ship.authentication.switch_to_buyer",
+    {}
+  );
+  return msg.data;
+};
+
+// ─── First-time buyer setup (Seller → Buyer, same account) ────
+export const createBuyerProfile = async (
+  payload: BuyerProfileSetupPayload
+): Promise<AuthUser> => {
+  const msg = await authPost<ServerMessage<AuthUser>>(
+    "/api/method/cars_on_ship.authentication.create_buyer_profile",
+    { ...payload }
+  );
+  return msg.data;
 };

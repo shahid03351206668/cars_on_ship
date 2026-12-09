@@ -6,6 +6,13 @@ export default {
   ],
   theme: {
   extend: {
+    // `dwide` = from 1280px: the Seller and Buyer dashboards use it where they used `2xl` (1536px), so a 1280px laptop shows the same
+    // layout as a desktop (their shell is drawn at 0.8 scale, see hooks/useDesktopZoom.ts). The public site still uses the real `2xl`.
+    screens: { xs: '480px', dwide: '1280px' },
+    fontFamily: {
+      sans: ['Fira Sans', 'sans-serif'],
+
+    },
     colors: {
       sidebar: {
         DEFAULT: "hsl(var(--sidebar))",

@@ -2,7 +2,6 @@
  "actions": [],
  "allow_import": 1,
  "allow_rename": 1,
- "autoname": "field:variant",
  "creation": "2026-04-03 18:33:32.090869",
  "default_view": "List",
  "doctype": "DocType",
@@ -10,7 +9,12 @@
  "engine": "InnoDB",
  "field_order": [
   "model",
-  "variant"
+  "variant",
+  "year",
+  "variant_engine_power",
+  "engine_power",
+  "features",
+  "image"
  ],
  "fields": [
   {
@@ -22,17 +26,45 @@
   {
    "fieldname": "variant",
    "fieldtype": "Data",
-   "label": "Variant",
-   "unique": 1
+   "label": "Variant"
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Link",
+   "label": "Year",
+   "options": "Year"
+  },
+  {
+   "fieldname": "variant_engine_power",
+   "fieldtype": "Table",
+   "hidden": 1,
+   "label": "Variant Engine Power",
+   "options": "Variant Engine Power"
+  },
+  {
+   "fieldname": "engine_power",
+   "fieldtype": "Link",
+   "label": "Engine Power",
+   "options": "Engine Power"
+  },
+  {
+   "fieldname": "features",
+   "fieldtype": "Table",
+   "label": "Features",
+   "options": "Ad Features"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach",
+   "label": "Image"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-03 18:49:23.335933",
+ "modified": "2026-10-14 13:25:44.024794",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Variant",
- "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
   {
@@ -48,6 +80,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

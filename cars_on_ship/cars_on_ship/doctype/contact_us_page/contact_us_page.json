@@ -1,0 +1,115 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-07-10 17:07:18.593548",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "heading",
+  "hero_section_image",
+  "sub_heading",
+  "question_1",
+  "answer_1",
+  "question_2",
+  "answer_2",
+  "question_3",
+  "answer_3",
+  "question_4",
+  "answer_4",
+  "question_5",
+  "answer_5"
+ ],
+ "fields": [
+  {
+   "fieldname": "heading",
+   "fieldtype": "Text Editor",
+   "label": "Heading"
+  },
+  {
+   "fieldname": "sub_heading",
+   "fieldtype": "Text Editor",
+   "label": "Sub Heading"
+  },
+  {
+   "fieldname": "question_1",
+   "fieldtype": "Text Editor",
+   "label": "Question 1"
+  },
+  {
+   "fieldname": "answer_1",
+   "fieldtype": "Text Editor",
+   "label": "Answer 1"
+  },
+  {
+   "fieldname": "question_2",
+   "fieldtype": "Text Editor",
+   "label": "Question 2"
+  },
+  {
+   "fieldname": "answer_2",
+   "fieldtype": "Text Editor",
+   "label": "Answer 2"
+  },
+  {
+   "fieldname": "question_3",
+   "fieldtype": "Text Editor",
+   "label": "Question 3"
+  },
+  {
+   "fieldname": "answer_3",
+   "fieldtype": "Text Editor",
+   "label": "Answer 3"
+  },
+  {
+   "fieldname": "question_4",
+   "fieldtype": "Text Editor",
+   "label": "Question 4"
+  },
+  {
+   "fieldname": "answer_4",
+   "fieldtype": "Text Editor",
+   "label": "Answer 4"
+  },
+  {
+   "fieldname": "question_5",
+   "fieldtype": "Text Editor",
+   "label": "Question 5"
+  },
+  {
+   "fieldname": "answer_5",
+   "fieldtype": "Text Editor",
+   "label": "Answer 5"
+  },
+  {
+   "fieldname": "hero_section_image",
+   "fieldtype": "Attach",
+   "label": "Hero Section Image"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-08-13 15:29:06.239130",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Contact Us Page",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

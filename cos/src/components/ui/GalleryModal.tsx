@@ -1,4 +1,23 @@
+import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+
+/** The photo popup for a row of a list (a car row that opens its page when clicked): shows `photos`, starting at `start`.
+ *  Clicks and keys inside it never reach the row underneath, and Esc closes it. */
+export function PhotoViewer({ photos, start, onClose }: { photos: string[]; start: number; onClose: () => void }) {
+  const [active, setActive] = useState(start)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  if (photos.length === 0) return null
+  const step = (d: number) => setActive((i) => (i + d + photos.length) % photos.length)
+  return (
+    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <GalleryModal imgs={photos} active={active} onClose={onClose} onSelect={setActive} onPrev={() => step(-1)} onNext={() => step(1)} />
+    </div>
+  )
+}
 
 interface GalleryModalProps {
   imgs: string[]

@@ -5,21 +5,24 @@ export type AuthType = "login" | "register";
 
 interface Props {
   type: AuthType;
+  /** Where to go after a successful login/register (default: the role dashboard). */
+  redirectTo?: string;
+  /** Called after a successful login/register (e.g. to close the dialog). */
+  onSuccess?: () => void;
 }
 
-export default function AuthForm({ type }: Props) {
+export default function AuthForm({ type, redirectTo, onSuccess }: Props) {
   return (
     <div className="w-full">
-      <h2 className="mb-1 text-xl font-bold text-gray-900">
-        {type === "login" ? "Welcome back" : "Create account"}
+      <h2 className={`font-bold text-gray-900 ${type === "register" ? "mb-8 text-[26px] font-semibold leading-tight" : "mb-6 text-2xl"}`}>
+        {type === "login" ? "Login Now" : "Register Now"}
       </h2>
-      <p className="mb-6 text-sm text-gray-500">
-        {type === "login"
-          ? "Sign in to your account"
-          : "Fill in your details to get started"}
-      </p>
 
-      {type === "login" ? <LoginFields /> : <RegisterFields />}
+      {type === "login" ? (
+        <LoginFields redirectTo={redirectTo} onSuccess={onSuccess} />
+      ) : (
+        <RegisterFields redirectTo={redirectTo} onSuccess={onSuccess} />
+      )}
     </div>
   );
 }

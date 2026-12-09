@@ -1,48 +1,105 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { requestPasswordReset } from "../../api/auth";
 import { Input } from "../../components/ui/input";
+import PasswordInput from "../../components/ui/PasswordInput";
 import { Button } from "../../components/ui/button";
 import { useLogin } from "../../hooks/useAuth";
 
-export default function LoginFields() {
-  const [form, setForm] = useState({ usr: "", phone: "" });
-  const { mutate: login, isPending, error } = useLogin();
+const fieldInputClass =
+  "h-12 rounded-xl border-0 bg-white px-4 text-sm shadow-none placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-[#FC7844]/40";
+
+export default function LoginFields({ redirectTo, onSuccess }: { redirectTo?: string; onSuccess?: () => void }) {
+  const [form, setForm] = useState({ email: "", password: "" });
+  const { mutate: login, isPending, error } = useLogin(redirectTo, onSuccess);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // usr = email, pwd will be derived from phone inside loginUser
     login(form);
   };
 
+  // Forgot password: asks for the e-mail and sends Frappe's standard reset link
+  const [forgot, setForgot] = useState(false);
+  const reset = useMutation({
+    mutationFn: () => requestPasswordReset(form.email),
+    onSuccess: () => toast.success("Password reset instructions have been sent to your email.", { duration: 2500 }),
+  });
+
+  if (forgot) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          reset.mutate();
+        }}
+        className="flex flex-col gap-4"
+      >
+        <p className="text-sm text-gray-600">Enter your account email and we will send you a link to set a new password.</p>
+        <div className="flex flex-col gap-1">
+          <label className="text-sm font-medium text-gray-700">Email</label>
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={form.email}
+            onChange={handleChange}
+            required
+            className={fieldInputClass}
+          />
+        </div>
+        {reset.error && (
+          <p className="px-3 py-2 text-sm text-center text-red-500 rounded-md bg-red-50">{(reset.error as Error).message}</p>
+        )}
+        {reset.isSuccess && (
+          <p className="px-3 py-2 text-sm text-center text-green-700 rounded-md bg-green-50">
+            Check your email for the reset link.
+          </p>
+        )}
+        <Button type="submit" disabled={reset.isPending} className="w-full mt-1 bg-[#FC7844] hover:bg-[#FC7844]/90 text-white">
+          {reset.isPending ? "Sending…" : "Send reset link"}
+        </Button>
+        <button type="button" onClick={() => { setForgot(false); reset.reset(); }} className="text-sm text-gray-600 hover:text-[#FC7844]">
+          Back to sign in
+        </button>
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      {/* <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
         <label className="text-sm font-medium text-gray-700">Email</label>
         <Input
-          name="usr"
+          name="email"
           type="email"
+          autoComplete="email"
           placeholder="you@example.com"
-          value={form.usr}
+          value={form.email}
           onChange={handleChange}
           required
+          className={fieldInputClass}
         />
-      </div> */}
+      </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-sm font-medium text-gray-700">Phone Number</label>
-        <Input
-          name="phone"
-          type="tel"
-          placeholder="+92 300 0000000"
-          value={form.phone}
+        <label className="text-sm font-medium text-gray-700">Password</label>
+        <PasswordInput
+          name="password"
+          autoComplete="current-password"
+          placeholder="Your password"
+          value={form.password}
           onChange={handleChange}
           required
+          className={fieldInputClass}
         />
-        <p className="text-xs text-gray-400">
-          Your phone number is used to verify your identity.
-        </p>
+        <button type="button" onClick={() => setForgot(true)} className="self-end text-sm text-gray-600 hover:text-[#FC7844]">
+          Forgot password?
+        </button>
       </div>
 
       {error && (

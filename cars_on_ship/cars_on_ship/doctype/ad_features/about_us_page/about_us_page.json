@@ -1,0 +1,90 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-07-08 16:21:03.463854",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_vpbs",
+  "heading",
+  "hero_section_image",
+  "sub_heading",
+  "content_1",
+  "card_1",
+  "card_2",
+  "card_3",
+  "card_4"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_vpbs",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "content_1",
+   "fieldtype": "Text Editor",
+   "label": "Content 1"
+  },
+  {
+   "fieldname": "card_1",
+   "fieldtype": "Text Editor",
+   "label": "Card 1"
+  },
+  {
+   "fieldname": "card_2",
+   "fieldtype": "Text Editor",
+   "label": "Card 2"
+  },
+  {
+   "fieldname": "card_3",
+   "fieldtype": "Text Editor",
+   "label": "Card 3"
+  },
+  {
+   "fieldname": "card_4",
+   "fieldtype": "Text Editor",
+   "label": "Card 4"
+  },
+  {
+   "fieldname": "heading",
+   "fieldtype": "Text Editor",
+   "label": "Heading"
+  },
+  {
+   "fieldname": "sub_heading",
+   "fieldtype": "Text Editor",
+   "label": "Sub Heading"
+  },
+  {
+   "fieldname": "hero_section_image",
+   "fieldtype": "Attach",
+   "label": "Hero Section Image"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-08-13 14:58:38.024062",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "About Us Page",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

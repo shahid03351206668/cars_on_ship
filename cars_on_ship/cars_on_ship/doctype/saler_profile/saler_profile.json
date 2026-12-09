@@ -1,34 +1,54 @@
 {
  "actions": [],
  "allow_rename": 1,
- "autoname": "naming_series:",
+ "autoname": "field:user",
  "creation": "2026-04-10 16:56:15.877346",
  "default_view": "List",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "personal_information_section",
   "user",
-  "profile_image",
   "full_name",
   "email",
   "phone",
+  "whatsapp",
+  "column_break_umcq",
+  "image",
   "date_of_birth",
   "nationality",
-  "default_port",
-  "shipping_address",
-  "billing_address",
+  "naming_series",
+  "section_break_ghol",
+  "company",
+  "website_url",
+  "column_break_puiy",
+  "successful_deals",
+  "rating",
+  "section_break_vljz",
+  "city",
+  "column_break_hebz",
+  "time_zone",
+  "section_break_dwch",
   "preffered_shipping_route",
+  "column_break_uxkc",
+  "default_port",
+  "section_break_hwxo",
+  "billing_address",
+  "column_break_gpzd",
+  "shipping_address",
+  "section_break_tcxj",
   "two_factor_authentication",
-  "verification",
-  "naming_series"
+  "hide_identity",
+  "verification"
  ],
  "fields": [
   {
    "fieldname": "user",
    "fieldtype": "Link",
    "label": "User",
-   "options": "User"
+   "options": "User",
+   "unique": 1
   },
   {
    "default": "SP-",
@@ -49,7 +69,7 @@
   },
   {
    "fieldname": "phone",
-   "fieldtype": "Phone",
+   "fieldtype": "Data",
    "label": "Phone"
   },
   {
@@ -96,18 +116,111 @@
    "label": "Verification"
   },
   {
-   "fieldname": "profile_image",
-   "fieldtype": "Image",
-   "label": "Profile Image"
+   "fieldname": "successful_deals",
+   "fieldtype": "Int",
+   "label": "Successful Deals"
+  },
+  {
+   "fieldname": "rating",
+   "fieldtype": "Float",
+   "label": "Rating"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach",
+   "label": "Image"
+  },
+  {
+   "fieldname": "whatsapp",
+   "fieldtype": "Data",
+   "label": "Whatsapp"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Link",
+   "label": "City",
+   "options": "City"
+  },
+  {
+   "fieldname": "time_zone",
+   "fieldtype": "Link",
+   "label": "Time Zone",
+   "options": "TimeZone"
+  },
+  {
+   "fieldname": "website_url",
+   "fieldtype": "Data",
+   "label": "Website Url"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Data",
+   "label": "Company"
+  },
+  {
+   "default": "0",
+   "fieldname": "hide_identity",
+   "fieldtype": "Check",
+   "label": "Hide Identity"
+  },
+  {
+   "fieldname": "column_break_umcq",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_ghol",
+   "fieldtype": "Section Break",
+   "label": "Company & Business Details"
+  },
+  {
+   "fieldname": "column_break_puiy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_vljz",
+   "fieldtype": "Section Break",
+   "label": "Location & Regional Settings"
+  },
+  {
+   "fieldname": "column_break_hebz",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_dwch",
+   "fieldtype": "Section Break",
+   "label": "Shipping & Logistics"
+  },
+  {
+   "fieldname": "section_break_hwxo",
+   "fieldtype": "Section Break",
+   "label": "Address Details"
+  },
+  {
+   "fieldname": "column_break_gpzd",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_tcxj",
+   "fieldtype": "Section Break",
+   "label": "Security & Verification"
+  },
+  {
+   "fieldname": "personal_information_section",
+   "fieldtype": "Section Break",
+   "label": "Personal Information"
+  },
+  {
+   "fieldname": "column_break_uxkc",
+   "fieldtype": "Column Break"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-10 17:13:40.192958",
+ "modified": "2026-11-04 15:48:03.668045",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Saler Profile",
- "naming_rule": "By \"Naming Series\" field",
+ "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
   {
@@ -123,6 +236,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

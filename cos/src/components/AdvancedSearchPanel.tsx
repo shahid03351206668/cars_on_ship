@@ -1,5 +1,5 @@
-import { useState, useCallback, useRef, useEffect } from "react"
-import { ChevronDown, ChevronUp, RotateCcw, Search, X } from "lucide-react"
+import { useState, useCallback, useMemo } from "react"
+import { ChevronDown, ChevronLeft, RotateCcw, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   useMakes,
@@ -18,8 +18,21 @@ import {
   useDriveTypes,
   useBootSpaces,
   useSellerTypes,
+  useCountries,
+  useCities,
 } from "@/hooks/useVehicles"
 import type { BodyType, Colour } from "@/api/vehicles"
+import { useAllAds } from "@/hooks/useAllAds"
+import {
+  computeFilterCounts,
+  withExactCount,
+  withUpperBucketCount,
+  withCount,
+} from "@/utils/filterCounts"
+import { SearchableSelectField } from "./ui/Searchableselectfield"
+
+// ─── Design token ─────────────────────────────────────────────
+const TEXT = "#2E2E2E"
 
 // ─── Filter State ─────────────────────────────────────────────
 
@@ -36,6 +49,10 @@ export interface AdvancedFilters {
   eta: string
   fromPort: string
   toPort: string
+  fromCountry: string
+  toCountry: string
+  fromCity: string
+  toCity: string
   fromPostingDate: string
   toPostingDate: string
   vehicleStatuses: string[]
@@ -51,13 +68,19 @@ export interface AdvancedFilters {
   sellerTypes: string[]
   engineSizeFrom: string
   engineSizeTo: string
+  limit?: number
 }
 
 const EMPTY_FILTERS: AdvancedFilters = {
-  make: "", model: "",variant:"", yearFrom: "", yearTo: "",
+  make: "", model: "", variant: "",
+  yearFrom: "", yearTo: "",
   priceFrom: "", priceTo: "",
   mileageFrom: "", mileageTo: "",
-  eta: "", fromPort: "", toPort: "", fromPostingDate: "", toPostingDate: "",
+  eta: "",
+  fromPort: "", toPort: "",
+  fromCountry: "", toCountry: "",
+  fromCity: "", toCity: "",
+  fromPostingDate: "", toPostingDate: "",
   vehicleStatuses: [], gearboxes: [],
   bodyTypes: [], colours: [], doors: [], seats: [],
   fuelTypes: [], accelerations: [], driveTypes: [],
@@ -65,81 +88,58 @@ const EMPTY_FILTERS: AdvancedFilters = {
   engineSizeFrom: "", engineSizeTo: "",
 }
 
-// ─── Shared sub-components ────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────
+
+function splitLabelCount(full: string): { name: string; count: string | null } {
+  const m = full.match(/^(.*?)\s*\((\d[\d,]*)\)$/)
+  if (!m) return { name: full, count: null }
+  return { name: m[1].trim(), count: `(${m[2]})` }
+}
+
+// ─── Collapsible Section ───────────────────────────────────────
 
 function SectionHeader({ title, open, onToggle }: { title: string; open: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
       onClick={onToggle}
-      className="flex items-center justify-between w-full py-3 text-sm font-semibold text-gray-800 border-b border-gray-100 group hover:bg-gray-50 transition-colors"
+      className="flex w-full select-none items-center justify-between"
     >
-      <span className="truncate">{title}</span>
-      {open
-        ? <ChevronUp className="w-4 h-4 text-[#FC7844] shrink-0 ml-2" />
-        : <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-[#FC7844] transition-colors shrink-0 ml-2" />}
+      <span className="text-[15px] font-bold" style={{ color: TEXT }}>{title}</span>
+      <ChevronDown
+        className={`ml-2 h-4 w-4 shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+        style={{ color: TEXT }}
+      />
     </button>
   )
 }
 
-function SelectField({
-  label, value, onChange, placeholder, options, disabled,
-}: {
-  label?: string
-  value: string
-  onChange: (v: string) => void
-  placeholder: string
-  options: { value: string; label: string }[]
-  disabled?: boolean
+function Section({ title, children, defaultOpen = false }: {
+  title: string
+  children: React.ReactNode
+  defaultOpen?: boolean
 }) {
-  const handleClear = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    onChange("")
-  }
-
+  const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="flex-1 min-w-0">
-      {label && <p className="mb-1 text-[10px] font-medium text-gray-400 uppercase tracking-wide">{label}</p>}
-      <div className="relative">
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          className="appearance-none w-full bg-white border border-gray-200 text-gray-700 text-sm rounded-md px-3 py-2 pr-7 focus:outline-none focus:ring-1 focus:ring-[#FC7844] focus:border-[#FC7844] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-        >
-          <option value="">{placeholder}</option>
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 pointer-events-none">
-          {value && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="text-gray-400 hover:text-gray-600 transition-colors p-0.5 pointer-events-auto"
-              title="Clear selection"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-          <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+    <div className="rounded-lg border border-gray-200 bg-white px-4 py-3.5">
+      <SectionHeader title={title} open={open} onToggle={() => setOpen((v) => !v)} />
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="pt-3">{children}</div>
         </div>
       </div>
     </div>
   )
 }
 
-// ─── Searchable Select Field ──────────────────────────────────
+// ─── Fields ───────────────────────────────────────────────────
 
-function SearchableSelectField({
-  label,
-  value,
-  onChange,
-  placeholder,
-  options,
-  disabled,
-  loading,
+function SelectField({
+  label, value, onChange, placeholder, options, disabled, loading,
 }: {
   label?: string
   value: string
@@ -149,121 +149,47 @@ function SearchableSelectField({
   disabled?: boolean
   loading?: boolean
 }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const [searchTerm, setSearchTerm] = useState("")
-  const containerRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const filteredOptions = options.filter((opt) =>
-    opt.label.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
-  const selectedLabel = options.find((opt) => opt.value === value)?.label || ""
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false)
-      }
-    }
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside)
-      return () => document.removeEventListener("mousedown", handleClickOutside)
-    }
-  }, [isOpen])
-
-  // Focus input when dropdown opens
-  useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus()
-    }
-  }, [isOpen])
-
-  const handleSelect = (optValue: string) => {
-    onChange(optValue)
-    setIsOpen(false)
-    setSearchTerm("")
+  if (loading) {
+    return (
+      <div className="min-w-0 flex-1">
+        {label && <p className="mb-1.5 text-[11px] font-medium" style={{ color: TEXT }}>{label}</p>}
+        <div className="h-10 animate-pulse rounded-md bg-gray-100" />
+      </div>
+    )
   }
-
-  const handleClear = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    onChange("")
-    setSearchTerm("")
-  }
-
   return (
-    <div className="flex-1 min-w-0" ref={containerRef}>
-      {label && <p className="mb-1 text-[10px] font-medium text-gray-400 uppercase tracking-wide">{label}</p>}
+    <div className="min-w-0 flex-1">
+      {label && <p className="mb-1.5 text-[11px] font-medium" style={{ color: TEXT }}>{label}</p>}
       <div className="relative">
-        <button
-          type="button"
-          onClick={() => !disabled && setIsOpen(!isOpen)}
-          disabled={disabled || loading}
-          className="w-full text-left bg-white border border-gray-200 text-gray-700 text-sm rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#FC7844] focus:border-[#FC7844] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-between"
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={disabled}
+          className="w-full appearance-none rounded-md border border-gray-300 bg-white px-3 py-2.5 pr-9 text-[11px] transition-all focus:border-[#FC7844] focus:outline-none focus:ring-1 focus:ring-[#FC7844] disabled:cursor-not-allowed disabled:opacity-40"
+          style={{ color: TEXT }}
         >
-          <span className={`truncate ${selectedLabel ? "text-gray-700" : "text-gray-400"}`}>{selectedLabel || placeholder}</span>
-          <div className="flex items-center gap-1 shrink-0 ml-2">
-            {value && (
-              <button
-                type="button"
-                onClick={handleClear}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-0.5"
-                title="Clear selection"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-            <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-          </div>
-        </button>
-
-        {isOpen && (
-          <div className="absolute left-0 right-0 z-50 mt-1 bg-white border border-gray-200 rounded-md shadow-lg top-full max-h-48 flex flex-col">
-            {/* Search Input */}
-            <div className="p-2 border-b border-gray-100 shrink-0">
-              <input
-                ref={inputRef}
-                type="text"
-                placeholder="Search..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-[#FC7844] focus:border-[#FC7844]"
-              />
-            </div>
-
-            {/* Options List */}
-            <div className="overflow-y-auto flex-1 min-h-0">
-              {loading ? (
-                <div className="p-3 text-sm text-center text-gray-500">Loading...</div>
-              ) : filteredOptions.length === 0 ? (
-                <div className="p-3 text-sm text-center text-gray-500">No results found</div>
-              ) : (
-                filteredOptions.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleSelect(opt.value)}
-                    className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-                      value === opt.value
-                        ? "bg-orange-50 text-[#FC7844] font-medium"
-                        : "text-gray-700 hover:bg-gray-50"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        )}
+          <option value="">{placeholder}</option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
       </div>
     </div>
   )
 }
 
-function DateField({
+// ─── Price input field (plain number input, no select/count) ──────────────
+// Price Range used to reuse SelectField + bucketed count options (see
+// commented-out priceOptions below). Client wants a free-text min/max
+// instead — no count against price for now. Styled identically to
+// SelectField's wrapper/label so nothing else visually shifts; the only
+// differences are a plain <input type="number"> instead of <select> and no
+// dropdown chevron icon (doesn't apply to a text input).
+// PRICE: may bring the select/count version back later — SelectField and
+// priceOptions are left in place, just unused for Price Range.
+
+function PriceInputField({
   label, value, onChange, placeholder, disabled,
 }: {
   label?: string
@@ -272,31 +198,67 @@ function DateField({
   placeholder: string
   disabled?: boolean
 }) {
-  const handleClear = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    onChange("")
-  }
-
   return (
-    <div className="flex-1 min-w-0">
-      {label && <p className="mb-1 text-[10px] font-medium text-gray-400 uppercase tracking-wide">{label}</p>}
+    <div className="min-w-0 flex-1">
+      {label && <p className="mb-1.5 text-[11px] font-medium" style={{ color: TEXT }}>{label}</p>}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        disabled={disabled}
+        className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-[11px] outline-none focus:outline-none focus:ring-0 focus:border-gray-400 disabled:cursor-not-allowed disabled:opacity-40 transition-all"
+        style={{ color: TEXT, WebkitTapHighlightColor: "transparent" }}
+      />
+    </div>
+  )
+}
+
+function PriceInputRangeRow({
+  fromValue, onFromChange, toValue, onToChange,
+  fromLabel = "From", toLabel = "To", placeholder = "Any",
+}: {
+  fromValue: string; onFromChange: (v: string) => void
+  toValue: string; onToChange: (v: string) => void
+  fromLabel?: string; toLabel?: string; placeholder?: string
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <PriceInputField label={fromLabel} value={fromValue} onChange={onFromChange} placeholder={placeholder} />
+      <PriceInputField label={toLabel} value={toValue} onChange={onToChange} placeholder={placeholder} />
+    </div>
+  )
+}
+
+function DateField({
+  label, value, onChange, disabled,
+}: {
+  label?: string
+  value: string
+  onChange: (v: string) => void
+  disabled?: boolean
+}) {
+  return (
+    <div className="min-w-0 flex-1">
+      {label && <p className="mb-1.5 text-[11px] font-medium" style={{ color: TEXT }}>{label}</p>}
       <div className="relative">
         <input
           type="date"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          placeholder={placeholder}
-          className="w-full bg-white border border-gray-200 text-gray-700 text-sm rounded-md px-3 py-2 pr-8 focus:outline-none focus:ring-1 focus:ring-[#FC7844] focus:border-[#FC7844] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 pr-9 text-[11px] transition-all focus:border-[#FC7844] focus:outline-none focus:ring-1 focus:ring-[#FC7844] disabled:cursor-not-allowed disabled:opacity-40"
+          style={{ color: TEXT }}
         />
         {value && (
           <button
             type="button"
-            onClick={handleClear}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors p-0.5"
-            title="Clear selection"
+            onClick={(e) => { e.stopPropagation(); onChange("") }}
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-gray-400 hover:text-gray-600"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
@@ -304,49 +266,45 @@ function DateField({
   )
 }
 
+// ─── Checkbox group ────────────────────────────────────────────
+
 function CheckboxGroup({
-  items,
-  selected,
-  onToggle,
-  cols = 2,
-  loading,
+  items, selected, onToggle, cols = 2, loading,
 }: {
   items: { value: string; label: string }[]
   selected: string[]
   onToggle: (v: string) => void
-  cols?: number
+  cols?: 2 | 3
   loading?: boolean
 }) {
   if (loading) {
     return (
-      <div className={`grid gap-2 mt-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-${cols}`}>
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="h-6 bg-gray-100 rounded animate-pulse" />
-        ))}
+      <div className="grid grid-cols-2 gap-2">
+        {[...Array(4)].map((_, i) => <div key={i} className="h-6 animate-pulse rounded bg-gray-100" />)}
       </div>
     )
   }
-  
-  const colsClass = cols === 2 ? "grid-cols-2" : cols === 3 ? "grid-cols-3" : "grid-cols-4"
-  
+  const colClass = cols === 3 ? "grid-cols-3" : "grid-cols-2"
   return (
-    <div className={`grid gap-x-4 gap-y-2 mt-3 ${colsClass}`}>
+    <div className={`grid ${colClass} gap-x-4 gap-y-1`}>
       {items.map((item) => {
+        const { name, count } = splitLabelCount(item.label)
         const checked = selected.includes(item.value)
         return (
-          <label
-            key={item.value}
-            className={`flex items-center gap-2 cursor-pointer px-2 py-1.5 rounded text-sm transition-colors ${
-              checked ? "bg-orange-50 text-[#FC7844] font-medium" : "text-gray-600 hover:bg-gray-50"
-            }`}
-          >
+          <label key={item.value} className="group flex cursor-pointer items-center gap-2 py-1.5">
             <input
               type="checkbox"
               checked={checked}
               onChange={() => onToggle(item.value)}
-              className="accent-[#FC7844] w-3.5 h-3.5 shrink-0"
+              className="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[#FC7844]"
             />
-            <span className="text-xs truncate">{item.label}</span>
+            <span
+              className={`text-[11px] ${checked ? "font-semibold text-[#FC7844]" : ""}`}
+              style={checked ? undefined : { color: TEXT }}
+            >
+              {name}
+            </span>
+            {count && <span className="text-[11px] text-gray-400">{count}</span>}
           </label>
         )
       })}
@@ -354,115 +312,86 @@ function CheckboxGroup({
   )
 }
 
-// ─── Colour Swatches ──────────────────────────────────────────
+// ─── Colour group ──────────────────────────────────────────────
 
-function ColourSwatches({
-  colours,
-  selected,
-  onToggle,
-  loading,
+function ColourCheckboxGroup({
+  colours, selected, onToggle, countMap, loading,
 }: {
   colours: Colour[]
   selected: string[]
   onToggle: (v: string) => void
+  countMap: Record<string, number>
   loading?: boolean
 }) {
   if (loading) {
     return (
-      <div className="flex flex-wrap gap-2 mt-3">
-        {[...Array(8)].map((_, i) => (
-          <div key={i} className="w-8 h-8 bg-gray-200 rounded-full animate-pulse" />
-        ))}
+      <div className="grid grid-cols-2 gap-2">
+        {[...Array(6)].map((_, i) => <div key={i} className="h-7 animate-pulse rounded bg-gray-100" />)}
       </div>
     )
   }
   return (
-    <div className="flex flex-wrap gap-2 mt-3">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-1">
       {colours.map((c) => {
-        const isSelected = selected.includes(c.name)
+        const checked = selected.includes(c.name)
+        const n = countMap[c.name]
         return (
-          <button
-            key={c.name}
-            type="button"
-            onClick={() => onToggle(c.name)}
-            title={c.name}
-            className={`relative w-8 h-8 rounded-full border-2 transition-all shrink-0 ${
-              isSelected ? "border-[#FC7844] scale-110 shadow-md" : "border-transparent hover:border-gray-300"
-            }`}
-            style={{ backgroundColor: c.color_code || "#ccc" }}
-          >
-            {isSelected && (
-              <span className="absolute inset-0 flex items-center justify-center">
-                <svg viewBox="0 0 12 12" className="w-3 h-3" fill="none">
-                  <path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </span>
-            )}
-          </button>
+          <label key={c.name} className="flex cursor-pointer items-center gap-2 py-1.5">
+            <input
+              type="checkbox"
+              checked={checked}
+              onChange={() => onToggle(c.name)}
+              className="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[#FC7844]"
+            />
+            <span
+              className="h-5 w-5 shrink-0 rounded-full border border-gray-300"
+              style={{ backgroundColor: c.color_code || "#ccc" }}
+            />
+            <span
+              className={`truncate text-[11px] ${checked ? "font-semibold text-[#FC7844]" : ""}`}
+              style={checked ? undefined : { color: TEXT }}
+            >
+              {c.name}
+            </span>
+            {n ? <span className="text-[11px] text-gray-400">({n.toLocaleString()})</span> : null}
+          </label>
         )
       })}
     </div>
   )
 }
 
-// ─── Range Row ────────────────────────────────────────────────
+// ─── Range rows ───────────────────────────────────────────────
 
-function RangeRow({
-  label,
-  fromValue, onFromChange, fromOptions, fromPlaceholder,
-  toValue, onToChange, toOptions, toPlaceholder,
+function SelectRangeRow({
+  fromValue, onFromChange, fromOptions, fromLoading,
+  toValue, onToChange, toOptions, toLoading,
+  fromLabel = "From", toLabel = "To", placeholder = "Any",
 }: {
-  label: string
   fromValue: string; onFromChange: (v: string) => void
-  fromOptions: { value: string; label: string }[]
-  fromPlaceholder: string
+  fromOptions: { value: string; label: string }[]; fromLoading?: boolean
   toValue: string; onToChange: (v: string) => void
-  toOptions: { value: string; label: string }[]
-  toPlaceholder: string
+  toOptions: { value: string; label: string }[]; toLoading?: boolean
+  fromLabel?: string; toLabel?: string; placeholder?: string
 }) {
   return (
-    <div className="mt-3">
-      <p className="mb-1.5 text-[10px] font-medium text-gray-400 uppercase tracking-wide">{label}</p>
-      <div className="flex flex-col sm:flex-row gap-2">
-        <SelectField value={fromValue} onChange={onFromChange} placeholder={fromPlaceholder} options={fromOptions} />
-        <SelectField value={toValue} onChange={onToChange} placeholder={toPlaceholder} options={toOptions} />
-      </div>
+    <div className="grid grid-cols-2 gap-3">
+      <SelectField label={fromLabel} value={fromValue} onChange={onFromChange} placeholder={placeholder} options={fromOptions} loading={fromLoading} />
+      <SelectField label={toLabel} value={toValue} onChange={onToChange} placeholder={placeholder} options={toOptions} loading={toLoading} />
     </div>
   )
 }
-
-// ─── Date Range Row ───────────────────────────────────────────
 
 function DateRangeRow({
-  label,
-  fromValue, onFromChange, fromPlaceholder,
-  toValue, onToChange, toPlaceholder,
+  fromValue, onFromChange, toValue, onToChange,
 }: {
-  label: string
   fromValue: string; onFromChange: (v: string) => void
-  fromPlaceholder: string
   toValue: string; onToChange: (v: string) => void
-  toPlaceholder: string
 }) {
   return (
-    <div className="mt-3">
-      <p className="mb-1.5 text-[10px] font-medium text-gray-400 uppercase tracking-wide">{label}</p>
-      <div className="flex flex-col sm:flex-row gap-2">
-        <DateField value={fromValue} onChange={onFromChange} placeholder={fromPlaceholder} />
-        <DateField value={toValue} onChange={onToChange} placeholder={toPlaceholder} />
-      </div>
-    </div>
-  )
-}
-
-// ─── Section wrapper with open/close state ────────────────────
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(true)
-  return (
-    <div>
-      <SectionHeader title={title} open={open} onToggle={() => setOpen(!open)} />
-      {open && <div className="pb-2">{children}</div>}
+    <div className="grid grid-cols-2 gap-3">
+      <DateField label="From" value={fromValue} onChange={onFromChange} />
+      <DateField label="To" value={toValue} onChange={onToChange} />
     </div>
   )
 }
@@ -471,31 +400,65 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 interface Props {
   onSearch: (filters: AdvancedFilters) => void
-  onClose: () => void
+  onClose?: () => void
+  onToggle?: (open: boolean) => void
+  initialFilters?: Partial<AdvancedFilters>
+  /** Fill the height of the section it sits in (no 90vh cap) so it lines up with the content beside it. */
+  fillHeight?: boolean
 }
 
-export default function AdvancedSearchPanel({ onSearch, onClose }: Props) {
-  const [filters, setFilters] = useState<AdvancedFilters>(EMPTY_FILTERS)
+export default function AdvancedSearchPanel({ onSearch, onClose, onToggle, initialFilters, fillHeight = false }: Props) {
+  const [filters, setFilters] = useState<AdvancedFilters>({ ...EMPTY_FILTERS, ...initialFilters })
 
-  // data hooks
-  const { data: makes, isLoading: makesLoading } = useMakes()
-  const { data: models, isLoading: modelsLoading } = useModels(filters.make)
-  const { data: variants, isLoading: variantsLoading } = useVariants(filters.model)
-  const { data: years } = useYears()
-  const { data: ports, isLoading: portsLoading } = usePorts()
-  const { data: vehicleStatuses, isLoading: vsLoading } = useVehicleStatuses()
-  const { data: gearboxes, isLoading: gbLoading } = useGearboxes()
-  const { data: bodyTypes, isLoading: btLoading } = useBodyTypes()
-  const { data: colours, isLoading: colLoading } = useColours()
-  const { data: doors, isLoading: doLoading } = useDoorOptions()
-  const { data: seats, isLoading: seLoading } = useSeatOptions()
-  const { data: fuelTypes, isLoading: ftLoading } = useFuelTypes()
-  const { data: accelerations, isLoading: acLoading } = useAccelerationRanges()
-  const { data: driveTypes, isLoading: dtLoading } = useDriveTypes()
-  const { data: bootSpaces, isLoading: bsLoading } = useBootSpaces()
-  const { data: sellerTypes, isLoading: stLoading } = useSellerTypes()
+  // Adjust state during render when initialFilters changes (e.g. a new
+  // search arrives from the Hero while this panel instance is already
+  // mounted). React-recommended pattern — done in render body, not useEffect.
+  // initialFiltersVersion bumps on every change and is used as a `key`
+  // suffix on each <Section>, forcing only sections to remount and
+  // re-evaluate defaultOpen when a genuinely new search comes in — sections
+  // the user toggled manually in between are left untouched.
+  const [prevInitialFilters, setPrevInitialFilters] = useState(initialFilters)
+  const [initialFiltersVersion, setInitialFiltersVersion] = useState(0)
+  if (initialFilters !== prevInitialFilters) {
+    setPrevInitialFilters(initialFilters)
+    setFilters({ ...EMPTY_FILTERS, ...initialFilters })
+    setInitialFiltersVersion((v) => v + 1)
+  }
 
-  // helpers
+  const isSectionActive = (keys: (keyof AdvancedFilters)[]): boolean =>
+    keys.some((k) => {
+      const v = filters[k]
+      return Array.isArray(v) ? v.length > 0 : Boolean(v)
+    })
+
+  const [panelOpen, setPanelOpen] = useState(true)
+  const togglePanel = (next: boolean) => { setPanelOpen(next); onToggle?.(next) }
+
+  // ── Hooks ────────────────────────────────────────────────────
+  const { data: makes,           isLoading: makesLoading    } = useMakes()
+  const { data: models,          isLoading: modelsLoading   } = useModels(filters.make)
+  const { data: variants,        isLoading: variantsLoading } = useVariants(filters.model, filters.yearFrom)
+  const { data: years,           isLoading: yearsLoading    } = useYears()
+const { data: fromPortsData,   isLoading: fromPortsLoading } = usePorts(filters.fromCountry)
+  const { data: toPortsData,     isLoading: toPortsLoading   } = usePorts(filters.toCountry)
+  const { data: vehicleStatuses, isLoading: vsLoading       } = useVehicleStatuses()
+  const { data: gearboxes,       isLoading: gbLoading       } = useGearboxes()
+  const { data: bodyTypes,       isLoading: btLoading       } = useBodyTypes()
+  const { data: colours,         isLoading: colLoading      } = useColours()
+  const { data: doors,           isLoading: doLoading       } = useDoorOptions()
+  const { data: seats,           isLoading: seLoading       } = useSeatOptions()
+  const { data: fuelTypes,       isLoading: ftLoading       } = useFuelTypes()
+  const { data: accelerations,   isLoading: acLoading       } = useAccelerationRanges()
+  const { data: driveTypes,      isLoading: dtLoading       } = useDriveTypes()
+  const { data: bootSpaces,      isLoading: bsLoading       } = useBootSpaces()
+  const { data: sellerTypes,     isLoading: stLoading       } = useSellerTypes()
+  const { data: countries,       isLoading: ctLoading       } = useCountries()
+  const { data: fromCities,      isLoading: fromCitiesLoading } = useCities(filters.fromCountry)
+  const { data: toCities,        isLoading: toCitiesLoading   } = useCities(filters.toCountry)
+
+  const { data: allAds = [] } = useAllAds()
+  const counts = useMemo(() => computeFilterCounts(allAds, filters), [allAds, filters])
+
   const set = useCallback(<K extends keyof AdvancedFilters>(key: K, val: AdvancedFilters[K]) =>
     setFilters((f) => ({ ...f, [key]: val })), [])
 
@@ -507,82 +470,161 @@ export default function AdvancedSearchPanel({ onSearch, onClose }: Props) {
 
   const reset = () => setFilters(EMPTY_FILTERS)
 
-  // Year options from API
-  const yearOptions = (years ?? []).map((y) => ({ value: String(y.year), label: String(y.year) }))
+  // ── Option arrays ─────────────────────────────────────────────
+  const yearOptions = (years ?? []).map((y) => ({
+    value: String(y.year),
+    label: withExactCount(String(y.year), counts.years, String(y.year)),
+  }))
 
-  // Port options from API
-  const portOptions = (ports ?? []).map((p) => ({ value: p.name, label: p.name }))
+const fromPortOptions = (fromPortsData ?? []).map((p) => ({
+    value: p.name, label: withExactCount(p.name, counts.fromPorts, p.name),
+  }))
+  const toPortOptions = (toPortsData ?? []).map((p) => ({
+    value: p.name, label: withExactCount(p.name, counts.toPorts, p.name),
+  }))
 
-  // Price options (static ranges)
-  const priceOptions = [500, 1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000, 30000, 50000].map(
-    (p) => ({ value: String(p), label: `$${p.toLocaleString()}` })
-  )
+  const countryOptions = (countries ?? []).map((c) => ({ value: c.name, label: c.name }))
+  const fromCityOptions = (fromCities ?? []).map((c) => ({ value: c.name, label: c.name }))
+  const toCityOptions = (toCities ?? []).map((c) => ({ value: c.name, label: c.name }))
 
-  // Mileage options
+  // PRICE: bucket-count select options disabled — Price Range is now a
+  // plain input, not a select. No count is shown against price right now.
+  // May bring this back if we switch back to a dropdown/slider later.
+  // const priceOptions = [500, 1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000, 30000, 50000].map((p) => ({
+  //   value: String(p),
+  //   label: withUpperBucketCount(`£${p.toLocaleString()}`, counts.prices, String(p)),
+  // }))
+
   const mileageOptions = [
-    { value: "10000", label: "10,000 km" },
-    { value: "30000", label: "30,000 km" },
-    { value: "50000", label: "50,000 km" },
-    { value: "80000", label: "80,000 km" },
-    { value: "100000", label: "100,000 km" },
-    { value: "150000", label: "150,000 km" },
+    { value: "10000", label: "10,000 km" }, { value: "30000", label: "30,000 km" },
+    { value: "50000", label: "50,000 km" }, { value: "80000", label: "80,000 km" },
+    { value: "100000", label: "100,000 km" }, { value: "150000", label: "150,000 km" },
     { value: "200000", label: "200,000 km" },
-  ]
+  ].map((m) => ({ value: m.value, label: withUpperBucketCount(m.label, counts.mileages, m.value) }))
 
-  // Engine size options
   const engineOptions = [
-    { value: "660", label: "660cc" },
-    { value: "1000", label: "1,000cc" },
-    { value: "1300", label: "1,300cc" },
-    { value: "1500", label: "1,500cc" },
-    { value: "2000", label: "2,000cc" },
-    { value: "2500", label: "2,500cc" },
-    { value: "3000", label: "3,000cc" },
-    { value: "3500", label: "3,500cc" },
+    { value: "660", label: "660cc" }, { value: "1000", label: "1,000cc" },
+    { value: "1300", label: "1,300cc" }, { value: "1500", label: "1,500cc" },
+    { value: "2000", label: "2,000cc" }, { value: "2500", label: "2,500cc" },
+    { value: "3000", label: "3,000cc" }, { value: "3500", label: "3,500cc" },
     { value: "4000", label: "4,000cc+" },
-  ]
+  ].map((e) => ({ value: e.value, label: withUpperBucketCount(e.label, counts.engineSizes, e.value) }))
 
-  // ETA options
   const etaOptions = [
-    { value: "7", label: "Coming in 7 days" },
-    { value: "14", label: "Coming in 14 days" },
-    { value: "30", label: "Coming in 30 days" },
-    { value: "60", label: "Coming in 60 days" },
-  ]
+    { value: "7", label: "Coming in 7 days" }, { value: "14", label: "Coming in 14 days" },
+    { value: "30", label: "Coming in 30 days" }, { value: "60", label: "Coming in 60 days" },
+  ].map((e) => ({ value: e.value, label: withExactCount(e.label, counts.etaOptions, e.value) }))
 
-  const activeCount = Object.entries(filters).reduce((acc, [, v]) => {
-    if (Array.isArray(v)) return acc + v.length
-    return acc + (v ? 1 : 0)
-  }, 0)
+  const mkItems = (src: { name: string }[] | undefined, cm: Record<string, number>) =>
+    (src ?? []).map((x) => ({ value: x.name, label: withCount(x.name, cm, x.name) }))
 
-  return (
-    <div className="flex flex-col h-screen max-h-[100dvh] bg-white border border-gray-100 shadow-2xl rounded-xl overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-3.5 bg-[#212123] shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs sm:text-sm font-bold text-white truncate">Advanced Search</span>
-          {activeCount > 0 && (
-            <span className="bg-[#FC7844] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0">
-              {activeCount}
-            </span>
-          )}
+  const activeCount = Object.entries(filters).reduce((acc, [, v]) =>
+    Array.isArray(v) ? acc + v.length : acc + (v ? 1 : 0), 0)
+
+  // ── Collapsed ─────────────────────────────────────────────────
+  if (!panelOpen) {
+    return (
+      <div className="flex h-fit w-14 shrink-0 flex-col overflow-hidden rounded-xl bg-white shadow-sm transition-all duration-300 ease-in-out">
+        <div className="flex items-center justify-center px-3 py-3">
+          <button
+            type="button"
+            onClick={() => togglePanel(true)}
+            aria-label="Expand filters"
+            aria-expanded={false}
+            className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 transition-colors hover:bg-gray-50"
+          >
+            <ChevronLeft className="h-4 w-4 rotate-180" style={{ color: TEXT }} />
+            {activeCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FC7844] px-1 text-[9px] font-bold text-white">
+                {activeCount}
+              </span>
+            )}
+          </button>
         </div>
-        <button onClick={onClose} className="text-gray-400 transition-colors hover:text-white shrink-0 ml-2">
-          <X className="w-4 h-4" />
+      </div>
+    )
+  }
+
+  // ── Expanded ──────────────────────────────────────────────────
+  return (
+    <div className={`flex h-full w-full flex-col overflow-hidden rounded-xl bg-white shadow-sm transition-all duration-300 ease-in-out ${fillHeight ? "max-h-[90vh] dwide:max-h-none" : "max-h-[90vh] md:max-h-[90vh] xl:max-h-[90vh]"}`}>
+
+      {/* Classy, brand-colored scrollbar for the filter body */}
+      <style>{`
+        .advanced-filter-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: #FC7844 #E5E7EB;
+        }
+        .advanced-filter-scrollbar::-webkit-scrollbar {
+          width: 4px !important;
+          height: 4px !important;
+        }
+        .advanced-filter-scrollbar::-webkit-scrollbar-track {
+          background-color: #E5E7EB !important;
+          border-radius: 2px;
+        }
+        .advanced-filter-scrollbar::-webkit-scrollbar-thumb {
+          background-color: #FC7844 !important;
+          border-radius: 2px;
+        }
+        .advanced-filter-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: #e86a35 !important;
+        }
+        .advanced-filter-scrollbar::-webkit-scrollbar-button {
+          display: none !important;
+          width: 0 !important;
+          height: 0 !important;
+          -webkit-appearance: none;
+        }
+        .advanced-filter-scrollbar::-webkit-scrollbar-corner {
+          background: transparent;
+        }
+      `}</style>
+
+      {/* Header */}
+      <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-white px-4 py-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => (onClose ? onClose() : togglePanel(false))}
+            aria-label="Collapse filters"
+            aria-expanded={true}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 transition-colors hover:bg-gray-50"
+          >
+            <ChevronLeft className="h-4 w-4" style={{ color: TEXT }} />
+          </button>
+          <span className="text-lg font-bold" style={{ color: TEXT }}>Filters</span>
+        </div>
+        <button onClick={reset} className="text-sm font-medium text-[#FC7844] transition-colors hover:text-[#e86a35]">
+          Reset all
         </button>
       </div>
 
-      {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-1">
+      {/* Scrollable body */}
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 advanced-filter-scrollbar">
 
-        {/* Make & Model */}
-        <Section title="Make & Model">
-          <div className="flex flex-col sm:flex-row gap-2 mt-3">
+        <Section
+          key={`makeModel-${initialFiltersVersion}`}
+          title="Make and model"
+          defaultOpen={isSectionActive(["make", "model", "variant", "yearFrom", "yearTo"])}
+        >
+          <div className="mb-3">
+            <SearchableSelectField
+              label="Year"
+              value={filters.yearFrom === filters.yearTo ? filters.yearFrom : ""}
+              onChange={(v) => { set("yearFrom", v); set("yearTo", v); set("variant", "") }}
+              placeholder="Any"
+              options={yearOptions}
+              loading={yearsLoading}
+            />
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
             <SearchableSelectField
               label="Make"
               value={filters.make}
               onChange={(v) => { set("make", v); set("model", ""); set("variant", "") }}
-              placeholder="Select Make"
+              placeholder="All"
+              allLabel="All"
               options={(makes ?? []).map((m) => ({ value: m.name, label: m.name }))}
               loading={makesLoading}
             />
@@ -590,277 +632,339 @@ export default function AdvancedSearchPanel({ onSearch, onClose }: Props) {
               label="Model"
               value={filters.model}
               onChange={(v) => { set("model", v); set("variant", "") }}
-              placeholder={!filters.make ? "Select Make first" : "Select Model"}
+              placeholder="All"
+              allLabel="All"
               options={(models ?? []).map((m) => ({ value: m.name, label: m.name }))}
               disabled={!filters.make || modelsLoading}
               loading={modelsLoading}
             />
-            <SearchableSelectField
-              label="Variant"
-              value={filters.variant}
-              onChange={(v) => set("variant", v)}
-              placeholder={!filters.model ? "Select Model first" : "Select Variant"}
-              options={(variants ?? []).map((m) => ({ value: m.name, label: m.name }))}
-              disabled={!filters.model || variantsLoading}
-              loading={variantsLoading}
-            />
           </div>
-        </Section>
-
-        {/* Year Range */}
-        <Section title="Year">
-          <RangeRow
-            label="From – To"
-            fromValue={filters.yearFrom} onFromChange={(v) => set("yearFrom", v)}
-            fromOptions={yearOptions}
-            fromPlaceholder="From"
-            toValue={filters.yearTo} onToChange={(v) => set("yearTo", v)}
-            toOptions={yearOptions}
-            toPlaceholder="To"
-          />
-        </Section>
-
-        {/* Price Range */}
-        <Section title="Price Range">
-          <RangeRow
-            label="From – To"
-            fromValue={filters.priceFrom} onFromChange={(v) => set("priceFrom", v)}
-            fromOptions={priceOptions}
-            fromPlaceholder="Min Price"
-            toValue={filters.priceTo} onToChange={(v) => set("priceTo", v)}
-            toOptions={priceOptions}
-            toPlaceholder="Max Price"
-          />
-        </Section>
-
-        {/* Mileage */}
-        <Section title="Mileage">
-          <RangeRow
-            label="From – To"
-            fromValue={filters.mileageFrom} onFromChange={(v) => set("mileageFrom", v)}
-            fromOptions={mileageOptions}
-            fromPlaceholder="Min km"
-            toValue={filters.mileageTo} onToChange={(v) => set("mileageTo", v)}
-            toOptions={mileageOptions}
-            toPlaceholder="Max km"
-          />
-        </Section>
-
-        {/* ETA */}
-        <Section title="ETA">
-          <div className="mt-3">
-            <SelectField
-              value={filters.eta}
-              onChange={(v) => set("eta", v)}
-              placeholder="Arrival time"
-              options={etaOptions}
-            />
-          </div>
-        </Section>
-
-        {/* Port Range */}
-        <Section title="Port">
-          <div className="flex flex-col sm:flex-row gap-2 mt-3">
-            <SearchableSelectField
-              label="From Port"
-              value={filters.fromPort}
-              onChange={(v) => set("fromPort", v)}
-              placeholder="Departure Port"
-              options={portOptions}
-              disabled={portsLoading}
-              loading={portsLoading}
-            />
-            <SearchableSelectField
-              label="To Port"
-              value={filters.toPort}
-              onChange={(v) => set("toPort", v)}
-              placeholder="Destination Port"
-              options={portOptions}
-              disabled={portsLoading}
-              loading={portsLoading}
-            />
-          </div>
-        </Section>
-
-        {/* Posting Date Range */}
-        <Section title="Posted Date">
-          <DateRangeRow
-            label="From – To"
-            fromValue={filters.fromPostingDate} onFromChange={(v) => set("fromPostingDate", v)}
-            fromPlaceholder="From Date"
-            toValue={filters.toPostingDate} onToChange={(v) => set("toPostingDate", v)}
-            toPlaceholder="To Date"
-          />
-        </Section>
-
-        {/* Vehicle Status */}
-        <Section title="Vehicle Status">
-          <CheckboxGroup
-            items={(vehicleStatuses ?? []).map((s) => ({ value: s.name, label: s.name }))}
-            selected={filters.vehicleStatuses}
-            onToggle={(v) => toggleMulti("vehicleStatuses", v)}
-            cols={2}
-            loading={vsLoading}
-          />
-        </Section>
-
-        {/* Gearbox */}
-        <Section title="Gearbox">
-          <CheckboxGroup
-            items={(gearboxes ?? []).map((g) => ({ value: g.name, label: g.name }))}
-            selected={filters.gearboxes}
-            onToggle={(v) => toggleMulti("gearboxes", v)}
-            cols={2}
-            loading={gbLoading}
-          />
-        </Section>
-
-        {/* Engine Size */}
-        <Section title="Engine Size">
-          <RangeRow
-            label="From – To"
-            fromValue={filters.engineSizeFrom} onFromChange={(v) => set("engineSizeFrom", v)}
-            fromOptions={engineOptions}
-            fromPlaceholder="Min cc"
-            toValue={filters.engineSizeTo} onToChange={(v) => set("engineSizeTo", v)}
-            toOptions={engineOptions}
-            toPlaceholder="Max cc"
-          />
-        </Section>
-
-        {/* Body Type */}
-        <Section title="Body Type">
-          <CheckboxGroup
-            items={(bodyTypes ?? []).map((b: BodyType) => ({ value: b.name, label: b.name }))}
-            selected={filters.bodyTypes}
-            onToggle={(v) => toggleMulti("bodyTypes", v)}
-            cols={2}
-            loading={btLoading}
-          />
-        </Section>
-
-        {/* Colour */}
-        <Section title="Colour">
-          <ColourSwatches
-            colours={colours ?? []}
-            selected={filters.colours}
-            onToggle={(v) => toggleMulti("colours", v)}
-            loading={colLoading}
-          />
-         
-          {filters.colours.length > 0 && (
-            <div className="flex flex-wrap gap-1 mt-2">
-              {filters.colours.map((c) => (
-                <span key={c} className="inline-flex items-center gap-1 px-2 py-0.5 bg-orange-50 text-[#FC7844] text-xs rounded-full border border-orange-200 shrink-0">
-                  {c}
-                  <button onClick={() => toggleMulti("colours", c)} className="hover:opacity-70">
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              ))}
+          {filters.model && (
+            <div className="mt-3">
+              <SearchableSelectField
+                label="Variant"
+                value={filters.variant}
+                onChange={(v) => set("variant", v)}
+                placeholder="Any"
+                options={(variants ?? []).map((m) => ({ value: m.name, label: m.name }))}
+                disabled={variantsLoading}
+                loading={variantsLoading}
+              />
             </div>
           )}
         </Section>
 
-        {/* Doors */}
-        <Section title="Doors">
+        <Section
+          key={`price-${initialFiltersVersion}`}
+          title="Price Range"
+          defaultOpen={isSectionActive(["priceFrom", "priceTo"])}
+        >
+          <PriceInputRangeRow
+            fromValue={filters.priceFrom} onFromChange={(v) => set("priceFrom", v)}
+            toValue={filters.priceTo} onToChange={(v) => set("priceTo", v)}
+          />
+        </Section>
+
+        <Section
+          key={`country-${initialFiltersVersion}`}
+          title="Country"
+          defaultOpen={isSectionActive(["fromCountry", "toCountry"])}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <SearchableSelectField
+              label="From Country"
+              value={filters.fromCountry}
+              onChange={(v) => { set("fromCountry", v); set("fromPort", ""); set("fromCity", "") }}
+              placeholder="Any"
+              options={countryOptions}
+              disabled={ctLoading}
+              loading={ctLoading}
+            />
+            <SearchableSelectField
+              label="To Country"
+              value={filters.toCountry}
+              onChange={(v) => { set("toCountry", v); set("toPort", ""); set("toCity", "") }}
+              placeholder="Any"
+              options={countryOptions}
+              disabled={ctLoading}
+              loading={ctLoading}
+            />
+          </div>
+        </Section>
+
+        <Section
+          key={`port-${initialFiltersVersion}`}
+          title="Port"
+          defaultOpen={isSectionActive(["fromPort", "toPort"])}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <SearchableSelectField
+              label="From"
+              value={filters.fromPort}
+              onChange={(v) => set("fromPort", v)}
+              placeholder={!filters.fromCountry ? "Select country first" : "Any"}
+              options={fromPortOptions}
+              disabled={!filters.fromCountry || fromPortsLoading}
+              loading={fromPortsLoading}
+            />
+            <SearchableSelectField
+              label="To"
+              value={filters.toPort}
+              onChange={(v) => set("toPort", v)}
+              placeholder={!filters.toCountry ? "Select country first" : "Any"}
+              options={toPortOptions}
+              disabled={!filters.toCountry || toPortsLoading}
+              loading={toPortsLoading}
+            />
+          </div>
+        </Section>
+
+        <Section
+          key={`city-${initialFiltersVersion}`}
+          title="City"
+          defaultOpen={isSectionActive(["fromCity", "toCity"])}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <SearchableSelectField
+              label="From"
+              value={filters.fromCity}
+              onChange={(v) => set("fromCity", v)}
+              placeholder={!filters.fromCountry ? "Select country first" : "Any"}
+              options={fromCityOptions}
+              disabled={!filters.fromCountry || fromCitiesLoading}
+              loading={fromCitiesLoading}
+            />
+            <SearchableSelectField
+              label="To"
+              value={filters.toCity}
+              onChange={(v) => set("toCity", v)}
+              placeholder={!filters.toCountry ? "Select country first" : "Any"}
+              options={toCityOptions}
+              disabled={!filters.toCountry || toCitiesLoading}
+              loading={toCitiesLoading}
+            />
+          </div>
+        </Section>
+
+        <Section
+          key={`yearRange-${initialFiltersVersion}`}
+          title="Year Range"
+          defaultOpen={isSectionActive(["yearFrom", "yearTo"])}
+        >
+          <SelectRangeRow
+            fromValue={filters.yearFrom} onFromChange={(v) => set("yearFrom", v)} fromOptions={yearOptions} fromLoading={yearsLoading}
+            toValue={filters.yearTo} onToChange={(v) => set("yearTo", v)} toOptions={yearOptions} toLoading={yearsLoading}
+          />
+        </Section>
+
+        <Section
+          key={`eta-${initialFiltersVersion}`}
+          title="ETA"
+          defaultOpen={isSectionActive(["eta"])}
+        >
+          <SelectField
+            value={filters.eta} onChange={(v) => set("eta", v)}
+            placeholder="Any" options={etaOptions}
+          />
+        </Section>
+
+        <Section
+          key={`vehicleStatus-${initialFiltersVersion}`}
+          title="Vehicle Status"
+          defaultOpen={isSectionActive(["vehicleStatuses"])}
+        >
           <CheckboxGroup
-            items={(doors ?? []).map((d) => ({ value: d.name, label: d.name }))}
+            items={mkItems(vehicleStatuses, counts.vehicleStatuses)}
+            selected={filters.vehicleStatuses}
+            onToggle={(v) => toggleMulti("vehicleStatuses", v)}
+            cols={2} loading={vsLoading}
+          />
+        </Section>
+
+        <Section
+          key={`mileage-${initialFiltersVersion}`}
+          title="Mileage"
+          defaultOpen={isSectionActive(["mileageFrom", "mileageTo"])}
+        >
+          <SelectRangeRow
+            fromValue={filters.mileageFrom} onFromChange={(v) => set("mileageFrom", v)} fromOptions={mileageOptions}
+            toValue={filters.mileageTo} onToChange={(v) => set("mileageTo", v)} toOptions={mileageOptions}
+          />
+        </Section>
+
+        <Section
+          key={`gearbox-${initialFiltersVersion}`}
+          title="Gearbox"
+          defaultOpen={isSectionActive(["gearboxes"])}
+        >
+          <CheckboxGroup
+            items={mkItems(gearboxes, counts.gearboxes)}
+            selected={filters.gearboxes}
+            onToggle={(v) => toggleMulti("gearboxes", v)}
+            cols={2} loading={gbLoading}
+          />
+        </Section>
+
+        <Section
+          key={`engineSize-${initialFiltersVersion}`}
+          title="Engine Size"
+          defaultOpen={isSectionActive(["engineSizeFrom", "engineSizeTo"])}
+        >
+          <SelectRangeRow
+            fromValue={filters.engineSizeFrom} onFromChange={(v) => set("engineSizeFrom", v)} fromOptions={engineOptions}
+            toValue={filters.engineSizeTo} onToChange={(v) => set("engineSizeTo", v)} toOptions={engineOptions}
+            placeholder="Any"
+          />
+        </Section>
+
+        <Section
+          key={`bodyType-${initialFiltersVersion}`}
+          title="Body Type"
+          defaultOpen={isSectionActive(["bodyTypes"])}
+        >
+          <CheckboxGroup
+            items={(bodyTypes ?? []).map((b: BodyType) => ({ value: b.name, label: withCount(b.name, counts.bodyTypes, b.name) }))}
+            selected={filters.bodyTypes}
+            onToggle={(v) => toggleMulti("bodyTypes", v)}
+            cols={2} loading={btLoading}
+          />
+        </Section>
+
+        <Section
+          key={`colour-${initialFiltersVersion}`}
+          title="Colour"
+          defaultOpen={isSectionActive(["colours"])}
+        >
+          <ColourCheckboxGroup
+            colours={colours ?? []}
+            selected={filters.colours}
+            onToggle={(v) => toggleMulti("colours", v)}
+            countMap={counts.colours}
+            loading={colLoading}
+          />
+        </Section>
+
+        <Section
+          key={`doors-${initialFiltersVersion}`}
+          title="Doors"
+          defaultOpen={isSectionActive(["doors"])}
+        >
+          <CheckboxGroup
+            items={mkItems(doors, counts.doors)}
             selected={filters.doors}
             onToggle={(v) => toggleMulti("doors", v)}
-            cols={3}
-            loading={doLoading}
+            cols={3} loading={doLoading}
           />
         </Section>
 
-        {/* Seats */}
-        <Section title="Seats">
+        <Section
+          key={`seats-${initialFiltersVersion}`}
+          title="Seats"
+          defaultOpen={isSectionActive(["seats"])}
+        >
           <CheckboxGroup
-            items={(seats ?? []).map((s) => ({ value: s.name, label: s.name }))}
+            items={mkItems(seats, counts.seats)}
             selected={filters.seats}
             onToggle={(v) => toggleMulti("seats", v)}
-            cols={3}
-            loading={seLoading}
+            cols={3} loading={seLoading}
           />
         </Section>
 
-        {/* Fuel Type */}
-        <Section title="Fuel Type">
+        <Section
+          key={`fuelType-${initialFiltersVersion}`}
+          title="Fuel Type"
+          defaultOpen={isSectionActive(["fuelTypes"])}
+        >
           <CheckboxGroup
-            items={(fuelTypes ?? []).map((f) => ({ value: f.name, label: f.name }))}
+            items={mkItems(fuelTypes, counts.fuelTypes)}
             selected={filters.fuelTypes}
             onToggle={(v) => toggleMulti("fuelTypes", v)}
-            cols={2}
-            loading={ftLoading}
+            cols={2} loading={ftLoading}
           />
         </Section>
 
-        {/* Acceleration */}
-        <Section title="Acceleration (0–62mph)">
+        <Section
+          key={`acceleration-${initialFiltersVersion}`}
+          title="Acceleration (0–62mph)"
+          defaultOpen={isSectionActive(["accelerations"])}
+        >
           <CheckboxGroup
-            items={(accelerations ?? []).map((a) => ({ value: a.name, label: a.name }))}
+            items={mkItems(accelerations, counts.accelerations)}
             selected={filters.accelerations}
             onToggle={(v) => toggleMulti("accelerations", v)}
-            cols={2}
-            loading={acLoading}
+            cols={2} loading={acLoading}
           />
         </Section>
 
-        {/* Drive Type */}
-        <Section title="Drive Type">
+        <Section
+          key={`driveType-${initialFiltersVersion}`}
+          title="Drive Type"
+          defaultOpen={isSectionActive(["driveTypes"])}
+        >
           <CheckboxGroup
-            items={(driveTypes ?? []).map((d) => ({ value: d.name, label: d.name }))}
+            items={mkItems(driveTypes, counts.driveTypes)}
             selected={filters.driveTypes}
             onToggle={(v) => toggleMulti("driveTypes", v)}
-            cols={2}
-            loading={dtLoading}
+            cols={2} loading={dtLoading}
           />
         </Section>
 
-        {/* Boot Space */}
-        <Section title="Boot Space">
+        <Section
+          key={`bootSpace-${initialFiltersVersion}`}
+          title="Boot Space"
+          defaultOpen={isSectionActive(["bootSpaces"])}
+        >
           <CheckboxGroup
-            items={(bootSpaces ?? []).map((b) => ({ value: b.name, label: b.name }))}
+            items={mkItems(bootSpaces, counts.bootSpaces)}
             selected={filters.bootSpaces}
             onToggle={(v) => toggleMulti("bootSpaces", v)}
-            cols={2}
-            loading={bsLoading}
+            cols={2} loading={bsLoading}
           />
         </Section>
 
-        {/* Seller Type */}
-        <Section title="Seller Type">
+        <Section
+          key={`sellerType-${initialFiltersVersion}`}
+          title="Seller Type"
+          defaultOpen={isSectionActive(["sellerTypes"])}
+        >
           <CheckboxGroup
-            items={(sellerTypes ?? []).map((s) => ({ value: s.name, label: s.name }))}
+            items={mkItems(sellerTypes, counts.sellerTypes)}
             selected={filters.sellerTypes}
             onToggle={(v) => toggleMulti("sellerTypes", v)}
-            cols={2}
-            loading={stLoading}
+            cols={2} loading={stLoading}
+          />
+        </Section>
+
+        <Section
+          key={`postedDate-${initialFiltersVersion}`}
+          title="Posted Date"
+          defaultOpen={isSectionActive(["fromPostingDate", "toPostingDate"])}
+        >
+          <DateRangeRow
+            fromValue={filters.fromPostingDate} onFromChange={(v) => set("fromPostingDate", v)}
+            toValue={filters.toPostingDate} onToChange={(v) => set("toPostingDate", v)}
           />
         </Section>
 
       </div>
 
-      {/* Footer actions - Fixed at bottom */}
-      <div className="flex items-center gap-2 px-4 sm:px-5 py-3 sm:py-3.5 border-t border-gray-100 bg-gray-50 shrink-0">
+      {/* Footer */}
+      <div className="flex shrink-0 items-center gap-2 border-t border-gray-100 bg-gray-50 px-4 py-3">
         <Button
-          variant="outline"
-          size="sm"
-          onClick={reset}
-          className="flex items-center gap-1 sm:gap-1.5 text-xs border-gray-200 text-gray-500 hover:text-[#FC7844] hover:border-[#FC7844] px-2 sm:px-3"
+          variant="outline" size="sm" onClick={reset}
+          className="flex items-center gap-1.5 rounded-xl border-gray-200 px-3 text-xs text-gray-500 hover:border-[#FC7844] hover:text-[#FC7844]"
         >
-          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden sm:inline">Reset</span>
         </Button>
         <Button
-          size="sm"
-          onClick={() => onSearch(filters)}
-          className="flex-1 flex items-center justify-center gap-1 sm:gap-1.5 bg-[#FC7844] hover:bg-[#e86a35] text-white text-xs px-2 sm:px-3"
+          size="sm" onClick={() => onSearch(filters)}
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FC7844] px-3 text-xs text-white hover:bg-[#e86a35]"
         >
-          <Search className="w-3.5 h-3.5 shrink-0" />
+          <Search className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">Apply</span>
           {activeCount > 0 && (
-            <span className="bg-white/20 text-white text-[10px] px-1 rounded shrink-0">{activeCount}</span>
+            <span className="rounded bg-white/20 px-1 text-[10px] text-white">{activeCount}</span>
           )}
         </Button>
       </div>

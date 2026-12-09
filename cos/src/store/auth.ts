@@ -6,8 +6,10 @@ export interface AuthState {
   user: AuthUser | null;
   sid: string | null;
   isAuthenticated: boolean;
+  hasHydrated: boolean;
   setUser: (user: AuthUser) => void;
   logout: () => void;
+  setHasHydrated: (value: boolean) => void;
 }
 
 type SetState = (
@@ -20,6 +22,15 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       sid: null,
       isAuthenticated: false,
+      // Starts false on every load. Flips to true once persist has finished
+      // reading back from localStorage (see onRehydrateStorage below).
+      // Components that gate an action on auth state (e.g. the favorite
+      // heart button) should wait for this before trusting
+      // isAuthenticated/user — otherwise there's a brief window right after
+      // page load/navigation where isAuthenticated is still its initial
+      // `false`, even for an already-logged-in user, and any click in that
+      // window incorrectly looks like a guest.
+      hasHydrated: false,
 
       setUser: (user: AuthUser) =>
         set({ user, sid: user.sid, isAuthenticated: true }),
@@ -30,6 +41,8 @@ export const useAuthStore = create<AuthState>()(
         }).catch(() => {});
         set({ user: null, sid: null, isAuthenticated: false });
       },
+
+      setHasHydrated: (value: boolean) => set({ hasHydrated: value }),
     }),
     {
       name: "cos-auth",
@@ -38,6 +51,9 @@ export const useAuthStore = create<AuthState>()(
         sid: state.sid,
         isAuthenticated: state.isAuthenticated,
       }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
     }
   )
 );

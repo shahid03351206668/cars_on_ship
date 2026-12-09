@@ -1,0 +1,52 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-10-14 18:15:43.917327",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "follower",
+  "seller"
+ ],
+ "fields": [
+  {
+   "fieldname": "follower",
+   "fieldtype": "Link",
+   "label": "Follower",
+   "options": "User"
+  },
+  {
+   "fieldname": "seller",
+   "fieldtype": "Link",
+   "label": "Seller",
+   "options": "User"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-10-14 18:16:35.086734",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Seller Follow",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

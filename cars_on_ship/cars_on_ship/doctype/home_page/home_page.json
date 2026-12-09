@@ -1,0 +1,61 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-09-15 16:49:41.580945",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "heading",
+  "sub_heading",
+  "buy_car_heading",
+  "buy_car_content"
+ ],
+ "fields": [
+  {
+   "fieldname": "heading",
+   "fieldtype": "Text Editor",
+   "label": "Heading"
+  },
+  {
+   "fieldname": "sub_heading",
+   "fieldtype": "Text Editor",
+   "label": "Sub Heading"
+  },
+  {
+   "fieldname": "buy_car_heading",
+   "fieldtype": "Text Editor",
+   "label": "Buy Car Heading"
+  },
+  {
+   "fieldname": "buy_car_content",
+   "fieldtype": "Text Editor",
+   "label": "Buy Car Content"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-09-15 16:53:47.470311",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Home Page",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

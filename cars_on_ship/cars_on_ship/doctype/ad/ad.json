@@ -8,49 +8,91 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "lot_number",
+  "main_information_section",
   "user",
+  "seller_type",
+  "sold",
+  "status",
+  "personal_car",
+  "column_break_ylxs7",
   "make",
   "model",
   "variant",
-  "seller_type",
-  "boot_space",
-  "drive_type",
-  "acceleration",
-  "sold",
-  "column_break_ylxs7",
-  "vin",
-  "fuel_type",
-  "seats",
-  "doors",
-  "colour",
-  "colour_code",
-  "body_type",
-  "attachment",
-  "column_break_7zdnc",
-  "chassis_number",
-  "gearbox",
   "year",
+  "column_break_7zdnc",
   "price",
   "mileage",
+  "colour",
+  "colour_code",
+  "views",
+  "car_information_section",
+  "body_type",
+  "doors",
+  "seats",
+  "boot_space",
+  "column_break_fygh",
+  "fuel_type",
+  "gearbox",
+  "drive_type",
+  "engine_size",
+  "column_break_ogyx",
   "engine_power",
+  "acceleration",
   "fuel_consumption",
+  "range",
+  "technical_and_compliance_section",
+  "vin",
+  "chassis_number",
+  "emission_class",
   "co2_emissions",
+  "column_break_vvix",
   "tax_per_year",
-  "eta_section",
+  "warranty",
+  "tchek_id",
+  "shipping_information_section",
+  "lot_number",
+  "booking_number",
+  "voyage_number",
+  "column_break_egrs",
+  "container_number",
+  "vessel_name",
+  "bill_of_landing_number",
+  "eta_and_port_section",
   "vehicle_status",
-  "column_break_ynbfw",
   "eta",
-  "port_section",
+  "etd",
+  "column_break_dmbd",
+  "from_country",
+  "to_city",
   "from_port",
-  "column_break_g0lnh",
+  "column_break_ynbfw",
+  "to_country",
+  "from_city",
   "to_port",
-  "section_break_xhaif",
-  "attachments",
-  "section_break_qxbq4",
+  "media_and_ocuments",
+  "attachment",
+  "video",
+  "auction_report",
+  "verified_auction_sheet",
+  "vehicle_images",
+  "ai_report",
+  "description_and_features",
   "description",
   "ad_features",
-  "naming_series"
+  "naming_series",
+  "contact_options_section",
+  "show_contact_number",
+  "enable_system_chat",
+  "enable_whatsapp_contact",
+  "show_other_contact_information",
+  "publishing_information_section",
+  "expiry_date",
+  "auction_sheet_verification_section",
+  "verification_status",
+  "verification_source",
+  "column_break_asv",
+  "verification_fee",
+  "verification_payment_entry"
  ],
  "fields": [
   {
@@ -146,24 +188,10 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "section_break_xhaif",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "attachments",
-   "fieldtype": "Table",
-   "label": "Attachments",
-   "options": "Ad detail"
-  },
-  {
    "fieldname": "user",
    "fieldtype": "Link",
    "label": "User",
    "options": "User"
-  },
-  {
-   "fieldname": "section_break_qxbq4",
-   "fieldtype": "Section Break"
   },
   {
    "fieldname": "description",
@@ -191,28 +219,18 @@
    "fieldname": "variant",
    "fieldtype": "Link",
    "label": "Variant",
-   "options": "Variant",
-   "read_only": 1
-  },
-  {
-   "fieldname": "port_section",
-   "fieldtype": "Section Break",
-   "label": "Port"
+   "options": "Variant"
   },
   {
    "fieldname": "from_port",
    "fieldtype": "Link",
-   "label": "from port",
+   "label": "From Port",
    "options": "Port"
-  },
-  {
-   "fieldname": "column_break_g0lnh",
-   "fieldtype": "Column Break"
   },
   {
    "fieldname": "to_port",
    "fieldtype": "Link",
-   "label": "to port",
+   "label": "To Port",
    "options": "Port"
   },
   {
@@ -225,11 +243,6 @@
    "fieldname": "attachment",
    "fieldtype": "Attach",
    "label": "Attachment"
-  },
-  {
-   "fieldname": "eta_section",
-   "fieldtype": "Section Break",
-   "label": "ETA"
   },
   {
    "fieldname": "column_break_ynbfw",
@@ -288,12 +301,281 @@
   {
    "fieldname": "chassis_number",
    "fieldtype": "Data",
-   "label": "chassis number"
+   "label": "Chassis Number"
+  },
+  {
+   "fieldname": "ai_report",
+   "fieldtype": "Table",
+   "label": "Inspection / AI Reports",
+   "options": "AI Report"
+  },
+  {
+   "fieldname": "tchek_id",
+   "fieldtype": "Data",
+   "label": "Tchek ID"
+  },
+  {
+   "fieldname": "engine_size",
+   "fieldtype": "Link",
+   "label": "Engine Size",
+   "options": "Engine Size"
+  },
+  {
+   "fieldname": "video",
+   "fieldtype": "Attach",
+   "label": "Video"
+  },
+  {
+   "fieldname": "emission_class",
+   "fieldtype": "Link",
+   "label": "Emission Class",
+   "options": "Emission Class"
+  },
+  {
+   "fieldname": "warranty",
+   "fieldtype": "Data",
+   "label": "Warranty"
+  },
+  {
+   "fieldname": "auction_report",
+   "fieldtype": "Attach",
+   "label": "Auction Report"
+  },
+  {
+   "fieldname": "etd",
+   "fieldtype": "Link",
+   "label": "ETD",
+   "options": "ETA"
+  },
+  {
+   "fieldname": "bill_of_landing_number",
+   "fieldtype": "Data",
+   "label": "Bill Of Landing Number"
+  },
+  {
+   "fieldname": "container_number",
+   "fieldtype": "Data",
+   "label": "Container Number"
+  },
+  {
+   "fieldname": "voyage_number",
+   "fieldtype": "Data",
+   "label": "Voyage Number"
+  },
+  {
+   "fieldname": "booking_number",
+   "fieldtype": "Data",
+   "label": "Booking Number"
+  },
+  {
+   "fieldname": "vessel_name",
+   "fieldtype": "Data",
+   "label": "Vessel Name"
+  },
+  {
+   "fieldname": "column_break_ogyx",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "from_country",
+   "fieldtype": "Link",
+   "label": "From Country",
+   "options": "Country"
+  },
+  {
+   "fieldname": "to_country",
+   "fieldtype": "Link",
+   "label": "To Country",
+   "options": "Country"
+  },
+  {
+   "fieldname": "from_city",
+   "fieldtype": "Link",
+   "label": "From City",
+   "options": "City"
+  },
+  {
+   "fieldname": "to_city",
+   "fieldtype": "Link",
+   "label": "To City",
+   "options": "City"
+  },
+  {
+   "fieldname": "range",
+   "fieldtype": "Data",
+   "label": "Range"
+  },
+  {
+   "fieldname": "views",
+   "fieldtype": "Int",
+   "label": "Views"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "\nActive\nDeactive"
+  },
+  {
+   "fieldname": "expiry_date",
+   "fieldtype": "Date",
+   "label": "Expiry Date"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "auction_sheet_verification_section",
+   "fieldtype": "Section Break",
+   "label": "Auction Sheet Verification"
+  },
+  {
+   "description": "Pending: the seller paid (fee held in their wallet) and we still have to check the auction report. Rejected releases the fee.",
+   "fieldname": "verification_status",
+   "fieldtype": "Select",
+   "label": "Verification Status",
+   "no_copy": 1,
+   "options": "\nPending\nVerified\nRejected"
+  },
+  {
+   "fieldname": "verification_source",
+   "fieldtype": "Select",
+   "label": "Verification Source",
+   "no_copy": 1,
+   "options": "\nAPI\nPaid",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_asv",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "verification_fee",
+   "fieldtype": "Currency",
+   "label": "Verification Fee (held)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "verification_payment_entry",
+   "fieldtype": "Link",
+   "label": "Verification Payment Entry",
+   "no_copy": 1,
+   "options": "Payment Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_fygh",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_dmbd",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "main_information_section",
+   "fieldtype": "Section Break",
+   "label": "Main Information"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "technical_and_compliance_section",
+   "fieldtype": "Section Break",
+   "label": "Technical & Compliance"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "shipping_information_section",
+   "fieldtype": "Section Break",
+   "label": "Shipping Information"
+  },
+  {
+   "fieldname": "column_break_egrs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "eta_and_port_section",
+   "fieldtype": "Section Break",
+   "label": "Transport & ETA"
+  },
+  {
+   "fieldname": "vehicle_images",
+   "fieldtype": "Table",
+   "label": "Vehicle Images",
+   "options": "Ad detail"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "description_and_features",
+   "fieldtype": "Section Break",
+   "label": "Description & Features"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "contact_options_section",
+   "fieldtype": "Section Break",
+   "label": "Contact Options"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_contact_number",
+   "fieldtype": "Check",
+   "label": "Show Contact Number"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_system_chat",
+   "fieldtype": "Check",
+   "label": "Enable System Chat"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_whatsapp_contact",
+   "fieldtype": "Check",
+   "label": "Enable WhatsApp Contact"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_other_contact_information",
+   "fieldtype": "Check",
+   "label": "Show Other Contact Information"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "publishing_information_section",
+   "fieldtype": "Section Break",
+   "label": "Publishing Information"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "media_and_ocuments",
+   "fieldtype": "Section Break",
+   "label": "Media & Documents"
+  },
+  {
+   "fieldname": "car_information_section",
+   "fieldtype": "Section Break",
+   "label": "Car Information"
+  },
+  {
+   "fieldname": "column_break_vvix",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "personal_car",
+   "fieldtype": "Check",
+   "label": "Personal Car"
+  },
+  {
+   "default": "0",
+   "fieldname": "verified_auction_sheet",
+   "fieldtype": "Check",
+   "label": "Verified Auction Sheet"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-17 21:17:28.549362",
+ "modified": "2026-12-09 17:21:56.705201",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Ad",
@@ -313,6 +595,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

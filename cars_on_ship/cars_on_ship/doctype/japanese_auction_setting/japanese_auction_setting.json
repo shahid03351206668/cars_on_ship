@@ -1,0 +1,69 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-10-31 15:58:52.419333",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "api",
+  "catalogue_user",
+  "catalogue_password",
+  "catalogue_user_id",
+  "bidding_closes_hours_before"
+ ],
+ "fields": [
+  {
+   "fieldname": "api",
+   "fieldtype": "Password",
+   "label": "API"
+  },
+  {
+   "fieldname": "catalogue_user",
+   "fieldtype": "Data",
+   "label": "Catalogue User"
+  },
+  {
+   "fieldname": "catalogue_password",
+   "fieldtype": "Password",
+   "label": "Catalogue Password"
+  },
+  {
+   "fieldname": "catalogue_user_id",
+   "fieldtype": "Data",
+   "label": "Catalogue User ID"
+  },
+  {
+   "default": "8",
+   "description": "Our own bidding on a car ends this many hours before the auction itself starts. Nobody can place or change a bid after that.",
+   "fieldname": "bidding_closes_hours_before",
+   "fieldtype": "Int",
+   "label": "Bidding closes (hours before the auction)"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-11-27 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Japanese Auction Setting",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

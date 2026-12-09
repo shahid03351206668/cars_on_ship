@@ -10,7 +10,8 @@
  "engine": "InnoDB",
  "field_order": [
   "model",
-  "make"
+  "make",
+  "year"
  ],
  "fields": [
   {
@@ -24,11 +25,17 @@
    "fieldtype": "Link",
    "label": "Make",
    "options": "Make"
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Link",
+   "label": "Year",
+   "options": "Year"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-03 18:46:14.265869",
+ "modified": "2026-09-15 16:06:26.171493",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Model",
@@ -60,6 +67,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

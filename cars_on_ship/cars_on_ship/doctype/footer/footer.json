@@ -1,0 +1,61 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-10-23 16:59:32.639135",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "left_side_content",
+  "contact_us",
+  "bottom_bar_left",
+  "bottom_bar_right"
+ ],
+ "fields": [
+  {
+   "fieldname": "left_side_content",
+   "fieldtype": "Text Editor",
+   "label": "Left Side Content"
+  },
+  {
+   "fieldname": "contact_us",
+   "fieldtype": "Data",
+   "label": "Contact Us"
+  },
+  {
+   "fieldname": "bottom_bar_left",
+   "fieldtype": "Text Editor",
+   "label": "Bottom Bar Left"
+  },
+  {
+   "fieldname": "bottom_bar_right",
+   "fieldtype": "Text Editor",
+   "label": "Bottom Bar Right"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-10-23 17:03:35.932965",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Footer",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

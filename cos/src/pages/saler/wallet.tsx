@@ -1,270 +1,208 @@
 // pages/WalletPayments.tsx
 import { useState } from 'react'
-import { PlusCircle, ArrowUpRight, Clock, CreditCard, ChevronRight, Loader } from 'lucide-react'
-import { getStoredSid, getCsrfToken } from "../../api/auth"
+import { PlusCircle, ArrowUpRight, Clock, CreditCard, ImageOff } from 'lucide-react'
+import { BASE_URL } from "../../api/vehicles"
+import { useSellerActiveOffers, useOffersByStatus } from "../../api/useoffer"
+import { useWallet, useWalletTransactions, type WalletTransaction } from "../../api/payments"
+import { DepositDialog } from "../auction/BidDialogs"
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-interface WalletSummary {
-  walletBalance: number
-  onHoldAdvances: number
-  remainingBalance: number
-  currency: string
-}
-
-interface SavedCard {
-  id: string
-  last4: string
-  name: string
-  expiry: string
-  brand: 'visa' | 'mastercard' | 'amex'
-}
-
-interface ActiveBid {
-  id: string
-  carName: string
-  imageUrl: string
-  auctionDate: string
-  auctionLocation: string
-  myBid: string
-  averagePrice: string
-}
-
-interface Transaction {
-  id: string
-  date: string
-  transactionId: string
-  type: 'Debit' | 'Credit'
-  description: string
-  shipId: string
-  amount: number
-  status: 'Completed' | 'Pending' | 'Failed'
-}
-
-// ─── Mock Data ───────────────────────────────────────────────────────────────
-const WALLET_SUMMARY: WalletSummary = {
-  walletBalance: 10010,
-  onHoldAdvances: 6000,
-  remainingBalance: 6000,
-  currency: '£',
-}
-
-const SAVED_CARDS: SavedCard[] = [
-  { id: '1', last4: '0000', name: 'NAME', expiry: '00/00', brand: 'visa' },
-]
-
-const ACTIVE_BIDS: ActiveBid[] = [
-  {
-    id: '1',
-    carName: 'TOYOTA LAND CRUISER COLORADO',
-    imageUrl: 'https://placehold.co/80x52/e2e8f0/64748b?text=Car',
-    auctionDate: '17.01.2026',
-    auctionLocation: 'USS Okayama',
-    myBid: '6 009 000¥',
-    averagePrice: '7 009 000¥',
-  },
-]
-
-const TRANSACTIONS: Transaction[] = Array.from({ length: 7 }, (_, i) => ({
-  id: String(i),
-  date: 'Mar 02, 2026',
-  transactionId: 'TXN-34892',
-  type: 'Debit',
-  description: 'Vehicle Shipping Fee',
-  shipId: 'SHIP-0098',
-  amount: -850,
-  status: 'Completed',
-}))
+// The wallet is the same one the Auction User sees: Seller, Buyer and Auction User share one Customer, so the
+// balance, the money held for bids and the history below all come from the server (nothing is made up here).
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function fmt(currency: string, amount: number) {
   return `${currency}${Math.abs(amount).toLocaleString()}`
 }
 
-const STATUS_CLASSES: Record<Transaction['status'], string> = {
+const DASH = '-'
+const dmy = (iso: string) => iso.split('-').reverse().join('-')
+
+const STATUS_CLASSES: Record<WalletTransaction['status'], string> = {
   Completed: 'text-emerald-500',
   Pending: 'text-amber-500',
-  Failed: 'text-red-500',
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function SummaryCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 px-5 py-4 bg-white border border-gray-100 shadow-sm rounded-xl">
-      <div className="text-orange-500">{icon}</div>
-      <div>
-        <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wide">{label}</p>
-        <p className="text-lg font-bold leading-tight text-gray-900">{value}</p>
+    <div className="flex items-center gap-3 px-4 py-3 sm:px-5 sm:py-4 bg-white border border-gray-100 shadow-sm rounded-xl">
+      <div className="text-orange-500 shrink-0">{icon}</div>
+      <div className="min-w-0">
+        <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wide truncate">{label}</p>
+        <p className="text-base sm:text-lg font-bold leading-tight text-gray-900 truncate">{value}</p>
       </div>
     </div>
   )
 }
 
-function CreditCardUI({ card }: { card: SavedCard }) {
+// ─── Offer thumbnail ────────────────────────────────────────────────────────
+// Neutral gray placeholder (a plain "no image" icon) when there's no image
+// at all, or when the real image URL fails to load — never another car's
+// photo or a colorful icon standing in for a missing image.
+function OfferThumb({ src, alt }: { src: string | null; alt: string }) {
+  const [imgError, setImgError] = useState(false)
+  if (src && !imgError) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        className="object-cover w-20 border border-gray-200 rounded-md h-14 shrink-0"
+        onError={() => setImgError(true)}
+      />
+    )
+  }
   return (
-    <div className="relative w-56 p-4 overflow-hidden text-white shadow-lg select-none h-36 rounded-2xl bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700">
-      <div className="flex items-center justify-center w-8 h-6 mb-3 rounded bg-yellow-300/80">
-        <div className="grid grid-cols-2 gap-0.5">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="w-1.5 h-1.5 bg-yellow-500/60 rounded-sm" />
-          ))}
-        </div>
-      </div>
-      <p className="text-xs tracking-[0.18em] mb-3">•••• •••• •••• {card.last4}</p>
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="text-[9px] opacity-60 uppercase tracking-wide">Card Holder</p>
-          <p className="text-[11px] font-semibold">{card.name}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-[9px] opacity-60 uppercase tracking-wide">Expires</p>
-          <p className="text-[11px] font-semibold">{card.expiry}</p>
-        </div>
-      </div>
-      <div className="absolute w-20 h-20 rounded-full -top-4 -right-4 bg-white/10" />
-      <div className="absolute w-24 h-24 rounded-full top-4 -right-8 bg-white/5" />
+    <div className="flex items-center justify-center w-20 h-14 border border-gray-200 rounded-md bg-gray-100 shrink-0">
+      <ImageOff className="w-5 h-5 text-gray-300" />
     </div>
   )
 }
 
 // ─── Page Component ───────────────────────────────────────────────────────────
-export default function WalletPayments() {
-  const [loading, setLoading] = useState(false)
-  const [amount, setAmount] = useState<string>('') // Keep as string for input handling
-  const [showAmountInput, setShowAmountInput] = useState(false)
+// One row in the Active Offers card (offers made to a seller, or made by a buyer).
+interface PanelOffer {
+  name: string
+  make: string
+  model: string
+  year: string
+  image: string | null
+  amount: number
+  who: string
+}
 
-  const handleAddBalance = async () => {
-    const numericAmount = parseFloat(amount)
-    if (isNaN(numericAmount) || numericAmount <= 0) {
-      alert("Please enter a valid amount")
-      return
-    }
+const absoluteImage = (src: string | null) =>
+  src ? (src.startsWith('http') ? src : `${BASE_URL}${src}`) : null
 
-    setLoading(true)
-    try {
-      const sid = getStoredSid()
-      const res = await fetch('/api/method/cars_on_ship.stripe.create_checkout_session', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Frappe-CSRF-Token': getCsrfToken(),
-          ...(sid ? { 'X-Frappe-Session-Id': sid } : {}),
-        },
-        body: JSON.stringify({ amount: numericAmount }), 
-      })
+function OffersCard({ offers, loading }: { offers: PanelOffer[]; loading: boolean }) {
+  return (
+    /* Fixed height; the list scrolls inside once it overflows, so the offer count
+       never changes the card's own height. */
+    <div className="flex flex-col p-5 bg-white border border-gray-100 shadow-sm rounded-xl" style={{ height: '317px' }}>
+      <h3 className="mb-4 text-sm font-semibold text-gray-700 shrink-0">Active Offers</h3>
+      <div className="flex-1 pr-1 space-y-3 overflow-y-auto">
+        {loading ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="w-6 h-6 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : offers.length === 0 ? (
+          <div className="flex items-center justify-center h-full text-xs text-gray-400">No active offers yet.</div>
+        ) : (
+          offers.map((offer) => (
+            <div key={offer.name} className="flex items-start gap-3 p-3 transition-colors rounded-lg bg-gray-50 hover:bg-orange-50">
+              <OfferThumb src={absoluteImage(offer.image)} alt={`${offer.make} ${offer.model}`} />
+              <div className="flex-1 min-w-0">
+                <p className="text-[11px] font-bold text-gray-800 leading-tight truncate">
+                  {offer.make} {offer.model} {offer.year}
+                </p>
+                <p className="text-[10px] text-gray-400 mt-1 truncate">{offer.who}</p>
+                <div className="mt-1.5 text-[10px] space-y-0.5">
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Offer:</span>
+                    <span className="font-semibold text-gray-800">{fmt('PKR ', offer.amount)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  )
+}
 
-      const data = await res.json()
-      if (data.message && data.message.url) {
-        window.location.href = data.message.url
-      } else {
-        throw new Error(data.exception || "Failed to create session")
-      }
-    } catch (err) {
-      alert('Error: ' + (err as any).message)
-    } finally {
-      setLoading(false)
-    }
-  }
+function SellerOffersPanel() {
+  const { data = [], isLoading } = useSellerActiveOffers()
+  return (
+    <OffersCard
+      loading={isLoading}
+      offers={data.map((o) => ({ ...o, who: `From ${o.buyerName}` }))}
+    />
+  )
+}
+
+function BuyerOffersPanel() {
+  const { data = [], isLoading } = useOffersByStatus('active')
+  return (
+    <OffersCard
+      loading={isLoading}
+      offers={data.map((o) => ({ name: o.name, make: o.make, model: o.model, year: o.year, image: o.image, amount: o.amount, who: `To ${o.importerName}` }))}
+    />
+  )
+}
+
+function ActiveOffersPanel({ role }: { role: 'seller' | 'buyer' }) {
+  return role === 'buyer' ? <BuyerOffersPanel /> : <SellerOffersPanel />
+}
+
+// The same wallet page for both dashboards; only the Active Offers card differs
+// (offers you received as a seller / offers you made as a buyer).
+export default function WalletPayments({ role = 'seller' }: { role?: 'seller' | 'buyer' }) {
+  const [depositOpen, setDepositOpen] = useState(false)
+  const { data: wallet } = useWallet()
+  const { data: transactions = [], isLoading: txLoading } = useWalletTransactions()
+  const currency = wallet ? `${wallet.currency} ` : ''
+  const money = (n?: number) => (wallet && n !== undefined ? fmt(currency, n) : DASH)
 
   return (
-    <div className="max-w-screen-xl space-y-6">
+    // px-3/sm:px-4/md:px-6 gives this page its own edge spacing on mobile
+    // instead of depending on a parent layout to provide it.
+    <div className="mx-auto w-full max-w-none space-y-6 py-2">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          {/* Summary Row */}
-          <div className="grid grid-cols-3 gap-3">
+          {/* Summary Row.
+              Was a flat `grid-cols-3` at every screen size — on phones
+              under ~480px that squeezes icon + label + value (e.g.
+              "£10,010") into ~110px per card. Stacked below `xs` (480px,
+              this project's custom breakpoint), 3-across from xs up. */}
+          <div className="grid grid-cols-1 xs:grid-cols-3 gap-3">
             <SummaryCard
               icon={<CreditCard className="w-5 h-5" />}
               label="Wallet Balance"
-              value={fmt(WALLET_SUMMARY.currency, WALLET_SUMMARY.walletBalance)}
+              value={money(wallet?.balance)}
             />
             <SummaryCard
               icon={<Clock className="w-5 h-5" />}
               label="On-hold Advances"
-              value={fmt(WALLET_SUMMARY.currency, WALLET_SUMMARY.onHoldAdvances)}
+              value={money(wallet?.on_hold)}
             />
             <SummaryCard
               icon={<ArrowUpRight className="w-5 h-5" />}
               label="Remaining Balance"
-              value={fmt(WALLET_SUMMARY.currency, WALLET_SUMMARY.remainingBalance)}
+              value={money(wallet?.available)}
             />
           </div>
 
           {/* Cards section */}
           <div className="p-5 bg-white border border-gray-100 shadow-sm rounded-xl">
-            <h3 className="mb-4 text-sm font-semibold text-gray-700">My Cards</h3>
-            <div className="flex flex-wrap items-center gap-6">
-              {SAVED_CARDS.map((card) => (
-                <CreditCardUI key={card.id} card={card} />
-              ))}
-
-              {/* Add balance logic */}
-              {!showAmountInput ? (
-                <button
-                  onClick={() => setShowAmountInput(true)}
-                  className="flex flex-col items-center justify-center w-40 gap-2 text-gray-400 transition-colors border-2 border-gray-200 border-dashed h-36 rounded-2xl hover:border-orange-400 hover:text-orange-500"
-                >
-                  <PlusCircle className="w-7 h-7" />
-                  <span className="text-xs font-medium leading-tight text-center">
-                    Add balance to your wallet
-                  </span>
-                </button>
-              ) : (
-                <div className="flex flex-col items-center justify-center w-40 gap-3 p-4 border-2 border-orange-400 h-36 rounded-2xl bg-orange-50">
-                  <input
-                    type="number"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0.00"
-                    step="0.01"
-                    className="w-full px-2 py-1 border border-orange-300 rounded-md text-center text-sm focus:outline-none focus:ring-1 focus:ring-orange-500"
-                  />
-                  <button
-                    onClick={handleAddBalance}
-                    disabled={loading || !amount || parseFloat(amount) <= 0}
-                    className="flex items-center justify-center w-full gap-2 py-2 text-white transition-colors bg-orange-500 rounded-lg hover:bg-orange-600 disabled:opacity-50"
-                  >
-                    {loading ? <Loader className="w-4 h-4 animate-spin" /> : <PlusCircle className="w-4 h-4" />}
-                    <span className="text-[11px] font-bold uppercase">Pay Now</span>
-                  </button>
-                  <button
-                    onClick={() => { setShowAmountInput(false); setAmount(''); }}
-                    className="text-[10px] text-gray-500 hover:underline"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
+            <h3 className="mb-4 text-sm font-semibold text-gray-700">Deposit</h3>
+            <div className="flex flex-wrap items-center justify-center xs:justify-start gap-4 sm:gap-6">
+              {/* The whole tile is the button. It opens the same deposit dialog the Auction User uses
+                  (manual deposit: pick the account, enter the amount, attach the screenshots). */}
+              <button
+                type="button"
+                onClick={() => setDepositOpen(true)}
+                className="flex flex-col items-center justify-center w-full max-w-[224px] xs:w-56 gap-2 text-gray-400 transition-colors border-2 border-gray-200 border-dashed h-36 rounded-2xl hover:border-orange-400 hover:text-orange-500"
+              >
+                <PlusCircle className="w-7 h-7" />
+                <span className="text-xs font-medium leading-tight text-center">Add balance to your wallet</span>
+              </button>
+              <p className="max-w-[320px] text-xs leading-5 text-gray-500">
+                Transfer the money to one of our accounts, attach a screenshot, and it is added to your wallet once our team has checked it.
+                The same wallet is used on your Seller, Buyer and Auction dashboards.
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Right Sidebar: Active Bids */}
-        <div className="p-5 bg-white border border-gray-100 shadow-sm rounded-xl">
-          <h3 className="mb-4 text-sm font-semibold text-gray-700">Active Bids</h3>
-          <div className="space-y-3">
-            {ACTIVE_BIDS.map((bid) => (
-              <div
-                key={bid.id}
-                className="flex items-start gap-3 p-3 transition-colors rounded-lg cursor-pointer bg-gray-50 hover:bg-orange-50 group"
-              >
-                <img src={bid.imageUrl} alt={bid.carName} className="object-cover w-20 border border-gray-200 rounded-md h-14 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[11px] font-bold text-gray-800 leading-tight">{bid.carName}</p>
-                  <p className="text-[10px] text-gray-400 mt-1">Auction: {bid.auctionDate}</p>
-                  <div className="mt-1.5 text-[10px] space-y-0.5">
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">My Bid:</span>
-                      <span className="font-semibold text-gray-800">{bid.myBid}</span>
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 mt-1 text-gray-300 group-hover:text-orange-400 shrink-0" />
-              </div>
-            ))}
-          </div>
-        </div>
+        <ActiveOffersPanel role={role} />
       </div>
 
-      {/* Transaction History Table */}
+      {depositOpen && <DepositDialog onClose={() => setDepositOpen(false)} onDone={() => setDepositOpen(false)} />}
+
+      {/* Transaction History Table.
+          overflow-x-auto was already present — that's the correct pattern
+          for a wide, many-column table on mobile: let it scroll internally
+          rather than trying to squeeze columns down. Left untouched. */}
       <div className="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl">
         <div className="px-5 py-4 border-b border-gray-100">
           <h3 className="text-sm font-semibold text-gray-700">Transaction History</h3>
@@ -274,22 +212,34 @@ export default function WalletPayments() {
             <thead>
               <tr className="text-white bg-gray-900">
                 {['Date', 'Transaction ID', 'Type', 'Description', 'Ship ID', 'Amount', 'Status'].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left font-medium text-[12px] tracking-wide">{h}</th>
+                  <th key={h} className="px-4 py-3 text-left font-medium text-[12px] tracking-wide whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {TRANSACTIONS.map((tx, i) => (
-                <tr key={tx.id} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
-                  <td className="px-4 py-3 text-gray-500">{tx.date}</td>
-                  <td className="px-4 py-3 text-gray-700">{tx.transactionId}</td>
-                  <td className="px-4 py-3 text-gray-700">{tx.type}</td>
-                  <td className="px-4 py-3 text-gray-700">{tx.description}</td>
-                  <td className="px-4 py-3 text-gray-700">{tx.shipId}</td>
-                  <td className="px-4 py-3 font-medium text-gray-700">
-                    {tx.amount < 0 ? '-' : '+'}${Math.abs(tx.amount)}
+              {txLoading ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                    Loading…
                   </td>
-                  <td className={`px-4 py-3 font-semibold ${STATUS_CLASSES[tx.status]}`}>{tx.status}</td>
+                </tr>
+              ) : transactions.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                    No transactions yet
+                  </td>
+                </tr>
+              ) : transactions.map((tx, i) => (
+                <tr key={tx.id} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
+                  <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{dmy(tx.date)}</td>
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{tx.transaction_id}</td>
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{tx.type}</td>
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{tx.description}</td>
+                  <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{tx.ship_id || DASH}</td>
+                  <td className="px-4 py-3 font-medium text-gray-700 whitespace-nowrap">
+                    {tx.amount < 0 ? '-' : '+'}{currency}{Math.abs(tx.amount).toLocaleString()}
+                  </td>
+                  <td className={`px-4 py-3 font-semibold whitespace-nowrap ${STATUS_CLASSES[tx.status]}`}>{tx.status}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,0 +1,243 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:user",
+ "creation": "2026-04-22 13:49:02.032376",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "personal_information_section",
+  "user",
+  "full_name",
+  "email",
+  "phone",
+  "column_break_wwaz",
+  "image",
+  "date_of_birth",
+  "whatsapp",
+  "nationality",
+  "naming_series",
+  "company_and__business_details_section",
+  "company",
+  "website_url",
+  "column_break_yiue",
+  "successful_deals",
+  "rating",
+  "location_and__regional_settings_section",
+  "country",
+  "city",
+  "column_break_tgni",
+  "time_zone",
+  "shipping_and_logistics_section",
+  "default_port",
+  "column_break_wqxs",
+  "preffered_shipping_route",
+  "address_details_section",
+  "shipping_address",
+  "column_break_taql",
+  "billing_address",
+  "security_and_verification_section",
+  "verification",
+  "two_factor_authentication"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "unique": 1
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach",
+   "label": "Image"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "date_of_birth",
+   "fieldtype": "Date",
+   "label": "Date Of Birth"
+  },
+  {
+   "fieldname": "nationality",
+   "fieldtype": "Data",
+   "label": "Nationality"
+  },
+  {
+   "fieldname": "default_port",
+   "fieldtype": "Link",
+   "label": "Default Port",
+   "options": "Port"
+  },
+  {
+   "fieldname": "shipping_address",
+   "fieldtype": "Data",
+   "label": "Shipping Address"
+  },
+  {
+   "fieldname": "billing_address",
+   "fieldtype": "Data",
+   "label": "Billing Address"
+  },
+  {
+   "fieldname": "preffered_shipping_route",
+   "fieldtype": "Data",
+   "label": "Preffered Shipping Route"
+  },
+  {
+   "default": "0",
+   "fieldname": "two_factor_authentication",
+   "fieldtype": "Check",
+   "label": "Two Factor Authentication"
+  },
+  {
+   "default": "0",
+   "fieldname": "verification",
+   "fieldtype": "Check",
+   "label": "Verification"
+  },
+  {
+   "fieldname": "successful_deals",
+   "fieldtype": "Int",
+   "label": "Successful Deals"
+  },
+  {
+   "fieldname": "rating",
+   "fieldtype": "Float",
+   "label": "Rating"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Link",
+   "label": "City",
+   "options": "City"
+  },
+  {
+   "default": "BP-",
+   "fieldname": "naming_series",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "naming series"
+  },
+  {
+   "fieldname": "time_zone",
+   "fieldtype": "Link",
+   "label": "Time Zone",
+   "options": "TimeZone"
+  },
+  {
+   "fieldname": "whatsapp",
+   "fieldtype": "Data",
+   "label": "Whatsapp"
+  },
+  {
+   "fieldname": "website_url",
+   "fieldtype": "Data",
+   "label": "Website Url"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Data",
+   "label": "Company"
+  },
+  {
+   "fieldname": "personal_information_section",
+   "fieldtype": "Section Break",
+   "label": "Personal Information"
+  },
+  {
+   "fieldname": "column_break_wwaz",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company_and__business_details_section",
+   "fieldtype": "Section Break",
+   "label": "Company & Business Details"
+  },
+  {
+   "fieldname": "column_break_yiue",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "location_and__regional_settings_section",
+   "fieldtype": "Section Break",
+   "label": "Location & Regional Settings"
+  },
+  {
+   "fieldname": "column_break_tgni",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "shipping_and_logistics_section",
+   "fieldtype": "Section Break",
+   "label": "Shipping & Logistics"
+  },
+  {
+   "fieldname": "address_details_section",
+   "fieldtype": "Section Break",
+   "label": "Address Details"
+  },
+  {
+   "fieldname": "column_break_taql",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "security_and_verification_section",
+   "fieldtype": "Section Break",
+   "label": "Security & Verification"
+  },
+  {
+   "fieldname": "column_break_wqxs",
+   "fieldtype": "Column Break"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-04 15:48:46.225786",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Buyer Profile",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -41,13 +41,14 @@
   },
   {
    "fieldname": "status",
-   "fieldtype": "Data",
-   "label": "Status"
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "\nActive\nCancelled\nExpired\nAccepted\nOn Hold\nRejected"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-17 22:02:43.115569",
+ "modified": "2026-08-31 17:46:37.206812",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Offer",
@@ -67,6 +68,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

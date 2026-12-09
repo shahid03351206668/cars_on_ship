@@ -1,0 +1,165 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:user",
+ "creation": "2026-08-13 14:50:11.809165",
+ "default_view": "List",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "image",
+  "full_name",
+  "email",
+  "phone",
+  "date_of_birth",
+  "nationality",
+  "default_port",
+  "shipping_address",
+  "billing_address",
+  "preffered_shipping_route",
+  "two_factor_authentication",
+  "verification",
+  "successful_deals",
+  "rating",
+  "country",
+  "city",
+  "naming_series",
+  "time_zone"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "unique": 1
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach",
+   "label": "Image"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "date_of_birth",
+   "fieldtype": "Date",
+   "label": "Date Of Birth"
+  },
+  {
+   "fieldname": "nationality",
+   "fieldtype": "Data",
+   "label": "Nationality"
+  },
+  {
+   "fieldname": "default_port",
+   "fieldtype": "Link",
+   "label": "Default Port",
+   "options": "Port"
+  },
+  {
+   "fieldname": "shipping_address",
+   "fieldtype": "Data",
+   "label": "Shipping Address"
+  },
+  {
+   "fieldname": "billing_address",
+   "fieldtype": "Data",
+   "label": "Billing Address"
+  },
+  {
+   "fieldname": "preffered_shipping_route",
+   "fieldtype": "Data",
+   "label": "Preffered Shipping Route"
+  },
+  {
+   "default": "0",
+   "fieldname": "two_factor_authentication",
+   "fieldtype": "Check",
+   "label": "Two Factor Authentication"
+  },
+  {
+   "default": "0",
+   "fieldname": "verification",
+   "fieldtype": "Check",
+   "label": "Verification"
+  },
+  {
+   "fieldname": "successful_deals",
+   "fieldtype": "Int",
+   "label": "Successful Deals"
+  },
+  {
+   "fieldname": "rating",
+   "fieldtype": "Float",
+   "label": "Rating"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Link",
+   "label": "City",
+   "options": "City"
+  },
+  {
+   "default": "BP-",
+   "fieldname": "naming_series",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "naming series"
+  },
+  {
+   "fieldname": "time_zone",
+   "fieldtype": "Link",
+   "label": "Time Zone",
+   "options": "TimeZone"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-08-13 14:50:11.809165",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Profile",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

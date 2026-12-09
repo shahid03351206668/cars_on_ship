@@ -1,3 +1,79 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700;800&family=Karla:wght@400;500;600&family=Ubuntu+Condensed&display=swap');
+
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Seller and Buyer dashboards: their pop-ups (React portals in <body>, a full-screen backdrop with the panel inside) get the same scale as
+   the dashboard, so text and buttons in a pop-up match the page behind it. Only while a dashboard is open (the class is set by AppLayout). */
+body.cos-zoomed > div.fixed.inset-0 > * {
+  zoom: var(--cos-zoom, 1);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* old Edge / IE */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;                /* Chrome, Safari, new Edge */
+}
+
+body {
+  font-family: 'Fira Sans', sans-serif;
+}
+/* ── Dropdown option lists (every native <select>) ─────────────────────
+   Only the opened list is styled; the closed field keeps each page's own look.
+   Thin #FC7844 vertical scrollbar, square corners, orange selected option. */
+select {
+  scrollbar-width: thin;
+  scrollbar-color: #FC7844 #FFF1EA;
+}
+select::-webkit-scrollbar {
+  width: 6px;
+}
+select::-webkit-scrollbar-track {
+  background: #FFF1EA;
+  border-radius: 0;
+}
+select::-webkit-scrollbar-thumb {
+  background: #FC7844;
+  border-radius: 0;
+}
+select option {
+  padding: 8px 12px;
+  color: #2E2E2E;
+  background-color: #fff;
+  border-radius: 0;
+  font-family: 'Fira Sans', sans-serif;
+}
+select option:checked,
+select option:hover {
+  background-color: #FC7844;
+  color: #fff;
+}
+select option[value=""] {
+  color: #9CA3AF;
+}
+/* the placeholder option turns white too when it is the highlighted (orange) one */
+select option[value=""]:checked,
+select option[value=""]:hover {
+  background-color: #FC7844;
+  color: #fff;
+}
+
+/* Thin, square, brand-orange vertical scrollbar (Questions section). */
+.orange-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #FC7844 transparent;
+}
+.orange-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.orange-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.orange-scroll::-webkit-scrollbar-thumb {
+  background: #FC7844;
+  border-radius: 0;
+}

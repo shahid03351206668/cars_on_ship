@@ -1,0 +1,286 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:user",
+ "creation": "2026-11-04 14:46:59.620828",
+ "default_view": "List",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "profile_information_section",
+  "user",
+  "full_name",
+  "email",
+  "phone",
+  "whatsapp",
+  "naming_series",
+  "column_break_fies",
+  "image",
+  "date_of_birth",
+  "city",
+  "nationality",
+  "time_zone",
+  "section_break_nhhv",
+  "company",
+  "customer_code",
+  "website_url",
+  "column_break_mlxs",
+  "country",
+  "successful_deals",
+  "rating",
+  "section_break_xpog",
+  "sales_direct_contact",
+  "sales_representative",
+  "column_break_cnaa",
+  "office_tel",
+  "office_fax",
+  "section_break_zoql",
+  "default_port",
+  "preffered_shipping_route",
+  "column_break_vagb",
+  "current_ttb",
+  "section_break_nodg",
+  "shipping_address",
+  "column_break_xtzq",
+  "billing_address",
+  "section_break_oktw",
+  "hide_identity",
+  "two_factor_authentication",
+  "verification"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "unique": 1
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach",
+   "label": "Image"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "whatsapp",
+   "fieldtype": "Data",
+   "label": "Whatsapp"
+  },
+  {
+   "fieldname": "date_of_birth",
+   "fieldtype": "Date",
+   "label": "Date Of Birth"
+  },
+  {
+   "fieldname": "nationality",
+   "fieldtype": "Data",
+   "label": "Nationality"
+  },
+  {
+   "fieldname": "default_port",
+   "fieldtype": "Link",
+   "label": "Default Port",
+   "options": "Port"
+  },
+  {
+   "fieldname": "shipping_address",
+   "fieldtype": "Data",
+   "label": "Shipping Address"
+  },
+  {
+   "fieldname": "billing_address",
+   "fieldtype": "Data",
+   "label": "Billing Address"
+  },
+  {
+   "fieldname": "preffered_shipping_route",
+   "fieldtype": "Data",
+   "label": "Preffered Shipping Route"
+  },
+  {
+   "default": "0",
+   "fieldname": "two_factor_authentication",
+   "fieldtype": "Check",
+   "label": "Two Factor Authentication"
+  },
+  {
+   "default": "0",
+   "fieldname": "verification",
+   "fieldtype": "Check",
+   "label": "Verification"
+  },
+  {
+   "default": "SP-",
+   "fieldname": "naming_series",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "naming series"
+  },
+  {
+   "fieldname": "successful_deals",
+   "fieldtype": "Int",
+   "label": "Successful Deals"
+  },
+  {
+   "fieldname": "rating",
+   "fieldtype": "Float",
+   "label": "Rating"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Link",
+   "label": "City",
+   "options": "City"
+  },
+  {
+   "fieldname": "time_zone",
+   "fieldtype": "Link",
+   "label": "Time Zone",
+   "options": "TimeZone"
+  },
+  {
+   "fieldname": "website_url",
+   "fieldtype": "Data",
+   "label": "Website Url"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Data",
+   "label": "Company"
+  },
+  {
+   "default": "0",
+   "fieldname": "hide_identity",
+   "fieldtype": "Check",
+   "label": "Hide Identity"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
+  },
+  {
+   "fieldname": "customer_code",
+   "fieldtype": "Data",
+   "label": "Customer Code"
+  },
+  {
+   "fieldname": "sales_direct_contact",
+   "fieldtype": "Int",
+   "label": "Sales Direct Contact"
+  },
+  {
+   "fieldname": "office_tel",
+   "fieldtype": "Data",
+   "label": "Office Tel"
+  },
+  {
+   "fieldname": "office_fax",
+   "fieldtype": "Data",
+   "label": "Office Fax"
+  },
+  {
+   "fieldname": "current_ttb",
+   "fieldtype": "Data",
+   "label": "Current TTB"
+  },
+  {
+   "fieldname": "sales_representative",
+   "fieldtype": "Data",
+   "label": "Sales Representative"
+  },
+  {
+   "fieldname": "column_break_fies",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_nhhv",
+   "fieldtype": "Section Break",
+   "label": "Company & Business Details"
+  },
+  {
+   "fieldname": "column_break_mlxs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_xpog",
+   "fieldtype": "Section Break",
+   "label": "Sales & Contact Details"
+  },
+  {
+   "fieldname": "column_break_cnaa",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_zoql",
+   "fieldtype": "Section Break",
+   "label": "Shipping & Logistics"
+  },
+  {
+   "fieldname": "column_break_vagb",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_nodg",
+   "fieldtype": "Section Break",
+   "label": "Addresses"
+  },
+  {
+   "fieldname": "column_break_xtzq",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_break_oktw",
+   "fieldtype": "Section Break",
+   "label": "Security & Verification"
+  },
+  {
+   "fieldname": "profile_information_section",
+   "fieldtype": "Section Break",
+   "label": "Profile Information"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-04 15:20:51.805911",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Importer Profile",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -2,30 +2,36 @@
  "actions": [],
  "allow_import": 1,
  "allow_rename": 1,
- "autoname": "field:port",
+ "autoname": "format:{country} - {port}",
  "creation": "2026-04-03 17:41:36.364541",
  "default_view": "List",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "port"
+  "port",
+  "country"
  ],
  "fields": [
   {
    "fieldname": "port",
    "fieldtype": "Data",
-   "label": "Port",
-   "unique": 1
+   "label": "Port"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-03 17:48:17.582987",
- "modified_by": "Administrator",
+ "modified": "2026-06-30 11:01:33.361236",
+ "modified_by": "testbuyer@gmail.com",
  "module": "Cars on Ship",
  "name": "Port",
- "naming_rule": "By fieldname",
+ "naming_rule": "Expression (old style)",
  "owner": "Administrator",
  "permissions": [
   {
@@ -42,6 +48,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

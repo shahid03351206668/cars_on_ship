@@ -1,0 +1,280 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-11-02 12:25:09.632497",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "user",
+  "lot_id",
+  "bid_amount",
+  "held_amount",
+  "held_rate",
+  "status",
+  "final_price",
+  "handled_by",
+  "make",
+  "model",
+  "year",
+  "auction_house",
+  "auction_date",
+  "section_result",
+  "result_recorded_on",
+  "auction_reference",
+  "result_notes",
+  "section_car",
+  "lot_number",
+  "chassis_no",
+  "photo",
+  "average_price",
+  "section_shipping",
+  "shipping_stage",
+  "stage_log",
+  "section_invoices",
+  "invoices"
+ ],
+ "fields": [
+  {
+   "default": "B-.MM.-.YY.-.###",
+   "description": "B = bid, then the month, the year and a count that starts again every month, e.g. B-11-26-001",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "no_copy": 1,
+   "options": "B-.MM.-.YY.-.###",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "description": "The Auction User who placed the bid",
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "The auction API's unique lot ID (not the lot number or chassis code)",
+   "fieldname": "lot_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Lot ID",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Amount the user bid in Japanese yen",
+   "fieldname": "bid_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Bid Amount (JPY)",
+   "reqd": 1
+  },
+  {
+   "description": "What this bid holds in the wallet, in the company currency: 20% of the bid (in yen) converted at the yen rate saved in Held Rate. Held only while it is the highest bid on the car (or won / in negotiation). Worked out by the system.",
+   "fieldname": "held_amount",
+   "fieldtype": "Currency",
+   "label": "Held Amount",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "description": "1 JPY in the company currency when the held amount was worked out. It is kept so a rate change never moves money that is already held.",
+   "fieldname": "held_rate",
+   "fieldtype": "Float",
+   "label": "Held Rate (JPY)",
+   "precision": "9",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "default": "Pending",
+   "description": "Pending = the highest bid on the car; Underbid = someone bid higher; Placed in Japan is set by the person in Japan; Won, Lost, Unsold and Negotiation are recorded by the Auctioneer",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Pending\nUnderbid\nPlaced in Japan\nWon\nLost\nUnsold\nNegotiation\nCancelled",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Price the lot actually closed at",
+   "fieldname": "final_price",
+   "fieldtype": "Currency",
+   "label": "Final Price (JPY)"
+  },
+  {
+   "description": "The person in Japan who placed this bid",
+   "fieldname": "handled_by",
+   "fieldtype": "Link",
+   "label": "Handled By",
+   "options": "User"
+  },
+  {
+   "description": "Copied from the lot when the bid is made so My Bids can list without asking the API",
+   "fieldname": "make",
+   "fieldtype": "Data",
+   "label": "Make",
+   "read_only": 1
+  },
+  {
+   "description": "Copied from the lot",
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Model",
+   "read_only": 1
+  },
+  {
+   "description": "Copied from the lot",
+   "fieldname": "year",
+   "fieldtype": "Int",
+   "label": "Year",
+   "read_only": 1
+  },
+  {
+   "description": "Copied from the lot",
+   "fieldname": "auction_house",
+   "fieldtype": "Data",
+   "label": "Auction House",
+   "read_only": 1
+  },
+  {
+   "description": "Copied from the lot (Japan time)",
+   "fieldname": "auction_date",
+   "fieldtype": "Datetime",
+   "label": "Auction Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_result",
+   "fieldtype": "Section Break",
+   "label": "Auction result (recorded by the Auctioneer)"
+  },
+  {
+   "fieldname": "result_recorded_on",
+   "fieldtype": "Datetime",
+   "label": "Result Recorded On",
+   "read_only": 1,
+   "description": "When the Auctioneer recorded the result"
+  },
+  {
+   "fieldname": "auction_reference",
+   "fieldtype": "Data",
+   "label": "Auction Reference",
+   "description": "Reference number given by the auction house"
+  },
+  {
+   "fieldname": "result_notes",
+   "fieldtype": "Small Text",
+   "label": "Result Notes"
+  },
+  {
+   "fieldname": "section_car",
+   "fieldtype": "Section Break",
+   "label": "Car (copied from the lot)"
+  },
+  {
+   "fieldname": "lot_number",
+   "fieldtype": "Data",
+   "label": "Lot Number",
+   "read_only": 1,
+   "description": "Copied from the lot"
+  },
+  {
+   "fieldname": "chassis_no",
+   "fieldtype": "Data",
+   "label": "Chassis",
+   "read_only": 1,
+   "description": "Copied from the lot, e.g. TRJ150-0179390"
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Small Text",
+   "label": "Photo",
+   "read_only": 1,
+   "description": "Link to the first photo of the lot"
+  },
+  {
+   "fieldname": "average_price",
+   "fieldtype": "Currency",
+   "label": "Average Price (JPY)",
+   "read_only": 1,
+   "description": "The lot's average price when the bid was made"
+  },
+  {
+   "fieldname": "section_shipping",
+   "fieldtype": "Section Break",
+   "label": "Shipping (after the car is won)"
+  },
+  {
+   "fieldname": "shipping_stage",
+   "fieldtype": "Int",
+   "label": "Shipping Stage",
+   "default": "0",
+   "in_standard_filter": 1,
+   "description": "0 = not won; 1 to 13 = the stage the car is at (13 = Shipped / Departed)"
+  },
+  {
+   "fieldname": "stage_log",
+   "fieldtype": "Table",
+   "label": "Completed Stages",
+   "options": "COS Auction Shipment Stage",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_invoices",
+   "fieldtype": "Section Break",
+   "label": "Invoices"
+  },
+  {
+   "description": "Sales Invoices made for this car. An invoice is added here when it is submitted (pick this bid in the invoice's COS Auction Bid field).",
+   "fieldname": "invoices",
+   "fieldtype": "Table",
+   "label": "Sales Invoices",
+   "no_copy": 1,
+   "options": "COS Auction Bid Invoice",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-18 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "COS Auction Bid",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "role": "Auctioneer"
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

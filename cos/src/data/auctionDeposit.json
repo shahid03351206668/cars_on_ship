@@ -1,0 +1,25 @@
+{
+  "online": {
+    "title": "Online payment",
+    "lines": [
+      "Deposit directly from your bank card using our",
+      "secure payment gateway. The amount will be added",
+      "to your wallet instantly"
+    ],
+    "points": ["Secure & encrypted transactions", "Instant wallet credit", "Supports all major bank cards"]
+  },
+  "manual": {
+    "title": "Manual Deposit (No Gateway)",
+    "lines": [
+      "Deposit from your Easypaisa or JazzCash account by",
+      "transferring the amount to our account.",
+      "Once the payment is confirmed, your wallet will be credited"
+    ],
+    "points": ["No extra charges", "Quick and easy", "Use your Easypaisa or JazzCash account"],
+    "steps": [
+      "Transfer the amount from your account to the above number.",
+      "Enter transaction reference",
+      "Click on “I have made the payment” below"
+    ]
+  }
+}

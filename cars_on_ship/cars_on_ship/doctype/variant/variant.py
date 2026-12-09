@@ -2,7 +2,9 @@
 # For license information, please see license.txt
 
 # import frappe
+import frappe
 from frappe.model.document import Document
 
 class Variant(Document):
-	pass
+    def autoname(self):
+        self.name = f"{self.model}-{self.variant}-{self.year}"

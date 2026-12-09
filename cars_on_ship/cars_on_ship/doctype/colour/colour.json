@@ -1,5 +1,6 @@
 {
  "actions": [],
+ "allow_import": 1,
  "allow_rename": 1,
  "autoname": "field:color",
  "creation": "2026-03-16 14:49:12.834886",
@@ -26,8 +27,8 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-03-24 20:22:33.484755",
- "modified_by": "Administrator",
+ "modified": "2026-05-22 13:38:19.472041",
+ "modified_by": "testbuyer@gmail.com",
  "module": "Cars on Ship",
  "name": "Colour",
  "naming_rule": "By fieldname",
@@ -58,6 +59,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

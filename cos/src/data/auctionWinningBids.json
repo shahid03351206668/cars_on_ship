@@ -1,0 +1,316 @@
+{
+  "bids": [
+    {
+      "id": "BID-00001",
+      "title": "Toyota Land Cruiser Prado 2023",
+      "galleryTitle": "Toyota land cruiser prado 2023 pearl",
+      "soldPrice": 4214000,
+      "progress": 2,
+      "route": [
+        {
+          "city": "Japan",
+          "port": "Port of Nagoya"
+        },
+        {
+          "city": "UAE",
+          "port": "Port Name"
+        },
+        {
+          "city": "Pak",
+          "port": "Karachi Port"
+        }
+      ]
+    },
+    {
+      "id": "BID-00004",
+      "title": "Nissan Skyline GT-R Nismo 2022",
+      "galleryTitle": "Nissan skyline gt-r nismo 2022",
+      "soldPrice": 6400000,
+      "progress": 5,
+      "route": [
+        {
+          "city": "Japan",
+          "port": "Port of Yokohama"
+        },
+        {
+          "city": "UAE",
+          "port": "Port Name"
+        },
+        {
+          "city": "Pak",
+          "port": "Karachi Port"
+        }
+      ]
+    },
+    {
+      "id": "BID-00005",
+      "title": "Toyota Alphard Executive Lounge 2021",
+      "galleryTitle": "Toyota alphard executive lounge 2021",
+      "soldPrice": 3750000,
+      "progress": 9,
+      "route": [
+        {
+          "city": "Japan",
+          "port": "Port of Kobe"
+        },
+        {
+          "city": "UAE",
+          "port": "Port Name"
+        },
+        {
+          "city": "Pak",
+          "port": "Karachi Port"
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "name": "Proforma invoice",
+      "note": "(english) (not available)",
+      "available": true
+    },
+    {
+      "name": "Final invoice",
+      "note": "",
+      "available": true
+    },
+    {
+      "name": "Export certificate",
+      "note": "(english)",
+      "available": false
+    },
+    {
+      "name": "Export certificate",
+      "note": "(japanese)",
+      "available": true
+    },
+    {
+      "name": "Inspection certificate",
+      "note": "(jaai/jevic/eaa)",
+      "available": true
+    }
+  ],
+  "specs": [
+    [
+      "Stock Id:",
+      "398181"
+    ],
+    [
+      "Location:",
+      "YOKOHAMA"
+    ],
+    [
+      "Name:",
+      "TOYOTA RAIZE"
+    ],
+    [
+      "Model:",
+      "5aa-a202a"
+    ],
+    [
+      "Mileage (km):",
+      "85,000"
+    ],
+    [
+      "1st Reg. Year:",
+      "1/2022"
+    ],
+    [
+      "Fuel",
+      "Hybrid"
+    ],
+    [
+      "Transmission",
+      "AT"
+    ],
+    [
+      "Grade",
+      "G"
+    ],
+    [
+      "Drive Train",
+      "2wd"
+    ],
+    [
+      "Steering",
+      "RHD"
+    ],
+    [
+      "Chassis",
+      "A202A-0011324"
+    ],
+    [
+      "Capacity (cc)",
+      "1,190"
+    ],
+    [
+      "Seats",
+      "5"
+    ],
+    [
+      "Doors",
+      "5"
+    ],
+    [
+      "Color",
+      "BLUE(B82)"
+    ],
+    [
+      "Exterior",
+      "99.0 points"
+    ],
+    [
+      "Interior",
+      "99.0 points"
+    ],
+    [
+      "Dimensions (cm):",
+      "l: 399 x w: 169 x h: 162 11 m3"
+    ],
+    [
+      "Gross Weight (kg)",
+      "1,335"
+    ],
+    [
+      "Recommend:",
+      "-"
+    ],
+    [
+      "Information",
+      "-"
+    ]
+  ],
+  "options": [
+    [
+      "Pwr Steering",
+      "pwr wind."
+    ],
+    [
+      "Pwr Mirrors",
+      "Center Lock"
+    ],
+    [
+      "Air Cond",
+      "Reverse Camera"
+    ],
+    [
+      "Pwr Slide Door",
+      "easy closer"
+    ],
+    [
+      "Cruise Control",
+      "abs"
+    ],
+    [
+      "Air Bag",
+      "fog lamps"
+    ],
+    [
+      "HID Head Lamps",
+      "LED Head Lamps"
+    ],
+    [
+      "Spare Key",
+      "Remote Key"
+    ],
+    [
+      "Push Start",
+      "SEAT HEATER"
+    ],
+    [
+      "Pwr Seat",
+      "leather seat"
+    ],
+    [
+      "Floor Mat",
+      "Sun Roof"
+    ],
+    [
+      "Alloy Wheels",
+      "Grill Guard"
+    ],
+    [
+      "Rear Wiper",
+      "rear spoiler"
+    ],
+    [
+      "Stereo",
+      "navi/tv"
+    ],
+    [
+      "Car CD",
+      "car md"
+    ],
+    [
+      "AUX",
+      "Spare Tire"
+    ],
+    [
+      "Spare Tire Case",
+      "puncture repairing kit"
+    ],
+    [
+      "Tool",
+      "jack"
+    ],
+    [
+      "Operators Manual",
+      "maint. record"
+    ]
+  ],
+  "steps": [
+    [
+      "Auction Won",
+      "Winning bid confirmed; purchase record created .available."
+    ],
+    [
+      "Payment Pending",
+      "Invoice issued; awaiting payment confirmation."
+    ],
+    [
+      "Payment Confirmed",
+      "Payment verified and vehicle collection authorized."
+    ],
+    [
+      "In Transit to Yard",
+      "Vehicle collected and being transported"
+    ],
+    [
+      "Received at Yard at Japan",
+      "Yard staff confirm receipt and vehicle identity."
+    ],
+    [
+      "Inspection & Photos",
+      "Condition checks, photos and optional cleaning."
+    ],
+    [
+      "Export Documentation",
+      "Deregistration, export documents and required inspections."
+    ],
+    [
+      "Shipping Booked / Date",
+      "Vessel booking confirmed; sailing details recorded."
+    ],
+    [
+      "In Transit to Port",
+      "Vehicle moving from yard to port, if applicable."
+    ],
+    [
+      "Received at Port",
+      "Port confirms acceptance of the vehicle."
+    ],
+    [
+      "Ready for Loading",
+      "Export and carrier requirements satisfied."
+    ],
+    [
+      "Loaded on Vessel",
+      "Export and carrier requirements satisfied."
+    ],
+    [
+      "Shipped / Departed",
+      "Vessel has departed; ETA and shipping documents available."
+    ]
+  ]
+}

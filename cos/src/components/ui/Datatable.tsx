@@ -10,13 +10,19 @@ export interface ColumnDef<T> {
   align?: "left" | "right"
   render: (row: T) => React.ReactNode
 }
+
+
 interface ActionColumn<T> {
-  key: "actions"
+  key: string
   label: string
   actions: Array<{
     label: string
     onClick: (row: T) => void
     variant?: "primary" | "danger" | "success"
+    className?: string
+    // Per-row visibility — e.g. hide a "Message" button for rows whose
+    // own record has messaging disabled, without hiding the whole column.
+    hidden?: (row: T) => boolean
   }>
 }
 
@@ -28,7 +34,7 @@ interface DataTableProps<T extends { id: string | number }> {
   pageSizeOptions?: number[]
   onRowClick?: (row: T) => void
   emptyMessage?: string
-  actions?: ActionColumn<T>
+  actions?: ActionColumn<T> | ActionColumn<T>[]
 }
 
 // ─── Component ─────────────────────────────────────────────────
@@ -47,6 +53,13 @@ export default function DataTable<T extends { id: string | number }>({
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(defaultPageSize)
 
+  // Normalize actions to an array so callers can pass either a single
+  // ActionColumn or multiple (e.g. "Action" + "Message Seller")
+  const actionColumns: ActionColumn<T>[] = useMemo(() => {
+    if (!actions) return []
+    return Array.isArray(actions) ? actions : [actions]
+  }, [actions])
+
   const sorted = useMemo(() => {
     if (!sortKey) return data
     return [...data].sort((a, b) => {
@@ -63,6 +76,10 @@ export default function DataTable<T extends { id: string | number }>({
   const safePage = Math.min(page, totalPages)
   const start = (safePage - 1) * pageSize
   const paged = sorted.slice(start, start + pageSize)
+
+  // Pagination (and page-size selector) only make sense once there are
+  // more records than fit on a single default page
+  const showPagination = sorted.length > 10
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
@@ -96,7 +113,7 @@ export default function DataTable<T extends { id: string | number }>({
     return nums
   }, [totalPages, safePage])
 
-  const allColumns = actions ? [...columns, actions as any] : columns
+  const allColumns = [...columns, ...actionColumns]
 
   return (
     <div className="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl">
@@ -104,7 +121,7 @@ export default function DataTable<T extends { id: string | number }>({
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="text-xs text-white bg-gray-900">
+            <tr className="text-md text-white bg-[#212123]">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -130,17 +147,20 @@ export default function DataTable<T extends { id: string | number }>({
                   </span>
                 </th>
               ))}
-              {actions && (
-                <th className="px-4 py-3 font-semibold text-left text-white whitespace-nowrap">
-                  {actions.label}
+              {actionColumns.map((actionCol) => (
+                <th
+                  key={actionCol.key}
+                  className="px-4 py-3 font-semibold text-left text-white whitespace-nowrap"
+                >
+                  {actionCol.label}
                 </th>
-              )}
+              ))}
             </tr>
           </thead>
           <tbody>
             {paged.length === 0 ? (
               <tr>
-                <td colSpan={allColumns.length} className="px-4 py-12 text-sm text-center text-gray-400">
+                <td colSpan={allColumns.length} className="px-4 py-12 text-md text-center text-gray-400">
                   {emptyMessage}
                 </td>
               </tr>
@@ -150,43 +170,46 @@ export default function DataTable<T extends { id: string | number }>({
                   key={row.id}
                   onClick={() => onRowClick?.(row)}
                   className={[
-                    "border-b border-gray-100 last:border-0 transition-colors",
+                    "border-b border-gray-100 last:border-0 transition-colors text-md",
                     onRowClick ? "cursor-pointer hover:bg-orange-50/40" : "",
                   ].join(" ")}
                 >
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={["px-4 py-3", col.align === "right" ? "text-right" : ""].join(" ")}
+                      className={["px-4 text-md py-3", col.align === "right" ? "text-right" : ""].join(" ")}
                     >
                       {col.render(row)}
                     </td>
                   ))}
-                  {actions && (
-  <td className="px-4 py-3">
-    <div className="flex items-center gap-2">
-      {actions.actions.map((action, idx) => (
-        <button
-          key={idx}
-          onClick={(e) => {
-            e.stopPropagation()
-            action.onClick(row)
-          }}
-          className={[
-            "px-3 py-1.5 text-xs font-medium rounded-md transition-all whitespace-nowrap",
-            action.variant === "danger"
-              ? "bg-red-100 text-red-700 hover:bg-red-200"
-              : action.variant === "success"
-                ? "bg-green-100 text-green-700 hover:bg-green-200"
-                : "bg-[#FC7844] text-white hover:bg-[#E66A36]",
-          ].join(" ")}
-        >
-          {action.label}
-        </button>
-      ))}
-    </div>
-  </td>
-)}
+                  {actionColumns.map((actionCol) => (
+                    <td key={actionCol.key} className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        {actionCol.actions.map((action, idx) => (
+                          action.hidden?.(row) ? null :
+                          <button
+                            key={idx}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              action.onClick(row)
+                            }}
+                            className={[
+                              "px-3 py-1.5 text-md font-medium rounded-md transition-all whitespace-nowrap",
+                              action.className
+                                ? action.className
+                                : action.variant === "danger"
+                                  ? "bg-red-100 text-red-700 hover:bg-red-200"
+                                  : action.variant === "success"
+                                    ? "bg-green-100 text-green-700 hover:bg-green-200"
+                                    : "bg-[#FC7844] text-white hover:bg-[#E66A36]",
+                            ].join(" ")}
+                          >
+                            {action.label}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  ))}
                 </tr>
               ))
             )}
@@ -194,69 +217,71 @@ export default function DataTable<T extends { id: string | number }>({
         </table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
-        {/* Info */}
-        <p className="text-[11px] text-gray-400">
-          {sorted.length === 0
-            ? "No results"
-            : `Showing ${start + 1}–${Math.min(start + pageSize, sorted.length)} of ${sorted.length}`}
-        </p>
+      {/* Pagination — only shown when there are more than 10 records */}
+      {showPagination && (
+        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
+          {/* Info */}
+          <p className="text-[11px] text-gray-400">
+            {sorted.length === 0
+              ? "No results"
+              : `Showing ${start + 1}–${Math.min(start + pageSize, sorted.length)} of ${sorted.length}`}
+          </p>
 
-        {/* Page buttons */}
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={safePage === 1}
-            className="flex items-center justify-center w-7 h-7 text-gray-500 border border-gray-200 rounded-md disabled:opacity-30 hover:border-[#FC7844] hover:text-[#FC7844] transition-colors disabled:pointer-events-none"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
+          {/* Page buttons */}
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={safePage === 1}
+              className="flex items-center justify-center w-7 h-7 text-gray-500 border border-gray-200 rounded-md disabled:opacity-30 hover:border-[#FC7844] hover:text-[#FC7844] transition-colors disabled:pointer-events-none"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
 
-          {pageNums.map((p, i) =>
-            p === "…" ? (
-              <span key={`ellipsis-${i}`} className="w-7 h-7 flex items-center justify-center text-[11px] text-gray-400">
-                …
-              </span>
-            ) : (
-              <button
-                key={p}
-                onClick={() => setPage(p)}
-                className={[
-                  "w-7 h-7 text-[11px] rounded-md border transition-colors",
-                  p === safePage
-                    ? "bg-[#FC7844] border-[#FC7844] text-white font-medium"
-                    : "border-gray-200 text-gray-500 hover:border-[#FC7844] hover:text-[#FC7844]",
-                ].join(" ")}
-              >
-                {p}
-              </button>
-            )
-          )}
+            {pageNums.map((p, i) =>
+              p === "…" ? (
+                <span key={`ellipsis-${i}`} className="w-7 h-7 flex items-center justify-center text-[11px] text-gray-400">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={[
+                    "w-7 h-7 text-[11px] rounded-md border transition-colors",
+                    p === safePage
+                      ? "bg-[#FC7844] border-[#FC7844] text-white font-medium"
+                      : "border-gray-200 text-gray-500 hover:border-[#FC7844] hover:text-[#FC7844]",
+                  ].join(" ")}
+                >
+                  {p}
+                </button>
+              )
+            )}
 
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={safePage === totalPages}
-            className="flex items-center justify-center w-7 h-7 text-gray-500 border border-gray-200 rounded-md disabled:opacity-30 hover:border-[#FC7844] hover:text-[#FC7844] transition-colors disabled:pointer-events-none"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage === totalPages}
+              className="flex items-center justify-center w-7 h-7 text-gray-500 border border-gray-200 rounded-md disabled:opacity-30 hover:border-[#FC7844] hover:text-[#FC7844] transition-colors disabled:pointer-events-none"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Page size */}
+          <div className="flex items-center gap-1.5 text-[11px] text-gray-400">
+            Rows
+            <select
+              value={pageSize}
+              onChange={(e) => handlePageSize(Number(e.target.value))}
+              className="text-[11px] border border-gray-200 rounded-md px-1.5 py-1 text-gray-600 focus:outline-none focus:ring-1 focus:ring-[#FC7844]"
+            >
+              {pageSizeOptions.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </div>
         </div>
-
-        {/* Page size */}
-        <div className="flex items-center gap-1.5 text-[11px] text-gray-400">
-          Rows
-          <select
-            value={pageSize}
-            onChange={(e) => handlePageSize(Number(e.target.value))}
-            className="text-[11px] border border-gray-200 rounded-md px-1.5 py-1 text-gray-600 focus:outline-none focus:ring-1 focus:ring-[#FC7844]"
-          >
-            {pageSizeOptions.map((n) => (
-              <option key={n} value={n}>{n}</option>
-            ))}
-          </select>
-        </div>
-      </div>
+      )}
     </div>
   )
 }

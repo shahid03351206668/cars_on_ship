@@ -1,0 +1,57 @@
+{
+  "railBadge": 139,
+  "stats": {
+    "carsWon": 2,
+    "recentlyWatched": 230,
+    "favoriteCars": 137,
+    "tracking": 10,
+    "trackingNote": "2 cars coming next week"
+  },
+  "wallet": {
+    "currency": "PKR ",
+    "balance": 100010,
+    "onHold": 60000
+  },
+  "marketplace": {
+    "japaneseAuctionVehicles": 73697,
+    "pastAuctionsDate": "15.01.2026",
+    "pastAuctionVehicles": 1881420,
+    "fixedPriceMixVehicles": 256437,
+    "fixedPriceVehicles": 131292
+  },
+  "activeBids": [
+    {
+      "id": "BID-00001",
+      "status": "won",
+      "title": "Toyota Land Cruiser Prado 2023",
+      "auctionDate": "17.01.2026",
+      "auctionHouse": "USS Okayama",
+      "myBid": 4214000,
+      "averagePrice": 4100000,
+      "soldPrice": 4214000,
+      "route": [
+        "Japan",
+        "UAE",
+        "Pak"
+      ]
+    },
+    {
+      "id": "BID-00002",
+      "title": "Nissan Skyline GT-R Nismo",
+      "auctionDate": "19.01.2026",
+      "auctionHouse": "USS Tokyo",
+      "myBid": 6400000,
+      "averagePrice": 6150000,
+      "status": "active"
+    },
+    {
+      "id": "BID-00003",
+      "title": "Toyota Alphard Executive Lounge",
+      "auctionDate": "21.01.2026",
+      "auctionHouse": "TAA Kyushu",
+      "myBid": 3750000,
+      "averagePrice": 3600000,
+      "status": "active"
+    }
+  ]
+}

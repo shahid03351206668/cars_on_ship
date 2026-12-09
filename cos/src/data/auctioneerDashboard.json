@@ -1,0 +1,399 @@
+{
+  "_note": "Sample content copied from the Figma design. Replace with real data when the Auctioneer backend is ready.",
+  "tabCounts": {
+    "all": 130,
+    "won": 2,
+    "lost": 2,
+    "awaiting": 78,
+    "negotiation": 78,
+    "unsold": 3
+  },
+  "calendar": {
+    "year": 2025,
+    "month": 1,
+    "selectedDay": 10,
+    "badges": {
+      "2025-02-10": 12,
+      "2025-02-11": 130
+    }
+  },
+  "winning": {
+    "stats": [
+      {
+        "key": "total",
+        "title": "Won Cars",
+        "titleColor": "#212123",
+        "value": 5,
+        "note": "+2",
+        "noteColor": "#34c759",
+        "rest": " vs previous date"
+      },
+      {
+        "key": "won",
+        "title": "In Progress",
+        "titleColor": "#34c759",
+        "value": 3,
+        "note": "22.9%",
+        "noteColor": "#34c759",
+        "rest": " Success rate"
+      },
+      {
+        "key": "lost",
+        "title": "Payment Pending",
+        "titleColor": "#6155f5",
+        "value": 1,
+        "note": "60.0%",
+        "noteColor": "#6155f5",
+        "rest": " of total"
+      },
+      {
+        "key": "notsold",
+        "title": "Departed",
+        "titleColor": "#ff383c",
+        "value": 1,
+        "note": "17.1%",
+        "noteColor": "#ff383c",
+        "rest": " of total"
+      }
+    ],
+    "stages": [
+      [
+        "Auction Won",
+        "Winning bid confirmed; purchase record created .available."
+      ],
+      [
+        "Payment Pending",
+        "Invoice issued; awaiting payment confirmation."
+      ],
+      [
+        "Payment Confirmed",
+        "Payment verified and vehicle collection authorized."
+      ],
+      [
+        "In Transit to Yard",
+        "Vehicle collected and being transported"
+      ],
+      [
+        "Received at Yard at Japan",
+        "Yard staff confirm receipt and vehicle identity."
+      ],
+      [
+        "Inspection & Photos",
+        "Condition checks, photos and optional cleaning."
+      ],
+      [
+        "Export Documentation",
+        "Deregistration, export documents and required inspections."
+      ],
+      [
+        "Shipping Booked / Date",
+        "Vessel booking confirmed; sailing details recorded."
+      ],
+      [
+        "In Transit to Port",
+        "Vehicle moving from yard to port, if applicable."
+      ],
+      [
+        "Received at Port",
+        "Port confirms acceptance of the vehicle."
+      ],
+      [
+        "Ready for Loading",
+        "Export and carrier requirements satisfied."
+      ],
+      [
+        "Loaded on Vessel",
+        "Export and carrier requirements satisfied."
+      ],
+      [
+        "Shipped / Departed",
+        "Vessel has departed; ETA and shipping documents available."
+      ]
+    ],
+    "cars": [
+      {
+        "id": "COS-2186",
+        "year": 2023,
+        "title": "2023 Toyota Harrier Z",
+        "chassis": "MXUA80-0041821",
+        "buyer": "Usman R.",
+        "price": "¥3,050,000",
+        "step": 3,
+        "progress": 40
+      },
+      {
+        "id": "COS-2190",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "MXUA80-0041821",
+        "buyer": "Ahmed K.",
+        "price": "¥3,050,000",
+        "step": 6,
+        "progress": 75
+      },
+      {
+        "id": "COS-2192",
+        "year": 2023,
+        "title": "2023 Honda Vezel e:HEV",
+        "chassis": "MXUA80-0041821",
+        "buyer": "Sara A",
+        "price": "¥3,050,000",
+        "step": 8,
+        "progress": 78
+      },
+      {
+        "id": "COS-2195",
+        "year": 2022,
+        "title": "2022 Toyota Alphard",
+        "chassis": "MXUA80-0041821",
+        "buyer": "Bilal H.",
+        "price": "¥3,050,000",
+        "step": 13,
+        "progress": 100
+      }
+    ]
+  },
+  "overview": {
+    "auctionDates": [
+      "Nov 11, 2026",
+      "Nov 10, 2026",
+      "Nov 9, 2026"
+    ],
+    "stats": [
+      {
+        "key": "total",
+        "title": "Total cars",
+        "value": 956,
+        "accent": "#34c759",
+        "note": "+650",
+        "rest": " vs previous month",
+        "arrow": true,
+        "titleColor": "#212123"
+      },
+      {
+        "key": "won",
+        "title": "Won",
+        "value": 970,
+        "accent": "#34c759",
+        "note": "90%",
+        "rest": " Success rate",
+        "titleColor": "#34c759"
+      },
+      {
+        "key": "awaiting",
+        "title": "Awaiting result",
+        "value": 23,
+        "accent": "#ff383c",
+        "note": "10 hours",
+        "rest": " Average delay",
+        "restDark": true,
+        "titleColor": "#f0652e"
+      },
+      {
+        "key": "notsold",
+        "title": "Not Sold",
+        "value": 50,
+        "accent": "#ff383c",
+        "note": "140",
+        "rest": " last month",
+        "titleColor": "#ff383c"
+      },
+      {
+        "key": "lost",
+        "title": "Lost Bids",
+        "value": 46,
+        "accent": "#6155f5",
+        "note": "34%",
+        "rest": " of total",
+        "titleColor": "#6155f5"
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiation",
+        "value": 6,
+        "accent": "#34c759",
+        "note": "+0",
+        "rest": " vs previous month",
+        "titleColor": "#212123"
+      }
+    ]
+  },
+  "shipped": {
+    "cars": [
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": "4,214,000 ¥",
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 1,
+        "shipped": true,
+        "step": 14
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": "4,214,000 ¥",
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 2,
+        "shipped": true,
+        "step": 14
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": "4,214,000 ¥",
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 3,
+        "shipped": true,
+        "step": 14
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": "4,214,000 ¥",
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 4,
+        "shipped": true,
+        "step": 14
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": "4,214,000 ¥",
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 1,
+        "shipped": false,
+        "step": 12
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": "4,214,000 ¥",
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 2,
+        "shipped": true,
+        "step": 14
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": "4,214,000 ¥",
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 3,
+        "shipped": true,
+        "step": 14
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": "4,214,000 ¥",
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 4,
+        "shipped": true,
+        "step": 14
+      }
+    ]
+  },
+  "results": {
+    "stats": {
+      "total": 35,
+      "won": 8,
+      "lost": 21,
+      "notsold": 6
+    },
+    "cars": [
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": 4214000,
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 1,
+        "status": "won"
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": 4214000,
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 2,
+        "status": "lost"
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": 4214000,
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 3,
+        "status": "unsold"
+      },
+      {
+        "id": "COS-2185",
+        "year": 2024,
+        "title": "2024 Toyota Land Cruiser Prado",
+        "chassis": "TRJ150-0179390",
+        "house": "USS HAA Kobe",
+        "bid": 4214000,
+        "bids": 12,
+        "bidder": "Ahmed K.",
+        "auctionDate": "Oct 23, 2026",
+        "no": 4,
+        "status": "awaiting"
+      }
+    ]
+  }
+}

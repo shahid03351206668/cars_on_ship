@@ -1,0 +1,156 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-04-29 10:16:43.290273",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "make",
+  "status",
+  "model",
+  "variant",
+  "from_year",
+  "to_year",
+  "colour",
+  "mileage",
+  "condition",
+  "steering",
+  "from_budget",
+  "to_budget",
+  "expected_delivery_timeline",
+  "buyer",
+  "message",
+  "importer_from",
+  "naming_series"
+ ],
+ "fields": [
+  {
+   "fieldname": "make",
+   "fieldtype": "Link",
+   "label": "Make",
+   "options": "Make"
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Link",
+   "label": "Model",
+   "options": "Model"
+  },
+  {
+   "fieldname": "variant",
+   "fieldtype": "Link",
+   "label": "Variant",
+   "options": "Variant"
+  },
+  {
+   "fieldname": "from_year",
+   "fieldtype": "Link",
+   "label": "From Year",
+   "options": "Year"
+  },
+  {
+   "fieldname": "to_year",
+   "fieldtype": "Link",
+   "label": "To Year",
+   "options": "Year"
+  },
+  {
+   "fieldname": "colour",
+   "fieldtype": "Link",
+   "label": "Colour",
+   "options": "Colour"
+  },
+  {
+   "fieldname": "mileage",
+   "fieldtype": "Float",
+   "label": "Mileage"
+  },
+  {
+   "fieldname": "condition",
+   "fieldtype": "Link",
+   "label": "Condition",
+   "options": "Condition"
+  },
+  {
+   "fieldname": "steering",
+   "fieldtype": "Link",
+   "label": "Steering",
+   "options": "Steering"
+  },
+  {
+   "fieldname": "from_budget",
+   "fieldtype": "Currency",
+   "label": "From Budget"
+  },
+  {
+   "fieldname": "to_budget",
+   "fieldtype": "Currency",
+   "label": "To Budget"
+  },
+  {
+   "fieldname": "expected_delivery_timeline",
+   "fieldtype": "Link",
+   "label": "Expected Delivery Timeline",
+   "options": "Expected Delivery Timeline"
+  },
+  {
+   "fieldname": "buyer",
+   "fieldtype": "Link",
+   "label": "Buyer",
+   "options": "User"
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Text",
+   "label": "Message"
+  },
+  {
+   "fieldname": "importer_from",
+   "fieldtype": "Table",
+   "label": "Importer From",
+   "options": "Importer From"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "\nActivate\nDeactivate"
+  },
+  {
+   "default": "RC-",
+   "fieldname": "naming_series",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "naming series"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-07-29 16:29:01.975316",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "Request Car",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

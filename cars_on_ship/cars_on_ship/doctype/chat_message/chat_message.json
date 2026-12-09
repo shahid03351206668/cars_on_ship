@@ -13,6 +13,7 @@
   "sender_role",
   "message",
   "message_type",
+  "offer",
   "is_read",
   "sent_at"
  ],
@@ -44,7 +45,7 @@
    "fieldname": "message_type",
    "fieldtype": "Select",
    "label": "Message Type",
-   "options": "\nText\nFile\nSystem"
+   "options": "\nText\nFile\nSystem\nOffer"
   },
   {
    "default": "0",
@@ -62,11 +63,17 @@
    "fieldtype": "Link",
    "label": "Room",
    "options": "Chat Room"
+  },
+  {
+   "fieldname": "offer",
+   "fieldtype": "Link",
+   "label": "Offer",
+   "options": "Offer"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-21 14:55:46.093235",
+ "modified": "2026-08-08 16:00:15.666872",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Chat Message",
@@ -85,6 +92,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []

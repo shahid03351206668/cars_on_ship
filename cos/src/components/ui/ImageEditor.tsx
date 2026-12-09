@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
+import CarImage from "@/components/ui/CarImage"
 import { Upload, X, GripVertical, Loader2 } from 'lucide-react';
+import { uploadMultipleFiles } from '@/api/ad';
 
 interface ImageEditorProps {
   images: string[];
@@ -18,28 +20,12 @@ export default function ImageEditor({ images, onChange, editing }: ImageEditorPr
 
     setUploading(true);
     try {
-      const newImageUrls: string[] = [];
-
-      for (const file of files) {
-        // Convert file to base64 or data URL
-        const reader = new FileReader();
-        await new Promise((resolve, reject) => {
-          reader.onload = () => {
-            const result = reader.result as string;
-            newImageUrls.push(result);
-            resolve(null);
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-      }
-
-      onChange([...images, ...newImageUrls]);
+      const uploadedPaths = await uploadMultipleFiles(files);
+      onChange([...images, ...uploadedPaths]);
     } catch (err) {
       console.error('Error uploading images:', err);
     } finally {
       setUploading(false);
-      // Reset input
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -72,30 +58,19 @@ export default function ImageEditor({ images, onChange, editing }: ImageEditorPr
   };
 
   if (!editing) {
-    // View mode - just show image thumbnails
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
         {images.map((img, i) => (
           <div key={i} className="relative overflow-hidden bg-gray-100 rounded-lg aspect-square">
-            <img
-              src={img}
-              alt={`Car image ${i + 1}`}
-              className="object-cover w-full h-full"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=200&q=80';
-              }}
-            />
+            <CarImage src={img} alt={`Car image ${i + 1}`} className="object-cover w-full h-full" iconClassName="h-8 w-8" />
           </div>
         ))}
       </div>
     );
   }
 
-  // Edit mode - with drag, reorder, and delete
   return (
     <div className="space-y-4">
-      {/* Upload Area */}
       <div
         className="relative border-2 border-dashed border-orange-300 rounded-lg p-6 bg-orange-50 hover:bg-orange-100 transition-colors cursor-pointer"
         onDrop={(e) => {
@@ -137,7 +112,6 @@ export default function ImageEditor({ images, onChange, editing }: ImageEditorPr
         </div>
       </div>
 
-      {/* Images Grid - Draggable */}
       {images.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {images.map((img, i) => (
@@ -151,17 +125,7 @@ export default function ImageEditor({ images, onChange, editing }: ImageEditorPr
                 draggedIndex === i ? 'opacity-50 ring-2 ring-orange-500' : ''
               }`}
             >
-              <img
-                src={img}
-                alt={`Car image ${i + 1}`}
-                className="object-cover w-full h-full"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=200&q=80';
-                }}
-              />
-
-              {/* Overlay with icons */}
+              <CarImage src={img} alt={`Car image ${i + 1}`} className="object-cover w-full h-full" iconClassName="h-8 w-8" />
               <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/40 transition-colors">
                 <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <div className="p-1.5 bg-white/90 rounded-full text-gray-700">
@@ -178,8 +142,6 @@ export default function ImageEditor({ images, onChange, editing }: ImageEditorPr
                   </button>
                 </div>
               </div>
-
-              {/* Image Counter */}
               <div className="absolute top-1.5 left-1.5 px-2 py-0.5 bg-black/60 text-white text-[10px] font-semibold rounded">
                 {i + 1}
               </div>
@@ -188,7 +150,6 @@ export default function ImageEditor({ images, onChange, editing }: ImageEditorPr
         </div>
       )}
 
-      {/* Info */}
       <p className="text-xs text-gray-600">
         {images.length} image{images.length !== 1 ? 's' : ''} • Drag to reorder • Click X to remove
       </p>

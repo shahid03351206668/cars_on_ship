@@ -1,0 +1,37 @@
+{
+  "title": "Understanding the Japanese Auction SheetA1 Small Scratch",
+  "left": [
+    "Understanding the Japanese Auction SheetA1 Small Scratch",
+    "A2 Scratch",
+    "A3 Big Scratch",
+    "E1 Few Dimples",
+    "E2 Several Dimples",
+    "E3 Many Dimples",
+    "U1 Small Dent",
+    "U2 Dent",
+    "U3 Big Dent",
+    "W1 Repair Mark/Wave (hardly detectable)",
+    "W2 Repair Mark/Wave",
+    "W3 Obvious Repair Mark/Wave (needs to be repainted)",
+    "S1 Rust",
+    "S2 Heavy Rust",
+    "C1 Corrosion",
+    "C2 Heavy Corrosion"
+  ],
+  "right": [
+    "P Paint marked",
+    "H Paint fadedX Need to be replaced",
+    "XX Replaced",
+    "B1 Small dent with scratch (size like a thumb)",
+    "B2 Dent with scratch (size like flat of the hand)",
+    "B3 Big Dent with scratch (size like elbow)",
+    "Y1 Small Hole or Crack",
+    "Y2 Hole or Crack",
+    "Y3 Big Hole or Crack",
+    "X1 Small Crack on Windshield (approximately 1cm)",
+    "R Repaired Crack on Windshield",
+    "RX Repaired Crack on Windshield (needs to be replaced)",
+    "X Crack on Windshield (needs to be replaced)",
+    "G Stone chip in glass"
+  ]
+}

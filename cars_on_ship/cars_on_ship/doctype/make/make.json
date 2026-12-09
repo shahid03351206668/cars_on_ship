@@ -9,7 +9,9 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "manufacture"
+  "manufacture",
+  "logo",
+  "image"
  ],
  "fields": [
   {
@@ -17,11 +19,21 @@
    "fieldtype": "Data",
    "label": "Manufacture",
    "unique": 1
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach",
+   "label": "Logo"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach",
+   "label": "Image"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-03 18:40:18.798232",
+ "modified": "2026-10-14 13:15:50.292891",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Make",
@@ -41,6 +53,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": []
