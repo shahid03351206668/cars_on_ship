@@ -120,10 +120,10 @@ def _require():
 
 
 # ── which auction houses an Auctioneer works ─────────────────────────────
-# Each Auctioneer has a COS Auctioneer Assignment: the auction houses they work (a child table) or "all houses". They see
+# Each Auctioneer has an Auctioneer Assignment: the auction houses they work (a child table) or "all houses". They see
 # and can change only the bids of those houses. An Auctioneer with no (or a disabled) assignment sees nothing.
-ASSIGNMENT = "COS Auctioneer Assignment"
-ASSIGNMENT_HOUSE = "COS Auctioneer Assignment House"
+ASSIGNMENT = "Auctioneer Assignment"
+ASSIGNMENT_HOUSE = "Auctioneer Assignment House"
 NO_HOUSE = ["-- no auction house --"]  # an "in" list that matches no bid
 
 
@@ -889,7 +889,7 @@ def after_migrate():
 
 # ── Auction houses ───────────────────────────────────────────────────────
 def fill_auction_houses():
-    """after_migrate: adds every auction house the Japanese auction API lists to COS Auction House (the list the
+    """after_migrate: adds every auction house the Japanese auction API lists to Auction House (the list the
     assignments are picked from). Houses already there, or added by hand, are left alone. If the API cannot be reached
     nothing is added: add the houses by hand in Desk. Safe to run again."""
     try:
@@ -898,12 +898,12 @@ def fill_auction_houses():
         added = 0
         for name in japan_auction.get_auction_houses():
             name = japan_auction._text(name)
-            if name and not frappe.db.exists("COS Auction House", name):
-                frappe.get_doc({"doctype": "COS Auction House", "house_name": name, "enabled": 1}).insert(ignore_permissions=True)
+            if name and not frappe.db.exists("Auction House", name):
+                frappe.get_doc({"doctype": "Auction House", "house_name": name, "enabled": 1}).insert(ignore_permissions=True)
                 added += 1
         frappe.db.commit()
         if added:
-            print(f"Cars on Ship: {added} auction house(s) added to COS Auction House.")
+            print(f"Cars on Ship: {added} auction house(s) added to Auction House.")
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Auction houses list")
 

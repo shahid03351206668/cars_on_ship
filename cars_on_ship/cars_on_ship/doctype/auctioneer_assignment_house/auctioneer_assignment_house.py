@@ -4,5 +4,5 @@
 from frappe.model.document import Document
 
 
-class COSAuctionHouse(Document):
+class AuctioneerAssignmentHouse(Document):
 	pass

@@ -13,7 +13,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Auction House",
-   "options": "COS Auction House",
+   "options": "Auction House",
    "reqd": 1
   }
  ],
@@ -23,7 +23,7 @@
  "modified": "2026-12-10 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
- "name": "COS Auctioneer Assignment House",
+ "name": "Auctioneer Assignment House",
  "owner": "Administrator",
  "permissions": [],
  "row_format": "Dynamic",

@@ -5,7 +5,7 @@ import frappe
 from frappe.model.document import Document
 
 
-class COSAuctioneerAssignment(Document):
+class AuctioneerAssignment(Document):
 	def validate(self):
 		if "Auctioneer" not in frappe.get_roles(self.user):
 			frappe.throw(f"{self.user} does not have the Auctioneer role. Give them the role first.")
