@@ -50,14 +50,14 @@ def _tell(user, title, message, bid):
 def _tell_auctioneers(kind, title, bid):
     """Tell every Auctioneer about a bid. A notification that cannot be made never stops the bid."""
     try:
-        from cars_on_ship.cos_notify import users_with_role
+        from cars_on_ship.auctioneer import auctioneers_for
 
         who = frappe.db.get_value("User", bid.user, "full_name") or bid.user
         day = str(bid.get("auction_date") or "")[:10]
         text = f"{who} bid {cint(bid.bid_amount):,} JPY on {_car(bid)}" if kind == "new_bid" else f"{who} cancelled the bid of {cint(bid.bid_amount):,} JPY on {_car(bid)}"
         if bid.get("lot_number"):
             text += f" (lot {bid.lot_number})"
-        notify(users_with_role("Auctioneer"), kind, title, text, link=f"/auctioneer/all-auctions?date={day}" if day else "/auctioneer/all-auctions",
+        notify(auctioneers_for(bid.get("auction_house")), kind, title, text, link=f"/auctioneer/all-auctions?date={day}" if day else "/auctioneer/all-auctions",
                category="Miscellaneous", actor=bid.user, reference_doctype=BID_DOCTYPE, reference_name=bid.name)
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Auctioneer bid notification")

@@ -583,13 +583,14 @@ def _car_of(bid):
 def _invoice_paid_notice(invoice):
     """When an invoice of a won car is paid in full, tell the Auctioneers: the car can move on. Never stops the payment."""
     try:
-        from cars_on_ship.cos_notify import notify, users_with_role
+        from cars_on_ship.auctioneer import auctioneers_for
+        from cars_on_ship.cos_notify import notify
 
         row = frappe.db.get_value(INVOICE, invoice, ["outstanding_amount", FIELD, "docstatus"], as_dict=True)
         if not row or row.docstatus != 1 or not row.get(FIELD) or flt(row.outstanding_amount) > 0.005:
             return
         _, car = _car_of(row.get(FIELD))
-        notify(users_with_role("Auctioneer"), "invoice_paid", "Invoice paid", f"{car} - invoice {invoice} was paid in full",
+        notify(auctioneers_for(frappe.db.get_value(BID, row.get(FIELD), "auction_house")), "invoice_paid", "Invoice paid", f"{car} - invoice {invoice} was paid in full",
                link="/auctioneer/winning-cars", category="Wallet & Payments", reference_doctype=INVOICE, reference_name=invoice)
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Invoice paid notification")

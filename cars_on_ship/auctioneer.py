@@ -119,6 +119,69 @@ def _require():
     frappe.only_for([ROLE])
 
 
+# ── which auction houses an Auctioneer works ─────────────────────────────
+# Each Auctioneer has a COS Auctioneer Assignment: the auction houses they work (a child table) or "all houses". They see
+# and can change only the bids of those houses. An Auctioneer with no (or a disabled) assignment sees nothing.
+ASSIGNMENT = "COS Auctioneer Assignment"
+ASSIGNMENT_HOUSE = "COS Auctioneer Assignment House"
+NO_HOUSE = ["-- no auction house --"]  # an "in" list that matches no bid
+
+
+def _houses():
+    """The logged-in Auctioneer's auction houses: None = every house, a list (maybe empty) = only those."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return None
+    row = frappe.db.get_value(ASSIGNMENT, {"user": user, "enabled": 1}, ["name", "all_houses"], as_dict=True)
+    if not row:
+        return []
+    if row.all_houses:
+        return None
+    return frappe.get_all(ASSIGNMENT_HOUSE, filters={"parent": row.name, "parenttype": ASSIGNMENT}, pluck="auction_house", limit_page_length=0)
+
+
+def _scoped(filters):
+    """`filters` (for frappe.get_all on COS Auction Bid) limited to the Auctioneer's houses."""
+    houses = _houses()
+    if houses is not None:
+        filters["auction_house"] = ["in", houses or NO_HOUSE]
+    return filters
+
+
+def _scope_sql(values):
+    """The SQL condition for the same limit (starts with ' and'); its value is added to `values`."""
+    houses = _houses()
+    if houses is None:
+        return ""
+    values["houses"] = tuple(houses) or tuple(NO_HOUSE)
+    return " and auction_house in %(houses)s"
+
+
+def _check_house(bid):
+    """Stops an Auctioneer from reading or changing a bid of a house that is not theirs (`bid` is a document)."""
+    houses = _houses()
+    if houses is not None and bid.auction_house not in houses:
+        frappe.throw("This car belongs to an auction house that is not assigned to you.", frappe.PermissionError)
+
+
+def auctioneers_for(house):
+    """The enabled Auctioneers who work `house`, plus the ones assigned to all houses (who are told about every bid)."""
+    from cars_on_ship.cos_notify import users_with_role
+
+    wanted = set(frappe.get_all(ASSIGNMENT, filters={"enabled": 1, "all_houses": 1}, pluck="user", limit_page_length=0))
+    house = (house or "").strip()
+    if house:
+        wanted |= set(
+            frappe.db.sql_list(
+                f"""select a.user from `tab{ASSIGNMENT}` a
+                    join `tab{ASSIGNMENT_HOUSE}` h on h.parent = a.name and h.parenttype = %s
+                    where a.enabled = 1 and h.auction_house = %s""",
+                (ASSIGNMENT, house),
+            )
+        )
+    return [u for u in users_with_role(ROLE) if u in wanted]
+
+
 def _day(value):
     """A 'YYYY-MM-DD' string from the browser, as a date."""
     try:
@@ -197,7 +260,7 @@ def _bids_on(day_start, day_end, statuses=LIVE_STATUSES):
     return bid_details.fill(
         frappe.get_all(
             BID_DOCTYPE,
-            filters={"status": ["in", list(statuses)], "auction_date": ["between", [day_start, day_end]]},
+            filters=_scoped({"status": ["in", list(statuses)], "auction_date": ["between", [day_start, day_end]]}),
             fields=BID_FIELDS,
             limit_page_length=0,
         )
@@ -236,8 +299,8 @@ def get_dashboard():
     # results are overdue once the auction has happened and nobody has recorded one yet
     now = now_datetime()
     # a lot whose result was recorded is not waiting, even if some of its bids stay Underbid (the outbid ones in a negotiation)
-    decided = set(frappe.get_all(BID_DOCTYPE, filters={"status": ["in", list(RESULT_STATUSES)]}, pluck="lot_id"))
-    waiting = _lots([b for b in frappe.get_all(BID_DOCTYPE, filters={"status": ["in", list(AWAITING_STATUSES)]}, fields=BID_FIELDS, limit_page_length=0) if b.lot_id not in decided])
+    decided = set(frappe.get_all(BID_DOCTYPE, filters=_scoped({"status": ["in", list(RESULT_STATUSES)]}), pluck="lot_id"))
+    waiting = _lots([b for b in frappe.get_all(BID_DOCTYPE, filters=_scoped({"status": ["in", list(AWAITING_STATUSES)]}), fields=BID_FIELDS, limit_page_length=0) if b.lot_id not in decided])
     delays = [
         (now - get_datetime(b[0].auction_date)).total_seconds() / 3600
         for b in waiting
@@ -249,7 +312,9 @@ def get_dashboard():
     lost = _count(now_lots, "lost")
     unsold = _count(now_lots, "unsold")
     negotiation = _count(now_lots, "negotiation")
+    houses = _houses()
     return {
+        "scope": {"all": houses is None, "houses": houses or []},  # which auction houses this Auctioneer works
         "total": {"value": total, "change": total - len(last_lots)},
         "won": {"value": won, "rate": _pct(won, total)},
         "awaiting": {
@@ -267,6 +332,7 @@ def get_days(year=None, month=None):
     """Auction days that have bids, with how many lots each: one month (for the calendar) or the latest 60 days."""
     _require()
     conditions, values = "status in %(statuses)s and auction_date is not null", {"statuses": LIVE_STATUSES}
+    conditions += _scope_sql(values)
     if year and month:
         start = f"{cint(year):04d}-{cint(month):02d}-01"
         conditions += " and auction_date >= %(start)s and auction_date < %(end)s"
@@ -305,14 +371,16 @@ def search_cars(search=""):
     if len(q) < 2:
         return []
     like = f"%{q}%"
+    values = {"statuses": LIVE_STATUSES, "like": like}
+    scope = _scope_sql(values)
     names = frappe.db.sql_list(
         f"""select name from `tab{BID_DOCTYPE}`
-            where status in %(statuses)s
+            where status in %(statuses)s{scope}
               and (lot_id like %(like)s or lot_number like %(like)s or chassis_no like %(like)s
                    or make like %(like)s or model like %(like)s or auction_house like %(like)s
                    or concat_ws(' ', year, make, model) like %(like)s or user like %(like)s)
             order by auction_date desc limit 200""",
-        {"statuses": LIVE_STATUSES, "like": like},
+        values,
     )
     if not names:
         return []
@@ -340,11 +408,13 @@ def get_day_results(date, status="all", page=1, page_size=5, time=""):
         lots = [b for b in lots if b[0].auction_date and get_datetime(b[0].auction_date).strftime("%H:%M") >= time[:5]]
     total = len(lots)
 
+    values = {"statuses": LIVE_STATUSES, "start": f"{day} 00:00:00"}
+    scope = _scope_sql(values)
     previous = frappe.db.sql(
         f"""select date(auction_date) from `tab{BID_DOCTYPE}`
-            where status in %(statuses)s and auction_date < %(start)s
+            where status in %(statuses)s and auction_date < %(start)s{scope}
             order by auction_date desc limit 1""",
-        {"statuses": LIVE_STATUSES, "start": f"{day} 00:00:00"},
+        values,
     )
     previous_total = len(_lots_on(previous[0][0])) if previous else 0
 
@@ -388,7 +458,7 @@ def get_lot_bids(lot_id):
     rows = bid_details.fill(
         frappe.get_all(
             BID_DOCTYPE,
-            filters={"lot_id": lot_id, "status": ["in", list(LIVE_STATUSES)]},
+            filters=_scoped({"lot_id": lot_id, "status": ["in", list(LIVE_STATUSES)]}),
             fields=BID_FIELDS,
             limit_page_length=0,
         )
@@ -423,7 +493,7 @@ def record_result(lot_id, result, price=0, reference="", notes=""):
 
     names = frappe.get_all(
         BID_DOCTYPE,
-        filters={"lot_id": lot_id, "status": ["in", list(LIVE_STATUSES)]},
+        filters=_scoped({"lot_id": lot_id, "status": ["in", list(LIVE_STATUSES)]}),
         fields=BID_FIELDS,
         limit_page_length=0,
     )
@@ -505,7 +575,7 @@ def _highest(doc):
 
 
 def _won_rows(search=""):
-    bids = bid_details.fill(frappe.get_all(BID_DOCTYPE, filters={"status": "Won"}, fields=BID_FIELDS, order_by="modified desc", limit_page_length=0))
+    bids = bid_details.fill(frappe.get_all(BID_DOCTYPE, filters=_scoped({"status": "Won"}), fields=BID_FIELDS, order_by="modified desc", limit_page_length=0))
     done = _done_stages([b.name for b in bids])
     counts = {}
     for r in frappe.get_all(BID_DOCTYPE, filters={"status": ["in", ["Won", "Lost"]], "lot_id": ["in", [b.lot_id for b in bids] or [""]]}, fields=["lot_id"], limit_page_length=0):
@@ -553,7 +623,8 @@ def get_history(search="", status="all", page=1, page_size=20, date=""):
     `status` is a tab: all / won / lost / awaiting / negotiation / unsold. Also returns the count of every tab."""
     _require()
     q = (search or "").strip()[:60]
-    where, values = "status in %(statuses)s", {"statuses": LIVE_STATUSES}
+    values = {"statuses": LIVE_STATUSES}
+    where = "status in %(statuses)s" + _scope_sql(values)
     if (date or "").strip():
         day = _day(date)  # one auction day picked in the date dropdown
         where += " and auction_date >= %(day_start)s and auction_date <= %(day_end)s"
@@ -622,6 +693,7 @@ def get_stage_details(bid):
     """What was saved on each completed stage of one car: {stage number: {on, by, data}}."""
     _require()
     doc = frappe.get_doc(BID_DOCTYPE, bid)
+    _check_house(doc)
     if doc.status != "Won":
         frappe.throw("Only won cars have shipping stages.")
     out = {1: {"on": str(doc.result_recorded_on or "")[:16], "by": doc.handled_by or "", "data": {}}}
@@ -670,6 +742,7 @@ def save_stage(bid, stage, data=None):
     """
     _require()
     doc = frappe.get_doc(BID_DOCTYPE, bid)
+    _check_house(doc)
     stage = cint(stage)
     if doc.status != "Won":
         frappe.throw("Only won cars have shipping stages.")
@@ -721,6 +794,7 @@ def undo_stage(bid, stage):
     """
     _require()
     doc = frappe.get_doc(BID_DOCTYPE, bid)
+    _check_house(doc)
     stage = cint(stage)
     if doc.status != "Won":
         frappe.throw("Only won cars have shipping stages.")
@@ -811,6 +885,27 @@ def after_migrate():
         frappe.db.commit()
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Shipment stages")
+
+
+# ── Auction houses ───────────────────────────────────────────────────────
+def fill_auction_houses():
+    """after_migrate: adds every auction house the Japanese auction API lists to COS Auction House (the list the
+    assignments are picked from). Houses already there, or added by hand, are left alone. If the API cannot be reached
+    nothing is added: add the houses by hand in Desk. Safe to run again."""
+    try:
+        from cars_on_ship import japan_auction
+
+        added = 0
+        for name in japan_auction.get_auction_houses():
+            name = japan_auction._text(name)
+            if name and not frappe.db.exists("COS Auction House", name):
+                frappe.get_doc({"doctype": "COS Auction House", "house_name": name, "enabled": 1}).insert(ignore_permissions=True)
+                added += 1
+        frappe.db.commit()
+        if added:
+            print(f"Cars on Ship: {added} auction house(s) added to COS Auction House.")
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Auction houses list")
 
 
 # ── My Profile ───────────────────────────────────────────────────────────

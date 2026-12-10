@@ -73,6 +73,7 @@ export const useStageDetails = (bid: string) =>
   useQuery({ queryKey: [...KEY, "stage", bid], queryFn: () => authGet<Record<string, StageDetail>>(method("get_stage_details"), { bid }) })
 
 export interface Dashboard {
+  scope: { all: boolean; houses: string[] } // the auction houses this Auctioneer works (all = every house)
   total: { value: number; change: number }
   won: { value: number; rate: number }
   awaiting: { value: number; delay_hours: number }

@@ -1,0 +1,89 @@
+{
+ "actions": [],
+ "autoname": "field:user",
+ "creation": "2026-12-10 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "full_name",
+  "enabled",
+  "all_houses",
+  "section_houses",
+  "houses"
+ ],
+ "fields": [
+  {
+   "description": "A user with the Auctioneer role",
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Auctioneer",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fetch_from": "user.full_name",
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Name",
+   "read_only": 1
+  },
+  {
+   "default": "1",
+   "description": "Switched off: this Auctioneer sees no bids at all",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "default": "0",
+   "description": "Head Auctioneer: sees the bids of every auction house, including houses nobody is assigned to. The list below is then not used.",
+   "fieldname": "all_houses",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "All Auction Houses"
+  },
+  {
+   "fieldname": "section_houses",
+   "fieldtype": "Section Break",
+   "label": "Assigned Auction Houses"
+  },
+  {
+   "description": "This Auctioneer sees only the bids of these auction houses. Another Auctioneer may share a house.",
+   "fieldname": "houses",
+   "fieldtype": "Table",
+   "label": "Auction Houses",
+   "options": "COS Auctioneer Assignment House"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-10 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Cars on Ship",
+ "name": "COS Auctioneer Assignment",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

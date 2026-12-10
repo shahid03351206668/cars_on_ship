@@ -179,7 +179,7 @@ doc_events = {
 # }
 
 # adds the field that ties an ERPNext Customer to its website user (cars_on_ship/customers.py)
-after_migrate = ["cars_on_ship.customers.setup", "cars_on_ship.auction_bids.after_migrate", "cars_on_ship.auctioneer.after_migrate", "cars_on_ship.invoicing.setup"]
+after_migrate = ["cars_on_ship.customers.setup", "cars_on_ship.auction_bids.after_migrate", "cars_on_ship.auctioneer.after_migrate", "cars_on_ship.auctioneer.fill_auction_houses", "cars_on_ship.invoicing.setup"]
 
 scheduler_events = {
     "hourly": ["cars_on_ship.auctioneer.sync_all_payment_stages"],  # safety net for Payment Confirmed (e.g. Payment Reconciliation)

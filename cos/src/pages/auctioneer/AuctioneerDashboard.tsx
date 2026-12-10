@@ -39,6 +39,9 @@ export default function AuctioneerDashboard() {
     <div className="pb-4">
       <AuctioneerPageHeader />
       <AuctioneerDateBanner date={date} onDate={setDate} time={time} onTime={setTime} onLoad={load} />
+      {d && !d.scope.all && d.scope.houses.length === 0 && (
+        <p className="mt-4 rounded-[10px] bg-white px-5 py-3 text-[14px] text-[#f0652e]">No auction house is assigned to you yet, so no bids are shown. Please ask the administrator to assign your auction houses.</p>
+      )}
       {dash.isError && <p className="mt-4 rounded-[10px] bg-white px-5 py-3 text-[14px] text-[#ff383c]">{(dash.error as Error).message}</p>}
 
       <div className="mt-[18px] grid gap-[20px] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.9fr)] xl:gap-x-[32px]">
