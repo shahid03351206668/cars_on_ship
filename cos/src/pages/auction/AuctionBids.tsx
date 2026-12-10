@@ -23,7 +23,7 @@ interface BidRow {
 }
 
 const ACTIVE_GRID = "grid-cols-[minmax(0,22fr)_minmax(0,10fr)_minmax(0,24fr)_minmax(0,18fr)_minmax(0,14fr)_minmax(0,12fr)]"
-const WON_GRID = "grid-cols-[minmax(0,22fr)_minmax(0,10fr)_minmax(0,16fr)_minmax(0,18fr)_minmax(0,14fr)_minmax(0,12fr)_minmax(0,10fr)]"
+const WON_GRID = "grid-cols-[minmax(0,20fr)_minmax(0,8fr)_minmax(0,14fr)_minmax(0,16fr)_minmax(0,12fr)_minmax(0,12fr)_minmax(0,18fr)]"
 const OTHER_GRID = "grid-cols-[minmax(0,20fr)_minmax(0,9fr)_minmax(0,15fr)_minmax(0,18fr)_minmax(0,16fr)_minmax(0,12fr)_minmax(0,10fr)]"
 
 // ── Tables ───────────────────────────────────────────────────────────────
@@ -184,11 +184,14 @@ function WonRow({ row }: { row: BidRow }) {
         <span className="text-[#ff8c27]">{lot?.auction_house || lot?.auction_town || DASH}</span>
       </p>
       <p className="text-[14px] font-medium text-[#f0652e]">{lot?.estimated_price ? yen(lot.estimated_price) : DASH}</p>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={(e) => { e.stopPropagation(); open() }} className={`${BTN} bg-[#f0652e] text-white hover:bg-[#d9561f]`}>
           View
         </button>
         <span className={`flex items-center ${BTN} bg-[#ff8c27] text-white`}>Won</span>
+        <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/seller/addcar?lot=${row.lotId}`) }} className={`${BTN} bg-[#3d53a0] text-white hover:bg-[#33468a]`}>
+          Post Car
+        </button>
       </div>
     </div>
   )

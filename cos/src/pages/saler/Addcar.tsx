@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useRef } from 'react';
+﻿import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, X } from 'lucide-react';
@@ -31,6 +31,7 @@ import { submitAdWithFiles, updateAdWithFiles, fetchAdForEdit } from '@/api/ad';
 import { getMakes, getModels, getYears } from '@/api/frappe-rest-api';
 import { claimApiVerification, requestVerification, type FoundCar } from '@/api/auctionVerification';
 import AuctionCarLookup from '@/components/ui/AuctionCarLookup';
+import { useLot } from '@/api/japanAuction';
 import VerifySheetDialog, { type VerificationPayment } from '@/components/ui/VerifySheetDialog';
 import CarInfoModal from '@/components/ui/CarInfoModal';
 import type {
@@ -910,6 +911,43 @@ export default function Addcar() {
       );
     }
   };
+
+  // ── "Post Car" from My Bids > Winning Bids: /seller/addcar?lot=<lot id> ──
+  // The won car is read from the auction service and the form is filled exactly as if it had been found with the search
+  // above. It waits for the option lists (colours, gearboxes...) so every value can be matched.
+  const postedLotId = !isEditing && mode === 'main' ? searchParams.get('lot') ?? undefined : undefined;
+  const postedLot = useLot(postedLotId);
+  const [postedApplied, setPostedApplied] = useState('');
+  const listsReady = !coloursQuery.isLoading && !gearboxesQuery.isLoading && !fuelTypesQuery.isLoading && !driveTypesQuery.isLoading;
+  useEffect(() => {
+    const lot = postedLot.data;
+    if (!lot || !listsReady || postedApplied === lot.lot_id) return;
+    setPostedApplied(lot.lot_id);
+    void applyFoundCar({
+      lot_id: lot.lot_id,
+      auction_house: lot.auction_house,
+      auction_date: lot.auction_date,
+      lot_number: lot.lot_number,
+      make: lot.make,
+      model: lot.model,
+      year: lot.year,
+      grade: lot.grade,
+      mileage: lot.mileage,
+      colour: lot.color,
+      body: lot.body,
+      chassis_number: lot.chassis_number,
+      transmission: lot.transmission,
+      fuel: lot.fuel,
+      engine_cc: lot.engine_cc,
+      drive: lot.drive,
+      has_auction_sheet: !!lot.auction_sheet,
+      auction_sheet: lot.auction_sheet?.big ?? '',
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postedLot.data, listsReady]);
+  useEffect(() => {
+    if (postedLot.isError) toast.error('That car could not be loaded. Use the search above to find it.', { duration: 2500 });
+  }, [postedLot.isError]);
 
   const handleClearCarInfo = () => {
     setSelectedCarInfo('');
