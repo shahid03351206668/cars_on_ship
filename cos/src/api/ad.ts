@@ -106,6 +106,7 @@ interface AdFormData {
   fromPort: string;
   toPort: string;
   toCity?: string;
+  fromCity?: string;
   fromCountry: string;
   toCountry: string;
   etd: string;
@@ -440,8 +441,9 @@ const buildAdFields = (formData: AdFormData) => ({
     voyage_number: formData.voyageNumber || undefined,
     from_port: formData.fromPort || undefined,
     to_port: formData.toPort || undefined,
-    // only a landed car has a destination city; anything else clears it
-    to_city: /landed/i.test(formData.vehicleStatus) ? formData.toCity || '' : '',
+    // a city belongs to its country: both are cleared together on the form, so an empty value clears it here too
+    from_city: formData.fromCity || '',
+    to_city: formData.toCity || '',
     from_country: formData.fromCountry || undefined,
     to_country: formData.toCountry || undefined,
     etd: formData.etd || undefined,

@@ -109,6 +109,7 @@ interface FormData {
   fromPort: string;
   toPort: string;
   toCity: string;
+  fromCity: string;
   fromCountry: string;
  toCountry: string;
   auctionReport: File | null;
@@ -219,6 +220,7 @@ const INITIAL_FORM_DATA: FormData = {
   fromPort: '',
   toPort: '',
   toCity: '',
+  fromCity: '',
   fromCountry: '',
   toCountry: '',
   auctionReport: null,
@@ -409,6 +411,7 @@ function formDataFromAd(ad: AdDoc): FormData {
     fromPort: str(ad.from_port),
     toPort: str(ad.to_port),
     toCity: str(ad.to_city),
+    fromCity: str(ad.from_city),
     fromCountry: str(ad.from_country),
     toCountry: str(ad.to_country),
     carInfo: { year: str(ad.year), make: str(ad.make), model: str(ad.model), variant: str(ad.variant) },
@@ -1917,7 +1920,7 @@ const handleImageUpload = (
 
                 <div>
                   <label className={labelCls}>From Country</label>
-                  <select value={formData.fromCountry} onChange={(e) => setFormData(prev => ({ ...prev, fromCountry: e.target.value, fromPort: '' }))} className={`${selectCls} ${selectTextCls(formData.fromCountry)}`}>
+                  <select value={formData.fromCountry} onChange={(e) => setFormData(prev => ({ ...prev, fromCountry: e.target.value, fromPort: '', fromCity: '' }))} className={`${selectCls} ${selectTextCls(formData.fromCountry)}`}>
                     <option value="" className="text-black">Select From Country</option>
                     {countryList.map((c) => (
                       <option key={c.name} value={c.name} className="text-black">{c.name}</option>
@@ -1927,12 +1930,38 @@ const handleImageUpload = (
 
                 <div>
                   <label className={labelCls}>To Country</label>
-                  <select value={formData.toCountry} onChange={(e) => setFormData(prev => ({ ...prev, toCountry: e.target.value, toPort: '' }))} className={`${selectCls} ${selectTextCls(formData.toCountry)}`}>
+                  <select value={formData.toCountry} onChange={(e) => setFormData(prev => ({ ...prev, toCountry: e.target.value, toPort: '', toCity: '' }))} className={`${selectCls} ${selectTextCls(formData.toCountry)}`}>
                     <option value="" className="text-black">Select To Country</option>
                     {countryList.map((c) => (
                       <option key={c.name} value={c.name} className="text-black">{c.name}</option>
                     ))}
                   </select>
+                </div>
+
+                <div data-field="fromCity">
+                  <label className={labelCls}>From City</label>
+                  <CitySelect
+                    value={formData.fromCity}
+                    onChange={(city) => setFormData(prev => ({ ...prev, fromCity: city }))}
+                    country={formData.fromCountry}
+                    disabled={!formData.fromCountry}
+                    ariaLabel="From City"
+                    placeholder={formData.fromCountry ? 'Select From City' : 'Select From Country first'}
+                    inputClassName={`${fieldCls} disabled:cursor-not-allowed disabled:bg-gray-100`}
+                  />
+                </div>
+
+                <div data-field="toCity">
+                  <label className={labelCls}>To City</label>
+                  <CitySelect
+                    value={formData.toCity}
+                    onChange={(city) => setFormData(prev => ({ ...prev, toCity: city }))}
+                    country={formData.toCountry}
+                    disabled={!formData.toCountry}
+                    ariaLabel="To City"
+                    placeholder={formData.toCountry ? 'Select To City' : 'Select To Country first'}
+                    inputClassName={`${fieldCls} disabled:cursor-not-allowed disabled:bg-gray-100`}
+                  />
                 </div>
 
                 <div>
@@ -1965,16 +1994,6 @@ const handleImageUpload = (
                   </select>
                 </div>
 
-                {isEditing && /landed/i.test(formData.vehicleStatus) && (
-                  <div data-field="toCity">
-                    <label className={labelCls}>To City</label>
-                    <CitySelect
-                      value={formData.toCity}
-                      onChange={(city) => setFormData(prev => ({ ...prev, toCity: city }))}
-                      inputClassName={fieldCls}
-                    />
-                  </div>
-                )}
               </div>
             </div>
           </div>

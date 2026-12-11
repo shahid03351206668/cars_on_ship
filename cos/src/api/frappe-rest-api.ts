@@ -434,10 +434,11 @@ export const getCities = async (country?: string): Promise<City[]> => {
   return (await res.json()).data;
 };
 
-export const useCities = (country?: string) =>
+export const useCities = (country?: string, enabled = true) =>
   useQuery<City[]>({
     queryKey: ["options", "cities", country ?? "all"],
     queryFn: () => getCities(country),
+    enabled,
     ...STATIC,
   });
 

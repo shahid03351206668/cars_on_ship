@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useCities } from "@/api/frappe-rest-api"
 
-// A searchable list of every city. The list is fetched once (and cached), and only the first matches are drawn,
+// A searchable list of cities (of one country when `country` is given). The list is fetched once (and cached), and only the first matches are drawn,
 // so it stays quick however many cities there are. A city can only be chosen from the list, never typed freely.
 const MAX_SHOWN = 50
 
@@ -10,13 +10,21 @@ export default function CitySelect({
   onChange,
   inputClassName,
   placeholder = "Select To City",
+  country,
+  disabled = false,
+  ariaLabel = "To City",
 }: {
   value: string
   onChange: (city: string) => void
   inputClassName: string
   placeholder?: string
+  /** Only this country's cities are offered. */
+  country?: string
+  /** Read-only: nothing can be typed or chosen (used until a country is selected). */
+  disabled?: boolean
+  ariaLabel?: string
 }) {
-  const cities = useCities()
+  const cities = useCities(country || undefined, !disabled)
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState("")
   const box = useRef<HTMLDivElement>(null)
@@ -44,7 +52,8 @@ export default function CitySelect({
     <div className="relative" ref={box}>
       <input
         type="text"
-        value={open ? term : value}
+        value={open && !disabled ? term : value}
+        disabled={disabled}
         onChange={(e) => {
           setTerm(e.target.value)
           setOpen(true)
@@ -55,21 +64,21 @@ export default function CitySelect({
         }}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         placeholder={cities.isLoading ? "Loading cities…" : placeholder}
-        aria-label="To City"
+        aria-label={ariaLabel}
         autoComplete="off"
         className={inputClassName}
       />
-      {value && !open && (
+      {value && !open && !disabled && (
         <button
           type="button"
-          aria-label="Clear To City"
+          aria-label={`Clear ${ariaLabel}`}
           onClick={() => onChange("")}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-[18px] leading-none text-gray-400 hover:text-gray-700"
         >
           ×
         </button>
       )}
-      {open && (
+      {open && !disabled && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
           {cities.isError ? (
             <div className="px-3 py-2 text-center text-[13px] text-red-600">We couldn't load the cities. Please try again.</div>
