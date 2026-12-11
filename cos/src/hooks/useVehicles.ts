@@ -2,6 +2,7 @@ import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/rea
 import type { UseQueryResult } from "@tanstack/react-query";
 import { fetchAPIAuthPost } from "../api/vehicles";
 import { useCurrencyStore } from "../store/currency";
+import { useMyCountry } from "./useMyCountry";
 
 // ─── External API Imports ──────────────────────────────────────
 import {
@@ -197,10 +198,29 @@ export const useCities = (country?: string): UseQueryResult<City[], Error> =>
 
 // ─── AD LISTING HOOKS ─────────────────────────────────────────
 
-export const useAds = (filters?: Partial<AdvancedFilters>): UseQueryResult<Ad[], Error> => {
+/**
+ * `forVisitorCountry`: the public site's lists show only the cars coming to the visitor's own country (an Ad's To
+ * Country): the profile country when signed in, otherwise where they are browsing from. A To Country picked in the
+ * filters wins over it. The list waits until that country is known.
+ */
+export const useAds = (
+  filters?: Partial<AdvancedFilters>,
+  options?: { forVisitorCountry?: boolean },
+): UseQueryResult<Ad[], Error> => {
   // price filters are typed in the visitor's currency, so a currency change must search again
   const currency = useCurrencyStore((s) => s.currency);
-  return useQuery({ queryKey: ["ads", filters, filters?.priceFrom || filters?.priceTo ? currency : null], queryFn: () => getAds(filters), staleTime: CACHE_TIMES.AD_LISTINGS, gcTime: CACHE_TIMES.AD_LISTINGS * 2 });
+  const forVisitor = !!options?.forVisitorCountry;
+  const { country, ready } = useMyCountry(forVisitor);
+  const effective = forVisitor && country && !filters?.toCountry ? { ...filters, toCountry: country } : filters;
+  const query = useQuery({
+    queryKey: ["ads", effective, effective?.priceFrom || effective?.priceTo ? currency : null],
+    queryFn: () => getAds(effective),
+    enabled: !forVisitor || ready,
+    staleTime: CACHE_TIMES.AD_LISTINGS,
+    gcTime: CACHE_TIMES.AD_LISTINGS * 2,
+  });
+  // while the country is still being found the list is "loading", not empty
+  return (forVisitor && !ready ? { ...query, isLoading: true } : query) as UseQueryResult<Ad[], Error>;
 };
 
 export const useAdDetail = (name: string) =>

@@ -30,10 +30,11 @@ async function detectVisitorCountry(): Promise<string | null> {
   return region ? regionName(region) : null
 }
 
-export function useVisitorCountry() {
+export function useVisitorCountry(enabled = true) {
   return useQuery({
     queryKey: ["visitor-country"],
     queryFn: detectVisitorCountry,
+    enabled,
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,

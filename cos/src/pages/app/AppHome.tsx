@@ -21,7 +21,7 @@ import { useAds, useMakes, useModels,
 import AuthDialog from "@/components/ui/AuthDialog"
 import { SearchableSelectField } from "@/components/ui/Searchableselectfield"
 import { useAllAds } from "@/hooks/useAllAds"
-import { useVisitorCountry } from "@/hooks/useVisitorCountry"
+import { useMyCountry } from "@/hooks/useMyCountry"
 import type { Ad, Make, Model } from "@/api/vehicles"
 import { type AdvancedFilters } from "@/components/AdvancedSearchPanel"
 
@@ -515,7 +515,7 @@ const CarsSection = ({ filters: externalFilters }: CarsSectionProps) => {
   }
 
   const mergedFilters = { ...externalFilters, ...carFilters, ...getDateRange() }
-  const { data: ads, isLoading, isError } = useAds(mergedFilters)
+  const { data: ads, isLoading, isError } = useAds(mergedFilters, { forVisitorCountry: true })
 
   const totalPages = ads?.length ? Math.ceil(ads.length / adsPerPage) : 0
   const startIndex = (currentPage - 1) * adsPerPage
@@ -1996,8 +1996,8 @@ export function GlobalArrivalSection() {
   const [applied, setApplied] = useState<GlobalArrivalFilters>(INITIAL_ARRIVAL_FILTERS)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const { data: countries = [], isPending: countriesPending } = useCountries()
-  const { data: visitorCountry, isPending: detecting } = useVisitorCountry()
+  const { data: countries = [] } = useCountries()
+  const { country: myCountry, ready: countryReady } = useMyCountry()
   const { data: makes } = useMakes()
   const { data: models } = useModels(draft.make)
   const { data: allAds = [] } = useAllAds()
@@ -2020,15 +2020,14 @@ export function GlobalArrivalSection() {
     return () => document.removeEventListener("mousedown", handler, true)
   }, [panelOpen])
 
-  // The visitor's own country, if it's one of our destination countries.
-  const defaultCountry =
-    countries.find((c) => c.name.toLowerCase() === (visitorCountry ?? "").toLowerCase())?.name ?? ""
+  // The visitor's own country (the profile's when signed in, else where they are browsing from), if it is one of ours.
+  const defaultCountry = myCountry ?? ""
   const eff: GlobalArrivalFilters = {
     ...applied,
     country: applied.country === AUTO_COUNTRY ? defaultCountry : applied.country,
   }
   // Wait for detection so the list doesn't flash "All" before the country lands.
-  const ready = applied.country === AUTO_COUNTRY ? !detecting && !countriesPending : true
+  const ready = applied.country === AUTO_COUNTRY ? countryReady : true
 
   const adsFilters = {
     ...(eff.country ? { toCountry: eff.country } : {}),
@@ -2250,9 +2249,11 @@ export function MostWatchedSection() {
   const navigate = useNavigate()
   const scrollerRef = useRef<HTMLDivElement>(null)
 
-  const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
-    queryKey: ["most-watched-ads"],
-    queryFn: ({ pageParam }) => getMostWatchedAds(pageParam, MOST_WATCHED_PAGE_SIZE),
+  const { country: myCountry, ready: countryReady } = useMyCountry()
+  const { data, isLoading: loadingAds, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
+    queryKey: ["most-watched-ads", myCountry],
+    queryFn: ({ pageParam }) => getMostWatchedAds(pageParam, MOST_WATCHED_PAGE_SIZE, myCountry),
+    enabled: countryReady,
     initialPageParam: 0,
     // Ads come most viewed first, so once a page reaches ads nobody has viewed
     // there is nothing more worth loading.
@@ -2264,6 +2265,8 @@ export function MostWatchedSection() {
         : undefined,
     staleTime: 1000 * 60 * 5,
   })
+
+  const isLoading = loadingAds || !countryReady
 
   // A view landing between two page fetches can shift the order and repeat
   // an ad across pages, so de-duplicate by name. Ads with no views aren't "watched".

@@ -404,12 +404,13 @@ export const getAds = async (
 };
 
 // Most Watched row: unsold ads, most viewed first, one page at a time.
-export const getMostWatchedAds = (offset: number, size: number): Promise<Ad[]> =>
+export const getMostWatchedAds = (offset: number, size: number, toCountry?: string | null): Promise<Ad[]> =>
   fetchAPI<Ad[]>("cars_on_ship.api.get_ad", {
     sort_by: "views",
     page_size: String(size),
     page_offset: String(offset),
     sold: "0",
+    ...(toCountry ? { to_country: toCountry } : {}),
   });
 
 /**

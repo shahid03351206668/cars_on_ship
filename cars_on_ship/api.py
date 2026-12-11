@@ -972,9 +972,10 @@ def reject_offer():
 
 
 @frappe.whitelist(allow_guest=True)
-def get_cars_under_offers():
+def get_cars_under_offers(to_country=None):
     """Public: cars that currently have live offers (Active / On Hold), most
-    offers first. Expired, sold and personal-car ads are left out."""
+    offers first. Expired, sold and personal-car ads are left out. With
+    to_country, only cars coming to that country."""
     return frappe.db.sql("""
         SELECT a.name AS ad, COUNT(o.name) AS offers
         FROM `tabAd` a
@@ -983,10 +984,11 @@ def get_cars_under_offers():
           AND IFNULL(a.status, '') != 'Deactive'
           AND IFNULL(a.personal_car, 0) = 0
           AND IFNULL(a.sold, 0) = 0
+          AND (%(c)s = '' OR a.to_country = %(c)s)
         GROUP BY a.name
         ORDER BY offers DESC, MAX(o.creation) DESC
         LIMIT 60
-    """, as_dict=True)
+    """, {"c": to_country or ""}, as_dict=True)
 
 
 @frappe.whitelist()

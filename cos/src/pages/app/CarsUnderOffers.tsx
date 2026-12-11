@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { useMyCountry } from "@/hooks/useMyCountry"
 import ListPagination from "@/components/ui/ListPagination"
 import { usePagedItems } from "@/hooks/usePagedItems"
 import {
@@ -42,8 +43,8 @@ interface UnderOffer {
 }
 
 // Cars that have live offers (most offers first), then the cars themselves.
-async function fetchCarsUnderOffers(): Promise<{ ads: Ad[]; counts: Record<string, number> }> {
-  const rows = await fetchAPIAuth<UnderOffer[]>("cars_on_ship.api.get_cars_under_offers")
+async function fetchCarsUnderOffers(toCountry: string | null): Promise<{ ads: Ad[]; counts: Record<string, number> }> {
+  const rows = await fetchAPIAuth<UnderOffer[]>("cars_on_ship.api.get_cars_under_offers", toCountry ? { to_country: toCountry } : undefined)
   const counts = Object.fromEntries(rows.map((r) => [r.ad, r.offers]))
   const ads = await getAdsByIds(rows.map((r) => r.ad))
   ads.sort((a, b) => (counts[b.name] ?? 0) - (counts[a.name] ?? 0))
@@ -65,11 +66,15 @@ export default function CarsUnderOffers() {
     queryFn: fetchContent,
     staleTime: 1000 * 60 * 5,
   })
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["cars-under-offers"],
-    queryFn: fetchCarsUnderOffers,
+  // only the cars coming to the visitor's own country (see useMyCountry)
+  const { country: myCountry, ready: countryReady } = useMyCountry()
+  const { data, isLoading: loadingCars, isError } = useQuery({
+    queryKey: ["cars-under-offers", myCountry],
+    queryFn: () => fetchCarsUnderOffers(myCountry),
+    enabled: countryReady,
     staleTime: 1000 * 60,
   })
+  const isLoading = loadingCars || !countryReady
 
   const heroImage = toAbsoluteUrl(content?.hero_section_image)
   const ads = data?.ads ?? []

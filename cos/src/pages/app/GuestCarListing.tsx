@@ -874,7 +874,7 @@ export default function GuestCarListing() {
     ...(quickFilters.bodyTypes?.length ? { bodyTypes: quickFilters.bodyTypes } : {}),
   }
 
-  const { data: ads = [], isLoading, error } = useAds(mergedFilters)
+  const { data: ads = [], isLoading, error } = useAds(mergedFilters, { forVisitorCountry: true })
 
   const totalPages = Math.ceil(ads.length / ITEMS_PER_PAGE)
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
