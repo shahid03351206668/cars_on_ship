@@ -51,6 +51,7 @@ export interface CreateAdPayload {
   variant: string;
   mileage: number;
   price: number;
+  currency?: string;
   colour: string;
   description: string;
   country: string;
@@ -118,6 +119,8 @@ interface AdFormData {
   };
   mileage: string;
   price: string;
+  /** The currency the price is typed in; empty means the poster's own (browser or profile) currency. */
+  currency: string;
   exteriorColor: string;
   description: string;
   country: string;
@@ -448,6 +451,7 @@ const buildAdFields = (formData: AdFormData) => ({
     variant: formData.carInfo.variant,
     mileage: parseInt(formData.mileage) || 0,
     price: parseInt(formData.price) || 0,
+    currency: formData.currency || 'PKR',
     colour: formData.exteriorColor,
     description: formData.description,
     country: formData.country,

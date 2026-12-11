@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react"
 import CarImage from "@/components/ui/CarImage"
 import { useNavigate } from "react-router-dom"
+import { useMoney, useOfferMoney } from "@/lib/useMoney"
 // import { Clock } from "lucide-react"
 import { AlertTriangle, X } from "lucide-react"
 import DataTable, { type ColumnDef } from "../../components/ui/Datatable"
@@ -12,10 +13,6 @@ import toast from "react-hot-toast"
 import { getOrCreateChatRoom } from "../../api/useChat"
 
 type TabType = "all" | "active" | "cancelled" | "expired" | "accepted"
-
-const formatPrice = (price: number): string => {
-  return `PKR ${price.toLocaleString()}`
-}
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -131,6 +128,8 @@ function CancelOfferDialog({
 }
 
 export default function BuyerMyOffers() {
+  const offerMoney = useOfferMoney()
+  const money = useMoney()
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<TabType>("all")
   const [openingChat, setOpeningChat] = useState<string | null>(null)
@@ -246,7 +245,7 @@ export default function BuyerMyOffers() {
       label: "Your Offer",
       render: (row: OfferWithAd & { id: string }) => (
         <span className="text-xs font-bold text-[#FC7844]">
-          {formatPrice(row.amount)}
+          {offerMoney(row) ?? "—"}
         </span>
       ),
     },
@@ -255,7 +254,7 @@ export default function BuyerMyOffers() {
       label: "Listed Price",
       render: (row: OfferWithAd & { id: string }) => (
         <span className="text-xs font-semibold text-black">
-          {formatPrice(row.price)}
+          {money(row.price, row.ad_currency || "PKR") ?? "—"}
         </span>
       ),
     },

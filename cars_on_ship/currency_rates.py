@@ -57,3 +57,49 @@ def get_rates():
         cache.set_value(KEY, last, expires_in_sec=10 * 60)
         return last
     return {"base": BASE, "rates": {}, "updated": None}
+
+
+def rate_between(from_currency, to_currency):
+    """How much of to_currency one unit of from_currency is worth now; None when a rate is not known."""
+    if from_currency == to_currency:
+        return 1.0
+    rates = get_rates().get("rates") or {}
+    if not rates.get(from_currency) or not rates.get(to_currency):
+        return None
+    return rates[to_currency] / rates[from_currency]
+
+
+def set_price_pkr(doc, method=None):
+    """Ad validate: keep price_pkr (the price in PKR) in step, so ads in different currencies sort and filter together."""
+    currency = doc.get("currency") or BASE
+    price = frappe.utils.flt(doc.get("price"))
+    if currency == BASE or not price:
+        doc.price_pkr = price
+        return
+    rate = rate_between(currency, BASE)
+    if rate:
+        doc.price_pkr = round(price * rate)
+    # no rate right now: the old figure stays until the daily refresh below
+
+
+def refresh_ad_prices():
+    """Daily: bring price_pkr of ads listed in another currency up to today's rates."""
+    for ad in frappe.get_all("Ad", filters={"currency": ["not in", ["", BASE]]}, fields=["name", "price", "currency"], limit_page_length=0):
+        rate = rate_between(ad.currency, BASE)
+        if rate:
+            frappe.db.set_value("Ad", ad.name, "price_pkr", round(frappe.utils.flt(ad.price) * rate), update_modified=False)
+
+
+def after_migrate():
+    """Ads made before currencies existed are PKR: give them a currency and a PKR price."""
+    if not frappe.db.has_column("Ad", "currency"):
+        return
+    frappe.db.sql("update `tabAd` set currency = %s where currency is null or currency = ''", BASE)
+    frappe.db.sql("update `tabAd` set price_pkr = price where currency = %s and (price_pkr is null or price_pkr = 0)", BASE)
+    if frappe.db.has_column("Offer", "currency"):
+        frappe.db.sql("update `tabOffer` set currency = %s where currency is null or currency = ''", BASE)
+        frappe.db.sql(
+            "update `tabOffer` set amount_in_ad_currency = amount, rate_to_ad_currency = 1 "
+            "where (amount_in_ad_currency is null or amount_in_ad_currency = 0)"
+        )
+    frappe.db.commit()

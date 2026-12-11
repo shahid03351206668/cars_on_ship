@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo, useEffect } from "react"
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom"
+import { useOfferMoney } from "@/lib/useMoney"
 import {
   Car, Clock, Heart, Eye, ChevronRight, ChevronLeft, ShoppingCart,
   SlidersHorizontal, X,
@@ -39,6 +40,7 @@ type ActiveFilter = ContentTab | "City"
 // ─── Active Deal Card (left column, top) ───────────────────
 
 function ActiveDealCard() {
+  const offerMoney = useOfferMoney()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [confirmCancel, setConfirmCancel] = useState(false)
@@ -110,7 +112,7 @@ function ActiveDealCard() {
           <div className="min-w-0">
             <p className="truncate text-[20px] font-extrabold uppercase leading-tight text-gray-900">{vehicleName}</p>
             <p className="truncate text-[15px] leading-tight text-gray-400">{deal.importerName}</p>
-            <p className="mt-1 text-[20px] font-extrabold text-[#FC7844]">PKR {deal.amount.toLocaleString()}</p>
+            <p className="mt-1 text-[20px] font-extrabold text-[#FC7844]">{offerMoney(deal)}</p>
           </div>
         </div>
 

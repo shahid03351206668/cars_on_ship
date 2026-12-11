@@ -18,7 +18,7 @@ export default function ChatAdCard({ data }: { data: AdCardData }) {
 
   const image = data.image ? (data.image.startsWith("http") ? data.image : `${BASE_URL}${data.image}`) : null
   const money = useMoney()
-  const price = data.price != null && data.price !== "" ? money(data.price) : null
+  const price = data.price != null && data.price !== "" ? money(data.price, data.currency || "PKR") : null
   const path = me && data.seller === me ? `/seller/car/${data.ad}` : `/buyer/car/${data.ad}`
 
   return (

@@ -137,7 +137,7 @@ doc_events = {
     },
     "Ad": {
         "before_insert": "cars_on_ship.ad_expiry.set_ad_defaults",
-        "validate": ["cars_on_ship.ad_expiry.protect_ad_lifecycle_fields", "cars_on_ship.auction_verification.protect_verified"],
+        "validate": ["cars_on_ship.ad_expiry.protect_ad_lifecycle_fields", "cars_on_ship.auction_verification.protect_verified", "cars_on_ship.currency_rates.set_price_pkr"],
         "after_insert": "cars_on_ship.cos_notify.notify_followers_of_new_ad",
     },
     "Activity Log": {
@@ -179,12 +179,13 @@ doc_events = {
 # }
 
 # adds the field that ties an ERPNext Customer to its website user (cars_on_ship/customers.py)
-after_migrate = ["cars_on_ship.customers.setup", "cars_on_ship.auction_bids.after_migrate", "cars_on_ship.auctioneer.after_migrate", "cars_on_ship.auctioneer.fill_auction_houses", "cars_on_ship.invoicing.setup"]
+after_migrate = ["cars_on_ship.customers.setup", "cars_on_ship.auction_bids.after_migrate", "cars_on_ship.auctioneer.after_migrate", "cars_on_ship.auctioneer.fill_auction_houses", "cars_on_ship.invoicing.setup", "cars_on_ship.currency_rates.after_migrate"]
 
 scheduler_events = {
     "hourly": ["cars_on_ship.auctioneer.sync_all_payment_stages"],  # safety net for Payment Confirmed (e.g. Payment Reconciliation)
     "daily": [
         "cars_on_ship.ad_expiry.deactivate_expired_ads",
+        "cars_on_ship.currency_rates.refresh_ad_prices",
         "cars_on_ship.cos_notify.cleanup_old_notifications",
     ],
 }

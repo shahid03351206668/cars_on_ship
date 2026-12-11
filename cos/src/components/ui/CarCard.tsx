@@ -368,7 +368,7 @@ export function CarCard({
 
         {/* Price */}
         <p className={`${Number(car.price) > 0 ? "text-[26px]" : "text-[22px]"} font-medium mt-4 ${isSold ? "text-gray-400 line-through" : "text-[#F0652E]"}`}>
-          {Number(car.price) > 0 ? money(car.price) : "Contact for Price"}
+          {Number(car.price) > 0 ? money(car.price, car.currency || "PKR") : "Contact for Price"}
           {isSold && <span className="text-xs font-semibold text-rose-400 ml-2 no-underline">Sold</span>}
         </p>
 

@@ -21,6 +21,8 @@
   "year",
   "column_break_7zdnc",
   "price",
+  "currency",
+  "price_pkr",
   "mileage",
   "colour",
   "colour_code",
@@ -571,11 +573,26 @@
    "fieldname": "verified_auction_sheet",
    "fieldtype": "Check",
    "label": "Verified Auction Sheet"
+  },
+  {
+   "default": "PKR",
+   "fieldname": "currency",
+   "fieldtype": "Select",
+   "label": "Currency",
+   "options": "PKR\nUSD\nGBP\nJPY\nEUR"
+  },
+  {
+   "description": "Worth of the price in PKR, kept so ads in different currencies can be sorted and filtered together.",
+   "fieldname": "price_pkr",
+   "fieldtype": "Currency",
+   "label": "Price (PKR)",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-09 17:21:56.705201",
+ "modified": "2026-12-11 21:03:19.458082",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Ad",

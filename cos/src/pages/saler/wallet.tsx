@@ -1,6 +1,7 @@
 // pages/WalletPayments.tsx
 import { useState } from 'react'
 import { PlusCircle, ArrowUpRight, Clock, CreditCard, ImageOff } from 'lucide-react'
+import { useOfferMoney } from '@/lib/useMoney'
 import { BASE_URL } from "../../api/vehicles"
 import { useSellerActiveOffers, useOffersByStatus } from "../../api/useoffer"
 import { useWallet, useWalletTransactions, type WalletTransaction } from "../../api/payments"
@@ -67,6 +68,10 @@ interface PanelOffer {
   year: string
   image: string | null
   amount: number
+  /** The currency the buyer typed the offer in; the binding figure is amount_in_ad_currency (in ad_currency). */
+  currency?: string
+  amount_in_ad_currency?: number
+  ad_currency?: string
   who: string
 }
 
@@ -74,6 +79,7 @@ const absoluteImage = (src: string | null) =>
   src ? (src.startsWith('http') ? src : `${BASE_URL}${src}`) : null
 
 function OffersCard({ offers, loading }: { offers: PanelOffer[]; loading: boolean }) {
+  const offerMoney = useOfferMoney()
   return (
     /* Fixed height; the list scrolls inside once it overflows, so the offer count
        never changes the card's own height. */
@@ -98,7 +104,7 @@ function OffersCard({ offers, loading }: { offers: PanelOffer[]; loading: boolea
                 <div className="mt-1.5 text-[10px] space-y-0.5">
                   <div className="flex justify-between">
                     <span className="text-gray-500">Offer:</span>
-                    <span className="font-semibold text-gray-800">{fmt('PKR ', offer.amount)}</span>
+                    <span className="font-semibold text-gray-800">{offerMoney(offer) ?? '—'}</span>
                   </div>
                 </div>
               </div>
@@ -125,7 +131,7 @@ function BuyerOffersPanel() {
   return (
     <OffersCard
       loading={isLoading}
-      offers={data.map((o) => ({ name: o.name, make: o.make, model: o.model, year: o.year, image: o.image, amount: o.amount, who: `To ${o.importerName}` }))}
+      offers={data.map((o) => ({ name: o.name, make: o.make, model: o.model, year: o.year, image: o.image, amount: o.amount, currency: o.currency, amount_in_ad_currency: o.amount_in_ad_currency, ad_currency: o.ad_currency, who: `To ${o.importerName}` }))}
     />
   )
 }

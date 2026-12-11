@@ -28,6 +28,7 @@ import {
 import CitySelect from '@/components/ui/CitySelect';
 
 import { submitAdWithFiles, updateAdWithFiles, fetchAdForEdit } from '@/api/ad';
+import { CURRENCIES, useCurrencyStore } from '@/store/currency';
 import { getMakes, getModels, getYears } from '@/api/frappe-rest-api';
 import { claimApiVerification, requestVerification, type FoundCar } from '@/api/auctionVerification';
 import AuctionCarLookup from '@/components/ui/AuctionCarLookup';
@@ -114,6 +115,7 @@ interface FormData {
   carInfo: CarInfo;
   mileage: string;
   price: string;
+  currency: string;
   exteriorColor: string;
   description: string;
   country: string;
@@ -223,6 +225,7 @@ const INITIAL_FORM_DATA: FormData = {
   carInfo: { year: '', make: '', model: '', variant: '' },
   mileage: '',
   price: '',
+  currency: '',
   exteriorColor: '',
   description: '',
   country: '',
@@ -410,6 +413,7 @@ function formDataFromAd(ad: AdDoc): FormData {
     carInfo: { year: str(ad.year), make: str(ad.make), model: str(ad.model), variant: str(ad.variant) },
     mileage: str(ad.mileage),
     price: str(ad.price),
+    currency: str(ad.currency) || 'PKR',
     exteriorColor: str(ad.colour),
     description: str(ad.description),
     vehicleStatus: str(ad.vehicle_status) || INITIAL_FORM_DATA.vehicleStatus,
@@ -483,6 +487,7 @@ export default function Addcar() {
   // "Ask for Price" is only a form switch (no field on the Ad): the price field
   // is hidden and the ad is saved with a price of 0.
   const [askForPrice, setAskForPrice] = useState(false);
+  const viewerCurrency = useCurrencyStore((s) => s.currency); // the poster's own currency, unless they pick another beside the price
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCarInfo, setSelectedCarInfo] = useState<string>('');
   // Photos already on the ad being edited (the seller can drop some).
@@ -1216,6 +1221,7 @@ const handleImageUpload = (
               carInfo: formData.carInfo,
               mileage: formData.mileage,
               price: formData.price,
+              currency: formData.currency,
               exteriorColor: formData.exteriorColor,
               description: formData.description,
               exteriorImages: formData.exteriorImages,
@@ -1230,7 +1236,9 @@ const handleImageUpload = (
               },
             }
           : { ...formData, vehicleStatus: isEditing ? formData.vehicleStatus : seaStatus };
-      const payload = askForPrice ? { ...basePayload, price: '' } : basePayload;
+      // The ad is priced in the currency picked beside the price (the poster's own currency unless changed).
+      const pricedPayload = { ...basePayload, currency: formData.currency || viewerCurrency };
+      const payload = askForPrice ? { ...pricedPayload, price: '' } : pricedPayload;
 
       if (isEditing && editName) {
         await updateAdWithFiles(
@@ -1556,16 +1564,30 @@ const handleImageUpload = (
                 {/* Price */}
                 <div data-field="price">
                   <label className={labelCls}>Price</label>
-                  <input
-                    type="number"
-                    name="price"
-                    min={0}
-                    value={askForPrice ? '' : formData.price}
-                    onChange={handleInputChange}
-                    disabled={askForPrice}
-                    placeholder="2800000"
-                    className={`${fieldCls} ${fieldErrorCls('price')} disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400`}
-                  />
+                  <div className="flex gap-2">
+                    <select
+                      name="currency"
+                      aria-label="Price currency"
+                      value={formData.currency || viewerCurrency}
+                      onChange={handleInputChange}
+                      disabled={askForPrice}
+                      className={`${selectCls} w-[92px] shrink-0 text-black disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400`}
+                    >
+                      {CURRENCIES.map((c) => (
+                        <option key={c} value={c} className="text-black">{c}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      name="price"
+                      min={0}
+                      value={askForPrice ? '' : formData.price}
+                      onChange={handleInputChange}
+                      disabled={askForPrice}
+                      placeholder="2800000"
+                      className={`${fieldCls} ${fieldErrorCls('price')} min-w-0 flex-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400`}
+                    />
+                  </div>
                   {hasError('price') && (
                     <p className="mt-1.5 text-xs text-red-600">{fieldErrors.price}</p>
                   )}

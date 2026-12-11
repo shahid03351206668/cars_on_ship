@@ -8,6 +8,7 @@ export interface RegisterPayload {
   password: string;
   phone: string;
   company_name?: string;
+  country: string;
   role: UserRole;
 }
 
@@ -226,6 +227,16 @@ export const authGet = async <T>(
 };
 
 // ─── Register ─────────────────────────────────────────────────
+// The country names the sign-up form offers (the server's Country list; open to guests).
+export const getSignupCountries = async (): Promise<string[]> => {
+  const res = await fetch(`${BASE_URL}/api/method/cars_on_ship.authentication.get_signup_countries`, {
+    credentials: "include",
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error("Could not load the countries");
+  return ((await res.json()).message ?? []) as string[];
+};
+
 export const registerUser = async (
   payload: RegisterPayload
 ): Promise<AuthUser> => {
@@ -237,6 +248,7 @@ export const registerUser = async (
       password: payload.password,
       phone: payload.phone,
       company_name: payload.company_name,
+      country: payload.country,
       role: payload.role,
     }
   );

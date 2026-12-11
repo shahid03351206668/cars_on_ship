@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "../../components/ui/input";
 import PasswordInput from "../../components/ui/PasswordInput";
 import CustomSelect from "../../components/ui/CustomSelect";
 import { useRegister } from "../../hooks/useAuth";
-import type { UserRole } from "../../api/auth";
+import { getSignupCountries, type UserRole } from "../../api/auth";
 
 // The sign-up rules. They are the same as the ones the server checks (cars_on_ship/authentication.py), so the form
 // and the server say the same thing.
@@ -20,7 +21,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[\d\s\-().]+$/;
 
 // The first thing wrong with the form, as a plain sentence, or "" when everything is fine.
-function firstProblem(f: { user_name: string; company_name: string; email: string; phone: string; password: string; confirm_password: string }): string {
+function firstProblem(f: { user_name: string; company_name: string; email: string; phone: string; country: string; password: string; confirm_password: string }): string {
   const name = f.user_name.trim().replace(/\s+/g, " ");
   if (!name) return "Please enter your name.";
   if (!NAME_RE.test(name)) return `Your name must be 2 to ${MAX_NAME_LENGTH} characters and can only contain letters, spaces, hyphens, apostrophes and full stops.`;
@@ -33,6 +34,7 @@ function firstProblem(f: { user_name: string; company_name: string; email: strin
   const digits = phone.replace(/\D/g, "").length;
   if (!PHONE_RE.test(phone) || digits < MIN_PHONE_DIGITS || digits > MAX_PHONE_DIGITS || phone.length > MAX_PHONE_LENGTH)
     return `Your phone number must have ${MIN_PHONE_DIGITS} to ${MAX_PHONE_DIGITS} digits. Only numbers, spaces and + - ( ) . are allowed.`;
+  if (!f.country) return "Please select your country.";
   if (f.password.length < MIN_PASSWORD_LENGTH) return `Your password must be at least ${MIN_PASSWORD_LENGTH} characters long.`;
   if (f.password.length > MAX_PASSWORD_LENGTH) return `Your password can be at most ${MAX_PASSWORD_LENGTH} characters long.`;
   if (!f.password.trim()) return "Your password cannot be only spaces.";
@@ -67,6 +69,7 @@ export default function RegisterFields({ redirectTo, onSuccess }: { redirectTo?:
     company_name: "",
     email: "",
     phone: "",
+    country: "",
     role: "Buyer" as UserRole,
     password: "",
     confirm_password: "",
@@ -74,6 +77,11 @@ export default function RegisterFields({ redirectTo, onSuccess }: { redirectTo?:
   const [formError, setFormError] = useState("");
 
   const { mutate: register, isPending, error } = useRegister(redirectTo, onSuccess);
+  const { data: countries = [], isLoading: countriesLoading } = useQuery({
+    queryKey: ["signup-countries"],
+    queryFn: getSignupCountries,
+    staleTime: Infinity,
+  });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
@@ -91,6 +99,7 @@ export default function RegisterFields({ redirectTo, onSuccess }: { redirectTo?:
       company_name: form.company_name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
+      country: form.country,
       role: form.role,
       password: form.password,
     });
@@ -152,7 +161,25 @@ export default function RegisterFields({ redirectTo, onSuccess }: { redirectTo?:
           />
         </Field>
 
-        <div className="sm:col-span-2">
+        <Field label="Country" required>
+          <select
+            name="country"
+            autoComplete="country-name"
+            value={form.country}
+            onChange={(e) => setForm((p) => ({ ...p, country: e.target.value }))}
+            required
+            className={`${fieldInputClass} w-full cursor-pointer outline-none ${form.country ? "text-[#212123]" : "text-[#a8a8b0]"}`}
+          >
+            <option value="">{countriesLoading ? "Loading…" : "Select your country"}</option>
+            {countries.map((c) => (
+              <option key={c} value={c} className="text-[#212123]">
+                {c}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <div>
           <Field label="User Type" required>
             <CustomSelect
               value={form.role}

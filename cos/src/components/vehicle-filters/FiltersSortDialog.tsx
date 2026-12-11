@@ -27,6 +27,7 @@
 // case we bring it back.
 
 import { useEffect, useMemo, useState } from "react"
+import { useViewerCurrency } from "@/lib/useMoney"
 import { ChevronDown, X, RotateCcw, Search } from "lucide-react"
 import {
   usePorts, useVehicleStatuses, useGearboxes, useBodyTypes, useColours,
@@ -206,6 +207,7 @@ export default function FiltersSortDialog({
   initialFilters,
 }: FiltersSortDialogProps) {
   const [filters, setFilters] = useState<DialogFilters>(EMPTY_DIALOG_FILTERS)
+  const filterCurrency = useViewerCurrency()
   const [openSections, setOpenSections] = useState<Set<SectionKey>>(new Set(["price"]))
 
   // Fresh prefill every time the dialog opens — starts from the empty
@@ -372,7 +374,7 @@ export default function FiltersSortDialog({
 
   // ── Collapsed-state summaries ───────────────────────────────────────────
   const priceSummary = filters.priceFrom || filters.priceTo
-    ? `PKR ${filters.priceFrom ?? "Any"} - PKR ${filters.priceTo ?? "Any"}`
+    ? `${filterCurrency} ${filters.priceFrom ?? "Any"} - ${filterCurrency} ${filters.priceTo ?? "Any"}`
     : "Selection"
   const makeModelSummary = [filters.make, filters.model].filter(Boolean).join(" ") || "All"
   const countrySummary = filters.fromCountry || filters.toCountry

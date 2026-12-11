@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom"
+import { useOfferMoney } from "@/lib/useMoney"
 import CarImage from "@/components/ui/CarImage"
 import type { ChatOffer } from "../../api/useChat"
 
@@ -18,6 +19,7 @@ function ordinalLabel(n: number): string {
 // Same frame as ChatAdCard (fixed height, 4px orange border, 88px photo), so
 // the two chat cards always match.
 export default function ChatMessageOffer({ offer, isMine }: { offer: ChatOffer; isMine: boolean }) {
+  const offerMoney = useOfferMoney()
   const navigate = useNavigate()
   const rank = offer.rank ?? null
   const isPriority = rank === 1
@@ -64,7 +66,7 @@ export default function ChatMessageOffer({ offer, isMine }: { offer: ChatOffer; 
           {offer.ad.make} {offer.ad.model}
         </p>
         <p className="mt-1.5 text-[16px] font-medium text-[#F0652E] sm:text-[22px]">
-          PKR {offer.amount.toLocaleString()}
+          {offerMoney(offer)}
         </p>
       </div>
     </div>

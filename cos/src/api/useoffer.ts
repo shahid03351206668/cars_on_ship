@@ -8,6 +8,10 @@ export interface OfferWithAd {
   ad: string
   user: string
   amount: number
+  /** The currency the buyer typed the offer in; the binding figure is amount_in_ad_currency (in ad_currency). */
+  currency?: string
+  amount_in_ad_currency?: number
+  ad_currency?: string
   creation: string
   price: number
   make: string
@@ -78,6 +82,10 @@ export interface AdOffer {
   // Saler Profile's phone) — can be null if unset.
   buyerPhone: string | null
   amount: number
+  /** The currency the buyer typed the offer in; the binding figure is amount_in_ad_currency (in ad_currency). */
+  currency?: string
+  amount_in_ad_currency?: number
+  ad_currency?: string
   creation: string
   // Widened to include the seller-driven statuses — Active is the only
   // one that's still actionable (can be Accepted/Held/Rejected); the
@@ -166,6 +174,8 @@ export interface SellerOfferAd {
   model: string
   year: string
   price: number | null
+  /** The currency the price is in. */
+  currency?: string
   sold: number
   image: string | null
   offer_count: number
@@ -192,6 +202,10 @@ export interface SellerActiveOffer {
   year: string
   image: string | null
   amount: number
+  /** The currency the buyer typed the offer in; the binding figure is amount_in_ad_currency (in ad_currency). */
+  currency?: string
+  amount_in_ad_currency?: number
+  ad_currency?: string
   creation: string
   buyerName: string
   buyerAvatar: string | null

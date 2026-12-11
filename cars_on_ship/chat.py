@@ -90,7 +90,7 @@ def ensure_ad_card(room_id: str, ad_id: str | None, sender: str) -> None:
         return
     try:
         ad = frappe.db.get_value(
-            "Ad", ad_id, ["name", "user", "make", "model", "variant", "price"], as_dict=True
+            "Ad", ad_id, ["name", "user", "make", "model", "variant", "price", "currency"], as_dict=True
         )
         if not ad:
             return
@@ -115,6 +115,7 @@ def ensure_ad_card(room_id: str, ad_id: str | None, sender: str) -> None:
             "title": " ".join(str(x) for x in (ad.make, ad.model) if x),
             "variant": ad.variant,
             "price": ad.price,
+            "currency": ad.currency or "PKR",
             "image": image,
         }
         body = AD_CARD_MARKER + json.dumps(card, separators=(",", ":"), default=str)
@@ -527,14 +528,14 @@ def _serialize_offer_card(offer_name: str):
     offer_row = frappe.db.get_value(
         "Offer",
         offer_name,
-        ["name", "amount", "creation", "status", "ad", "user"],
+        ["name", "amount", "currency", "amount_in_ad_currency", "creation", "status", "ad", "user"],
         as_dict=True,
     )
     if not offer_row:
         return None
 
     ad_row = frappe.db.get_value(
-        "Ad", offer_row.ad, ["name", "make", "model", "year", "price"], as_dict=True
+        "Ad", offer_row.ad, ["name", "make", "model", "year", "price", "currency"], as_dict=True
     )
     if not ad_row:
         return None
@@ -567,6 +568,9 @@ def _serialize_offer_card(offer_name: str):
     return {
         "name": offer_row.name,
         "amount": offer_row.amount,
+        "currency": offer_row.currency or "PKR",
+        "amount_in_ad_currency": offer_row.amount_in_ad_currency or offer_row.amount,
+        "ad_currency": ad_row.currency or "PKR",
         "creation": str(offer_row.creation),
         "status": offer_row.status,
         "rank": rank,

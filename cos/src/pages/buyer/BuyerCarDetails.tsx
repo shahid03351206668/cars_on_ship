@@ -32,7 +32,7 @@ import { useRecentlyWatched } from '../../store/useRecentlyWatched'
 import { getOrCreateChatRoom } from '../../api/useChat'
 import { BASE_URL, getCsrfToken, incrementAdView } from '../../api/vehicles'
 import { zonedTimeToUtc, SYSTEM_TIMEZONE } from '../../lib/timezone'
-import { useMoney } from '../../lib/useMoney'
+import { useMoney, useViewerCurrency } from '../../lib/useMoney'
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -771,10 +771,10 @@ export default function BuyerCarDetail() {
                 ].filter(Boolean).join(' · ') || '—'}
               </p>
               <p className="text-[36px] font-semibold text-[#FC7844] mt-2">
-                {car.price != null ? money(car.price) : '—'}
+                {car.price != null ? money(car.price, car.currency || 'PKR') : '—'}
               </p>
-              {car.price != null && money(car.price)?.startsWith('≈') && (
-                <p className="text-xs text-gray-500 mt-1">Listed price: PKR {car.price.toLocaleString()}</p>
+              {car.price != null && money(car.price, car.currency || 'PKR')?.startsWith('≈') && (
+                <p className="text-xs text-gray-500 mt-1">Listed price: {car.currency || 'PKR'} {car.price.toLocaleString()}</p>
               )}
               {(() => {
                 const distanceKm = distanceData?.distance_km ?? null
@@ -1051,12 +1051,13 @@ export default function BuyerCarDetail() {
 }
 
 interface ExistingOfferPanelProps {
-  existingOffer: { name: string; amount?: number; creation?: string; priority?: number }
+  existingOffer: { name: string; amount?: number; currency?: string; creation?: string; priority?: number }
   cancelPending: boolean
   onCancel: () => void
 }
 
 function ExistingOfferPanel({ existingOffer, cancelPending, onCancel }: ExistingOfferPanelProps) {
+  const money = useMoney()
   return (
     <div className="p-6">
       <h2 className="text-[24px] font-bold text-[#212123] mb-6">Make an Offer</h2>
@@ -1085,7 +1086,7 @@ function ExistingOfferPanel({ existingOffer, cancelPending, onCancel }: Existing
           <div>
             <p className="text-sm text-gray-500 mb-1">My Offer Price</p>
             <p className="text-[36px] font-bold text-[#FC7844] leading-none">
-              {existingOffer.amount != null ? `PKR ${existingOffer.amount.toLocaleString()}` : '—'}
+              {existingOffer.amount != null ? money(existingOffer.amount, existingOffer.currency || 'PKR') : '—'}
             </p>
           </div>
 
@@ -1118,11 +1119,12 @@ function OfferPanel({
   onOfferPriceChange,
   onSubmit,
 }: OfferPanelProps) {
+  const viewerCurrency = useViewerCurrency()
   return (
     <div className="p-6">
       <h2 className="text-[24px] font-bold text-[#212123] mb-6">Make an Offer</h2>
 
-      <label className="block text-sm text-black mb-1.5">Offer Price (PKR)</label>
+      <label className="block text-sm text-black mb-1.5">Offer Price ({viewerCurrency})</label>
       <input
         type="number"
         min="0"

@@ -4,6 +4,7 @@ import CarImage from "@/components/ui/CarImage"
 import CitySelect from "@/components/ui/CitySelect"
 import { getAdDates } from "@/api/adLifecycle";
 import { useParams, useNavigate } from 'react-router-dom';
+import { useOfferMoney } from '@/lib/useMoney';
 import { getAdDetail, getChatCountForAd } from '@/api/vehicles';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getStoredSid, getCsrfToken } from '@/api/auth';
@@ -744,6 +745,7 @@ function ImageUploadSection({
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function SellerCarDetails() {
+  const offerMoney = useOfferMoney();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -1247,7 +1249,7 @@ const holdOfferMutation = useMutation({
                   />
                 </div>
                 <div>
-                  <label className="text-[12px] font-semibold text-gray-700 block mb-1.5">Price (PKR)</label>
+                  <label className="text-[12px] font-semibold text-gray-700 block mb-1.5">Price ({car?.currency || 'PKR'})</label>
                   <input
                     type="number"
                     value={displayValue('price') as number}
@@ -1291,7 +1293,7 @@ const holdOfferMutation = useMutation({
                 <p className="w-full sm:w-3/4 mt-1 text-sm text-black">
                   {displayValue('mileage')} km • {displayValue('year')}<br />{displayValue('variant')}
                 </p>
-                <p className="mt-4 text-[36px] sm:text-[30px] font-medium text-[#FC7844]">PKR {displayValue('price')}</p>
+                <p className="mt-4 text-[36px] sm:text-[30px] font-medium text-[#FC7844]">{car?.currency || 'PKR'} {displayValue('price')}</p>
                 <div className="inline-block mt-4 px-3 py-1.5 text-xs font-medium textblack bg-gray-100 rounded-lg">
                   {displayValue('from_port')} {displayValue('to_port') ? `→ ${displayValue('to_port')}` : ''}
                 </div>
@@ -1680,7 +1682,7 @@ const holdOfferMutation = useMutation({
                         <h4 className="text-sm font-semibold text-gray-900 truncate">{offer.buyerName}</h4>
                         <p className="text-[11px] text-gray-500 mt-0.5">Offer Price</p>
                         <p className="text-lg font-bold text-[#ff6b4a] leading-tight">
-                          PKR {offer.amount.toLocaleString()}
+                          {offerMoney(offer)}
                         </p>
                         <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-500">
                           <span className="flex items-center gap-1">

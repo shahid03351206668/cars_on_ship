@@ -1,6 +1,7 @@
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { fetchAPIAuthPost } from "../api/vehicles";
+import { useCurrencyStore } from "../store/currency";
 
 // ─── External API Imports ──────────────────────────────────────
 import {
@@ -196,8 +197,11 @@ export const useCities = (country?: string): UseQueryResult<City[], Error> =>
 
 // ─── AD LISTING HOOKS ─────────────────────────────────────────
 
-export const useAds = (filters?: Partial<AdvancedFilters>): UseQueryResult<Ad[], Error> =>
-  useQuery({ queryKey: ["ads", filters], queryFn: () => getAds(filters), staleTime: CACHE_TIMES.AD_LISTINGS, gcTime: CACHE_TIMES.AD_LISTINGS * 2 });
+export const useAds = (filters?: Partial<AdvancedFilters>): UseQueryResult<Ad[], Error> => {
+  // price filters are typed in the visitor's currency, so a currency change must search again
+  const currency = useCurrencyStore((s) => s.currency);
+  return useQuery({ queryKey: ["ads", filters, filters?.priceFrom || filters?.priceTo ? currency : null], queryFn: () => getAds(filters), staleTime: CACHE_TIMES.AD_LISTINGS, gcTime: CACHE_TIMES.AD_LISTINGS * 2 });
+};
 
 export const useAdDetail = (name: string) =>
   useQuery({ queryKey: ['ad-detail', name], queryFn: () => getAdDetail(name), enabled: !!name, staleTime: CACHE_TIMES.AD_LISTINGS, gcTime: CACHE_TIMES.AD_LISTINGS * 2 });
@@ -273,6 +277,11 @@ export interface CreateOfferResponse {
 export interface ExistingOfferResponse {
   name: string;
   amount: number;
+  /** The currency the buyer typed the offer in. */
+  currency?: string;
+  /** The binding offer, in the currency of the ad. */
+  amount_in_ad_currency?: number;
+  ad_currency?: string;
   creation: string;
   status: string;
 }
@@ -283,7 +292,8 @@ export interface CancelOfferResponse {
 }
 
 export const createOffer = (amount: number, adName: string): Promise<CreateOfferResponse> =>
-  fetchAPIAuthPost('cars_on_ship.api.create_offer', { amount: amount.toString(), ad: adName }) as Promise<CreateOfferResponse>;
+  // The buyer types the offer in the currency they are viewing prices in; the server fixes the rate when it is made.
+  fetchAPIAuthPost('cars_on_ship.api.create_offer', { amount: amount.toString(), ad: adName, currency: useCurrencyStore.getState().currency }) as Promise<CreateOfferResponse>;
 
 export const getExistingOffer = (adName: string): Promise<ExistingOfferResponse | null> =>
   fetchAPIAuthPost('cars_on_ship.api.get_existing_offer', { ad: adName }) as Promise<ExistingOfferResponse | null>;

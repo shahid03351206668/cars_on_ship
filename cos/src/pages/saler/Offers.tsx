@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import CarImage from "@/components/ui/CarImage"
 import { useNavigate, useSearchParams } from "react-router-dom"
+import { useMoney, useOfferMoney } from "@/lib/useMoney"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import toast from "react-hot-toast"
 import {
@@ -47,8 +48,6 @@ const TABS: { label: string; value: TabType }[] = [
 const GRID_COLS = "grid-cols-[90px_2fr_1fr_1.2fr_1.2fr_1.2fr_1.2fr_36px]"
 
 // ─── Formatting helpers ────────────────────────────────────────
-const formatPrice = (price: number | null | undefined) =>
-  price != null ? `PKR ${price.toLocaleString()}` : "—"
 
 function toAbsoluteImage(path: string | null | undefined): string | null {
   if (!path) return null
@@ -422,6 +421,7 @@ function OfferActions({
 
 // ─── Expandable offers sub-table for one Ad ─────────────────────
 function OffersSubTable({ adName, adSold }: { adName: string; adSold: number }) {
+  const offerMoney = useOfferMoney()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: offers = [], isLoading } = useOffersForAd(adName)
@@ -518,7 +518,7 @@ function OffersSubTable({ adName, adSold }: { adName: string; adSold: number }) 
 
                 <td className="px-6 py-3">
                   <span className="text-sm font-semibold text-[#FC7844]">
-                    {formatPrice(offer.amount)}
+                    {offerMoney(offer) ?? "—"}
                   </span>
                 </td>
 
@@ -584,6 +584,9 @@ function AdRow({
 }) {
   const isSold = ad.sold === 1
   const navigate = useNavigate()
+  const money = useMoney()
+  const formatPrice = (price: number | null | undefined) =>
+    price != null ? money(price, ad.currency || "PKR") ?? "—" : "—"
 
   return (
     // <div className="overflow-hidden bg-white shadow-sm rounded-2xl">

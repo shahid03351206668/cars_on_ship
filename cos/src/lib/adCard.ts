@@ -11,6 +11,7 @@ export interface AdCardData {
   /** e.g. "3.0 D-4D VX 5dr (8 Seat)" */
   variant?: string | null
   price?: number | string | null
+  currency?: string | null
   image?: string | null
 }
 

@@ -19,6 +19,7 @@ export interface ChatOfferAd {
   model: string
   year: string | number
   price: number | null
+  currency?: string
   image: string | null
 }
 
@@ -26,6 +27,10 @@ export interface ChatOfferAd {
 export interface ChatOffer {
   name: string
   amount: number
+  /** The currency the buyer typed the offer in; the binding figure is amount_in_ad_currency (in ad_currency). */
+  currency?: string
+  amount_in_ad_currency?: number
+  ad_currency?: string
   creation: string
   status: string
   /** 1 = Priority Buyer (earliest Active offer on the ad); null when not Active. */

@@ -1,6 +1,7 @@
 // ─── Base fetcher ─────────────────────────────────────────────
 import type { AdvancedFilters } from "@/components/AdvancedSearchPanel";
 import { getStoredSid } from "./auth";
+import { viewerAmountToPkr } from "./currencyRates";
 import { getFriendlyErrorMessage } from "./ad";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -43,6 +44,8 @@ export interface Ad {
   images?: string[];
   acceleration?: string;
   price?: number;
+  /** The currency the price is in (PKR for ads made before currencies existed). */
+  currency?: string;
   mileage?: number;
   drive_type: string;
   engine_power?: string;
@@ -345,8 +348,9 @@ export const getAds = async (
     if (filters.variant) params.variant = filters.variant;
     if (filters.yearFrom) params.year_from = filters.yearFrom;
     if (filters.yearTo) params.year_to = filters.yearTo;
-    if (filters.priceFrom) params.price_from = filters.priceFrom;
-    if (filters.priceTo) params.price_to = filters.priceTo;
+    // price filters are typed in the visitor's currency; the server compares in PKR
+    if (filters.priceFrom) params.price_from = await viewerAmountToPkr(filters.priceFrom);
+    if (filters.priceTo) params.price_to = await viewerAmountToPkr(filters.priceTo);
     if (filters.mileageFrom) params.mileage_from = filters.mileageFrom;
     if (filters.mileageTo) params.mileage_to = filters.mileageTo;
     if (filters.eta) params.eta = filters.eta;

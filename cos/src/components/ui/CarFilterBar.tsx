@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react"
+import { useViewerCurrency } from "@/lib/useMoney"
 import { ChevronDown } from "lucide-react"
 import {
   useMakes, useModels, useGearboxes, useBodyTypes, useYears,
@@ -15,6 +16,7 @@ export default function CarFilterBar({
   carFilters: CarFilters
   setCarFilters: React.Dispatch<React.SetStateAction<CarFilters>>
 }) {
+  const filterCurrency = useViewerCurrency()
   const [openFilter, setOpenFilter] = useState<CarFilterKey | null>(null)
   const filterBarRef = useRef<HTMLDivElement>(null)
 
@@ -174,7 +176,7 @@ export default function CarFilterBar({
       ? carFilters.model ? `${carFilters.make} · ${carFilters.model}` : carFilters.make
       : "Make and model",
     price: carFilters.priceFrom || carFilters.priceTo
-      ? `PKR ${carFilters.priceFrom ?? 0} – PKR ${carFilters.priceTo ?? "∞"}`
+      ? `${filterCurrency} ${carFilters.priceFrom ?? 0} – ${filterCurrency} ${carFilters.priceTo ?? "∞"}`
       : "Price",
     year: carFilters.yearFrom || carFilters.yearTo
       ? `${carFilters.yearFrom ?? "Any"} – ${carFilters.yearTo ?? "Any"}`
@@ -267,7 +269,7 @@ export default function CarFilterBar({
       content: (
         <div className="flex flex-col gap-3 w-full sm:w-56">
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">From Price (PKR)</label>
+            <label className="text-xs text-gray-500 mb-1.5 block">From Price ({filterCurrency})</label>
             <input
               type="number"
               placeholder="e.g. 5000"
@@ -277,7 +279,7 @@ export default function CarFilterBar({
             />
           </div>
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">To Price (PKR)</label>
+            <label className="text-xs text-gray-500 mb-1.5 block">To Price ({filterCurrency})</label>
             <input
               type="number"
               placeholder="e.g. 30000"

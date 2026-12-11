@@ -3,6 +3,7 @@ from frappe.utils.password import update_password, check_password
 import json
 from frappe.utils import cint
 from cars_on_ship.chat import get_or_create_room_for_ad, post_offer_card
+from cars_on_ship.currency_rates import SHOWN as SHOWN_CURRENCIES, rate_between
 
 #-----------------------------  kace api    -----------------------------------------------#
 
@@ -135,11 +136,11 @@ def get_ad(
         values["year_to"] = int(year_to)
 
     if price_from:
-        conditions.append("a.price >= %(price_from)s")
+        conditions.append("IFNULL(a.price_pkr, a.price) >= %(price_from)s")
         values["price_from"] = float(price_from)
 
     if price_to:
-        conditions.append("a.price <= %(price_to)s")
+        conditions.append("IFNULL(a.price_pkr, a.price) <= %(price_to)s")
         values["price_to"] = float(price_to)
 
     if mileage_from:
@@ -240,7 +241,7 @@ def get_ad(
             a.body_type, a.vehicle_status, a.year, a.acceleration,
             a.fuel_type, a.seats, a.doors, a.gearbox, a.description,
             a.from_port, a.to_port, a.from_country, a.to_country, a.from_city, a.to_city,
-            a.sold, a.chassis_number, a.price, a.mileage, a.eta, a.drive_type,a.creation,
+            a.sold, a.chassis_number, a.price, a.currency, a.mileage, a.eta, a.drive_type,a.creation,
             IFNULL(a.views, 0) AS views,
             {_verified_column()},
             GROUP_CONCAT(ab.image) as images
@@ -350,7 +351,7 @@ def get_userwise_ad():
             a.make, a.model, a.colour, a.colour_code,
             a.body_type, a.vehicle_status, a.year, a.acceleration,
             a.fuel_type, a.seats, a.doors, a.gearbox, a.description,
-            a.price, a.mileage, a.drive_type, a.from_port, a.to_port, a.to_city, a.eta,
+            a.price, a.currency, a.mileage, a.drive_type, a.from_port, a.to_port, a.to_city, a.eta,
             a.status, a.expiry_date, a.creation, a.personal_car,
             {_verified_column()}, {_verification_status_column()},
             GROUP_CONCAT(ab.image ORDER BY ab.idx) as images,
@@ -412,6 +413,9 @@ def get_my_profile(role=None):
     # Sales Users can hide their identity from buyers (Saler Profile only).
     if frappe.get_meta(doctype).has_field("hide_identity"):
         profile_fields.append("hide_identity")
+    # The country picks the currency prices are first shown in.
+    if frappe.get_meta(doctype).has_field("country"):
+        profile_fields.append("country")
 
     profile = frappe.db.get_value(doctype, filters={"user": user}, fieldname=profile_fields, as_dict=True)
 
@@ -463,6 +467,11 @@ def toggle_favorite():
         return {"status": "success", "is_favorite": True}
 
 
+def _ad_currency(ad_name):
+    """The currency an ad is priced in (PKR for ads made before currencies existed)."""
+    return frappe.db.get_value("Ad", ad_name, "currency") or "PKR"
+
+
 @frappe.whitelist()
 def create_offer():
     """Create a new offer for an ad. Always inserts a new record —
@@ -495,6 +504,19 @@ def create_offer():
         make_response(success=False, message="Offer amount must be greater than 0", data={})
         return
 
+    # The buyer types the offer in their own currency. What the seller is bound to is that amount
+    # in the ad's currency, at the rate of this moment, which is kept on the offer.
+    offer_currency = resp.get("currency") or "PKR"
+    if offer_currency not in SHOWN_CURRENCIES:
+        make_response(success=False, message="That currency is not supported", data={})
+        return
+    ad_currency = _ad_currency(ad_name)
+    rate = rate_between(offer_currency, ad_currency)
+    if not rate:
+        make_response(success=False, message="Exchange rates are not available right now, please try again in a few minutes", data={})
+        return
+    amount_in_ad_currency = round(amount * rate)
+
     ad_owner = frappe.db.get_value("Ad", ad_name, "user")
     if ad_owner == user:
         make_response(success=False, message="You cannot make an offer on your own ad", data={})
@@ -509,6 +531,9 @@ def create_offer():
         "doctype": "Offer",
         "user": user,
         "amount": amount,
+        "currency": offer_currency,
+        "rate_to_ad_currency": rate,
+        "amount_in_ad_currency": amount_in_ad_currency,
         "ad": ad_name,
         "status": "Active"
     })
@@ -522,7 +547,7 @@ def create_offer():
         "status": "success",
         "offer_id": offer.name,
         "room_id": room_id,
-        "message": f"Offer of PKR {amount:,.0f} has been submitted successfully",
+        "message": f"Offer of {offer_currency} {amount:,.0f} has been submitted successfully",
         "action": "created"
     }
 
@@ -553,6 +578,9 @@ def get_existing_offer():
         return {
             "name": offer.name,
             "amount": offer.amount,
+            "currency": offer.currency or "PKR",
+            "amount_in_ad_currency": offer.amount_in_ad_currency or offer.amount,
+            "ad_currency": _ad_currency(offer.ad),
             "creation": offer.creation,
             "status": offer.status,
         }
@@ -592,7 +620,7 @@ def get_user_offers():
         offers = frappe.get_list(
             "Offer",
             filters={"user": user},
-            fields=["name", "ad", "amount", "creation", "status"],
+            fields=["name", "ad", "amount", "currency", "amount_in_ad_currency", "creation", "status"],
             order_by="creation desc"
         )
 
@@ -606,7 +634,7 @@ def get_user_offers():
                 "name": offer["name"],
                 "ad": offer["ad"],
                 "user": user,
-                "amount": offer["amount"],
+                "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": offer.get("amount_in_ad_currency") or offer["amount"], "ad_currency": _ad_currency(offer["ad"]),
                 "creation": offer["creation"],
                 "make": ad_doc.make,
                 "model": ad_doc.model,
@@ -648,7 +676,7 @@ def get_user_offers_by_status(status=None):
 
         if status == "all":
             offers = frappe.db.sql("""
-                SELECT name, ad, amount, creation, status
+                SELECT name, ad, amount, currency, amount_in_ad_currency, creation, status
                 FROM `tabOffer`
                 WHERE user = %(user)s
                 ORDER BY creation DESC
@@ -656,7 +684,7 @@ def get_user_offers_by_status(status=None):
         else:
             offer_status = status_map.get(status, "Active")
             offers = frappe.db.sql("""
-                SELECT name, ad, amount, creation, status
+                SELECT name, ad, amount, currency, amount_in_ad_currency, creation, status
                 FROM `tabOffer`
                 WHERE status = %(status)s
                   AND user = %(user)s
@@ -692,7 +720,7 @@ def get_user_offers_by_status(status=None):
                     "name": offer["name"],
                     "ad": offer["ad"],
                     "user": user,
-                    "amount": offer["amount"],
+                    "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": offer.get("amount_in_ad_currency") or offer["amount"], "ad_currency": _ad_currency(offer["ad"]),
                     "creation": offer["creation"],
                     "make": ad_doc.make,
                     "model": ad_doc.model,
@@ -734,7 +762,7 @@ def get_offers_for_ad(ad_name=None):
 
     try:
         offers = frappe.db.sql("""
-            SELECT name, ad, user, amount, creation, status
+            SELECT name, ad, user, amount, currency, amount_in_ad_currency, creation, status
             FROM `tabOffer`
             WHERE ad = %(ad_name)s
             ORDER BY creation DESC
@@ -776,7 +804,7 @@ def get_offers_for_ad(ad_name=None):
                 "buyerName": buyer.get("full_name") or offer["user"],
                 "buyerAvatar": buyer.get("image") or None,
                 "buyerPhone": frappe.db.get_value("User", offer["user"], "phone"),
-                "amount": offer["amount"],
+                "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": offer.get("amount_in_ad_currency") or offer["amount"], "ad_currency": _ad_currency(offer["ad"]),
                 "creation": str(offer["creation"]),
                 "status": offer.get("status", "Active"),
             })
@@ -1155,7 +1183,7 @@ def get_ads_by_seller(user=None):
             a.make, a.model, a.colour, a.colour_code, a.variant,
             a.body_type, a.vehicle_status, a.year, a.acceleration,
             a.fuel_type, a.seats, a.doors, a.gearbox, a.description,
-            a.price, a.mileage, a.drive_type, a.from_port, a.to_port, a.to_city, a.eta,
+            a.price, a.currency, a.mileage, a.drive_type, a.from_port, a.to_port, a.to_city, a.eta,
             a.creation, {_verified_column()},
             GROUP_CONCAT(ab.image ORDER BY ab.idx) as images
         FROM `tabAd` a
@@ -1199,7 +1227,7 @@ def get_seller_active_offers():
     user = frappe.session.user
 
     offers = frappe.db.sql("""
-        SELECT o.name, o.ad, o.user, o.amount, o.creation
+        SELECT o.name, o.ad, o.user, o.amount, o.currency, o.amount_in_ad_currency, o.creation
         FROM `tabOffer` o
         JOIN `tabAd` a ON a.name = o.ad
         WHERE a.user = %(user)s AND o.status = 'Active'
@@ -1246,7 +1274,7 @@ def get_seller_active_offers():
             "model": ad_doc.model,
             "year": ad_doc.year,
             "image": cover_image,
-            "amount": offer["amount"],
+            "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": offer.get("amount_in_ad_currency") or offer["amount"], "ad_currency": _ad_currency(offer["ad"]),
             "creation": str(offer["creation"]),
             "buyerName": buyer.get("full_name") or offer["user"],
             "buyerAvatar": buyer.get("image") or None,
@@ -1304,6 +1332,7 @@ def get_seller_offer_ads():
             "model": ad_doc.model,
             "year": ad_doc.year,
             "price": ad_doc.price,
+            "currency": ad_doc.currency or "PKR",
             "sold": ad_doc.sold,
             "image": cover_image,
             "offer_count": row["offer_count"],

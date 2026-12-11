@@ -26,6 +26,7 @@
   "successful_deals",
   "rating",
   "section_break_vljz",
+  "country",
   "city",
   "column_break_hebz",
   "time_zone",
@@ -212,11 +213,17 @@
   {
    "fieldname": "column_break_uxkc",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-04 15:48:03.668045",
+ "modified": "2026-12-11 21:03:19.458082",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Saler Profile",

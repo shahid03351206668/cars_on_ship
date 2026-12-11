@@ -10,6 +10,9 @@
  "field_order": [
   "user",
   "amount",
+  "currency",
+  "amount_in_ad_currency",
+  "rate_to_ad_currency",
   "ad",
   "naming_series",
   "status"
@@ -44,11 +47,35 @@
    "fieldtype": "Select",
    "label": "Status",
    "options": "\nActive\nCancelled\nExpired\nAccepted\nOn Hold\nRejected"
+  },
+  {
+   "default": "PKR",
+   "fieldname": "currency",
+   "fieldtype": "Select",
+   "label": "Currency",
+   "options": "PKR\nUSD\nGBP\nJPY\nEUR"
+  },
+  {
+   "description": "The binding offer, in the currency of the ad, fixed when the offer was made.",
+   "fieldname": "amount_in_ad_currency",
+   "fieldtype": "Currency",
+   "label": "Amount in Ad Currency",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "How much of the ad's currency one unit of the offer's currency was worth at that moment.",
+   "fieldname": "rate_to_ad_currency",
+   "fieldtype": "Float",
+   "label": "Rate to Ad Currency",
+   "no_copy": 1,
+   "precision": "9",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-08-31 17:46:37.206812",
+ "modified": "2026-12-11 21:03:19.458082",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Offer",

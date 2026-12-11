@@ -105,6 +105,7 @@ def create_user(
     phone,
     role=None,
     company_name=None,
+    country=None,
 ):
     try:
         allowed_roles = [BUYER_ROLE, SELLER_ROLE, AUCTION_ROLE]
@@ -112,6 +113,13 @@ def create_user(
             frappe.throw("Please select whether you're registering as a Buyer, a Seller or an Auction User.")
 
         user, email, password, phone, company_name = _check_signup(user, email, password, phone, company_name)
+
+        # The country decides which currency prices are first shown in, so it is asked at sign-up.
+        country = (country or "").strip()
+        if not country:
+            frappe.throw("Please select your country.")
+        if not frappe.db.exists("Country", country):
+            frappe.throw("Please select your country from the list.")
 
         # ── Pre-checks: catch duplicates BEFORE they ever reach the
         # database as a raw IntegrityError. This is what actually fixes
@@ -187,9 +195,9 @@ def create_user(
         # a second Buyer Profile doc here was dead data: get_my_profile
         # never reads it back for anyone with the Sales User role.
         if role in (SELLER_ROLE, AUCTION_ROLE):
-            _create_profile_if_missing(SALER_PROFILE_DOCTYPE, user_doc, phone, company_name)
+            _create_profile_if_missing(SALER_PROFILE_DOCTYPE, user_doc, phone, company_name, country)
         elif role == BUYER_ROLE:
-            _create_profile_if_missing(BUYER_PROFILE_DOCTYPE, user_doc, phone, company_name)
+            _create_profile_if_missing(BUYER_PROFILE_DOCTYPE, user_doc, phone, company_name, country)
 
         # The Customer that payments will be made against (Seller, Buyer and Auction User alike). It never stops a
         # sign-up: if ERPNext cannot make it, the reason goes to the Error Log and it is made later.
@@ -236,6 +244,12 @@ def create_user(
         frappe.clear_messages()
         create_log("create_user", f"{e}\n{frappe.get_traceback()}")
         make_response(success=False, message=clean_error_message(e))
+
+
+@frappe.whitelist(allow_guest=True)
+def get_signup_countries():
+    """Country names for the sign-up form's Country list (open to guests, names only)."""
+    return frappe.get_all("Country", pluck="name", order_by="name asc", limit_page_length=0)
 
 
 @frappe.whitelist()
@@ -466,7 +480,7 @@ def _normalize_email(email):
     return (email or "").strip().lower()
 
 
-def _create_profile_if_missing(doctype, user_doc, phone=None, company_name=None):
+def _create_profile_if_missing(doctype, user_doc, phone=None, company_name=None, country=None):
     """
     Creates a Buyer Profile / Saler Profile doc for `user_doc`, pre-filled
     with full name, email, phone and company — so Personal Information on
@@ -497,6 +511,8 @@ def _create_profile_if_missing(doctype, user_doc, phone=None, company_name=None)
         profile.whatsapp = phone
     if company_name:
         profile.company = company_name
+    if country and profile.meta.has_field("country"):
+        profile.country = country
     if profile.meta.has_field("verification"):
         profile.verification = "Unverified"
     if profile.meta.has_field("two_factor_authentication"):

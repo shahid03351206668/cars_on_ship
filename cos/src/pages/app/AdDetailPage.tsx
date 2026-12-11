@@ -2,7 +2,7 @@
 // Imports
 // ─────────────────────────────────────────────────────────────
 import { exteriorFirstUrls } from "@/lib/orderPhotos"
-import { useMoney } from "@/lib/useMoney"
+import { useMoney, useViewerCurrency } from "@/lib/useMoney"
 import AuctionReportDialog from "@/components/AuctionReportDialog"
 import ETAIcon from "@/assets/icons/ETA.png"
 import { useState, useEffect, useRef } from "react"
@@ -563,7 +563,7 @@ function ImageGallery({
 
 function TitlePriceCard({ ad, distanceKm }: { ad: AdDetail; distanceKm?: number | null }) {
   const money = useMoney()
-  const shownPrice = ad.price != null ? money(ad.price) : null
+  const shownPrice = ad.price != null ? money(ad.price, ad.currency || "PKR") : null
   const formattedDate = ad.creation
     ? new Date(ad.creation).toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -590,7 +590,7 @@ function TitlePriceCard({ ad, distanceKm }: { ad: AdDetail; distanceKm?: number 
         {shownPrice ?? "—"}
       </p>
       {shownPrice?.startsWith("≈") && (
-        <p className="text-xs text-gray-500 mt-1">Listed price: PKR {ad.price!.toLocaleString()}</p>
+        <p className="text-xs text-gray-500 mt-1">Listed price: {ad.currency || "PKR"} {ad.price!.toLocaleString()}</p>
       )}
       {(formattedDate || hasDistance) && (
         <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -668,6 +668,7 @@ function MakeOfferForm({ ad }: { ad: AdDetail }) {
   const isOwnAd = !!currentUserId && ad.user === currentUserId
 
   const [price, setPrice] = useState("")
+  const viewerCurrency = useViewerCurrency()
   const [showAuthDialog, setShowAuthDialog] = useState(false)
 
   // Existing-offer check — only runs for an authenticated Buyer.
@@ -743,7 +744,7 @@ function MakeOfferForm({ ad }: { ad: AdDetail }) {
         ) : (
           // ── Offer form (active OR locked into submitted state) ────────────
           <>
-            <label className="block text-sm text-black mb-1.5">Offer Price (PKR)</label>
+            <label className="block text-sm text-black mb-1.5">Offer Price ({viewerCurrency})</label>
             <input
               type="number"
               placeholder="Your offer price"

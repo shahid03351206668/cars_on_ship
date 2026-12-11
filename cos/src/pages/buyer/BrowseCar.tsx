@@ -157,7 +157,7 @@ export default function BrowseCarsPage() {
       render: (row) => (
         <span className="text-xs font-semibold" style={{ color: "#FC7844" }}>
           {row.price != null
-            ? money(row.price)
+            ? money(row.price, row.currency || "PKR")
             : <span className="text-gray-400 italic font-normal">—</span>}
         </span>
       ),

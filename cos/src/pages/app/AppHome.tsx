@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { PRIORITY_MAKES } from "@/constants/priorityMakes"
 import CarImage from "@/components/ui/CarImage"
 import { useNavigate } from "react-router-dom"
+import { useViewerCurrency } from "@/lib/useMoney"
 import {
   Search,
   ChevronDown,
@@ -459,6 +460,7 @@ type DateFilter = "all" | "today" | "week" | "month"
 
 // ─── Cars Section ─────────────────────────────────────────────
 const CarsSection = ({ filters: externalFilters }: CarsSectionProps) => {
+  const filterCurrency = useViewerCurrency()
   const navigate = useNavigate()
   const [openFilter, setOpenFilter] = useState<FilterKey | null>(null)
   const [carFilters, setCarFilters] = useState<CarFilters>({})
@@ -605,7 +607,7 @@ const CarsSection = ({ filters: externalFilters }: CarsSectionProps) => {
       ? carFilters.model ? `${carFilters.make} · ${carFilters.model}` : carFilters.make
       : "Make & Model",
     price: carFilters.priceFrom || carFilters.priceTo
-      ? `PKR ${carFilters.priceFrom ?? 0} – PKR ${carFilters.priceTo ?? "∞"}`
+      ? `${filterCurrency} ${carFilters.priceFrom ?? 0} – ${filterCurrency} ${carFilters.priceTo ?? "∞"}`
       : "Price",
     year: carFilters.yearFrom || carFilters.yearTo
       ? `${carFilters.yearFrom ?? "Any"} – ${carFilters.yearTo ?? "Any"}`
@@ -698,7 +700,7 @@ const CarsSection = ({ filters: externalFilters }: CarsSectionProps) => {
     content: (
       <div className="flex flex-col gap-3 w-full sm:w-56">
         <div>
-          <label className="text-sm font-medium text-gray-700 mb-1.5 block">From Price (PKR)</label>
+          <label className="text-sm font-medium text-gray-700 mb-1.5 block">From Price ({filterCurrency})</label>
           <input
             type="number" placeholder="e.g. 5000"
             value={carFilters.priceFrom ?? ""}
@@ -707,7 +709,7 @@ const CarsSection = ({ filters: externalFilters }: CarsSectionProps) => {
           />
         </div>
         <div>
-          <label className="text-sm font-medium text-gray-700 mb-1.5 block">To Price (PKR)</label>
+          <label className="text-sm font-medium text-gray-700 mb-1.5 block">To Price ({filterCurrency})</label>
           <input
             type="number" placeholder="e.g. 30000"
             value={carFilters.priceTo ?? ""}

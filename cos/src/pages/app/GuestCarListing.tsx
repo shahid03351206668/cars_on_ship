@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react"
 import { PRIORITY_MAKES } from "@/constants/priorityMakes"
 import { useLocation } from "react-router-dom"
+import { useViewerCurrency } from "@/lib/useMoney"
 import {
   Car, ChevronLeft, ChevronRight, SlidersHorizontal,ChevronDown,
   Bell, BellRing, Bookmark, BookmarkCheck,
@@ -261,6 +262,7 @@ function QuickFiltersRow({
   onOpenDialog: () => void
   activeFilterCount: number
 }) {
+  const filterCurrency = useViewerCurrency()
   const [openFilter, setOpenFilter] = useState<QuickFilterKey | null>(null)
 
   const { data: makes } = useMakes()
@@ -330,7 +332,7 @@ function QuickFiltersRow({
 
   const labels: Record<QuickFilterKey, string> = {
     make: quickFilters.make || "Make",
-    price: quickFilters.price ? `PKR ${quickFilters.price}` : "Price",
+    price: quickFilters.price ? `${filterCurrency} ${quickFilters.price}` : "Price",
     year: quickFilters.year || "Year",
     mileage: quickFilters.mileage ? `${quickFilters.mileage} mi` : "Mileage",
     gearbox: quickFilters.gearboxes?.length ? quickFilters.gearboxes.join(", ") : "Gear box",
@@ -389,7 +391,7 @@ function QuickFiltersRow({
       key: "price",
       content: (
         <div className="flex flex-col gap-3 w-full sm:w-56">
-          <label className="text-sm font-medium text-gray-700 mb-1.5 block">Exact Price (PKR)</label>
+          <label className="text-sm font-medium text-gray-700 mb-1.5 block">Exact Price ({filterCurrency})</label>
           <input
             type="number" placeholder="e.g. 15000"
             value={quickFilters.price ?? ""}

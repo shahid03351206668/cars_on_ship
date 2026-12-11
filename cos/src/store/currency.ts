@@ -12,6 +12,21 @@ const KEY = "cos-currency"
 
 const EURO_REGIONS = new Set(["AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK"])
 
+const EURO_COUNTRIES = new Set([
+  "Austria", "Belgium", "Cyprus", "Germany", "Estonia", "Spain", "Finland", "France", "Greece", "Croatia", "Ireland",
+  "Italy", "Lithuania", "Luxembourg", "Latvia", "Malta", "Netherlands", "Portugal", "Slovenia", "Slovakia",
+])
+
+/** The currency of a country as named in the Country list ("United Kingdom" -> GBP); null when it is not one we show. */
+export function currencyForCountry(country?: string | null): Currency | null {
+  if (!country) return null
+  if (country === "Pakistan") return "PKR"
+  if (country === "United Kingdom") return "GBP"
+  if (country === "United States") return "USD"
+  if (country === "Japan") return "JPY"
+  return EURO_COUNTRIES.has(country) ? "EUR" : null
+}
+
 const isCurrency = (v: unknown): v is Currency => CURRENCIES.includes(v as Currency)
 
 function fromRegion(region: string): Currency | null {
@@ -72,6 +87,16 @@ interface CurrencyState {
   currency: Currency
   /** Remembered on this browser, so a wrong guess only has to be fixed once. */
   setCurrency: (c: Currency) => void
+  /** The country on the signed-in user's profile. It sets the currency unless the user already picked one themselves. */
+  applyCountry: (country?: string | null) => void
+}
+
+function hasSavedChoice(): boolean {
+  try {
+    return isCurrency(localStorage.getItem(KEY))
+  } catch {
+    return false
+  }
 }
 
 export const useCurrencyStore = create<CurrencyState>((set) => ({
@@ -83,5 +108,9 @@ export const useCurrencyStore = create<CurrencyState>((set) => ({
       // not remembered, still applied for this visit
     }
     set({ currency })
+  },
+  applyCountry: (country) => {
+    const fromProfile = currencyForCountry(country)
+    if (fromProfile && !hasSavedChoice()) set({ currency: fromProfile })
   },
 }))
