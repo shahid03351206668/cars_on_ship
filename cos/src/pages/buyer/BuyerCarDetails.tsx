@@ -33,6 +33,7 @@ import { getOrCreateChatRoom } from '../../api/useChat'
 import { BASE_URL, getCsrfToken, incrementAdView } from '../../api/vehicles'
 import { zonedTimeToUtc, SYSTEM_TIMEZONE } from '../../lib/timezone'
 import { useMoney, useViewerCurrency } from '../../lib/useMoney'
+import { cleanAmount } from '../../lib/cleanAmount'
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -1126,15 +1127,12 @@ function OfferPanel({
 
       <label className="block text-sm text-black mb-1.5">Offer Price ({viewerCurrency})</label>
       <input
-        type="number"
-        min="0"
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
         value={offerPrice}
         disabled={isOwnAd}
-        onChange={(e) => {
-          const val = e.target.value;
-          if (val !== '' && Number(val) < 0) return;
-          onOfferPriceChange(val);
-        }}
+        onChange={(e) => onOfferPriceChange(cleanAmount(e.target.value))}
         onKeyDown={(e) => {
           if (e.key === '-' || e.key === 'e' || e.key === 'E') {
             e.preventDefault();

@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────────────
 import { exteriorFirstUrls } from "@/lib/orderPhotos"
 import { useMoney, useViewerCurrency } from "@/lib/useMoney"
+import { cleanAmount } from "@/lib/cleanAmount"
 import AuctionReportDialog from "@/components/AuctionReportDialog"
 import ETAIcon from "@/assets/icons/ETA.png"
 import { useState, useEffect, useRef } from "react"
@@ -746,11 +747,13 @@ function MakeOfferForm({ ad }: { ad: AdDetail }) {
           <>
             <label className="block text-sm text-black mb-1.5">Offer Price ({viewerCurrency})</label>
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
               placeholder="Your offer price"
               value={price}
               disabled={isLocked}
-              onChange={(e) => setPrice(e.target.value)}
+              onChange={(e) => setPrice(cleanAmount(e.target.value))}
               className="w-[60%] md:w-[35%] rounded-[7px] px-4 py-3 text-sm text-[#1a1a1c] placeholder-gray-700 focus:outline-none focus:ring-2 focus:ring-[#FC7844] focus:border-transparent mb-5 border border-gray-300 disabled:bg-gray-50 disabled:cursor-not-allowed"
             />
 

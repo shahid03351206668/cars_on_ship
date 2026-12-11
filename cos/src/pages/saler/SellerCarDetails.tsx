@@ -5,6 +5,7 @@ import CitySelect from "@/components/ui/CitySelect"
 import { getAdDates } from "@/api/adLifecycle";
 import { useParams, useNavigate } from 'react-router-dom';
 import { useOfferMoney } from '@/lib/useMoney';
+import { cleanAmount } from '@/lib/cleanAmount';
 import { getAdDetail, getChatCountForAd } from '@/api/vehicles';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getStoredSid, getCsrfToken } from '@/api/auth';
@@ -1251,9 +1252,11 @@ const holdOfferMutation = useMutation({
                 <div>
                   <label className="text-[12px] font-semibold text-gray-700 block mb-1.5">Price ({car?.currency || 'PKR'})</label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
                     value={displayValue('price') as number}
-                    onChange={(e) => updateField('price', parseFloat(e.target.value))}
+                    onChange={(e) => updateField('price', Number(cleanAmount(e.target.value)) || 0)}
                     className="w-full text-[13px] text-gray-800 border border-gray-200 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300 focus:border-orange-400 transition"
                   />
                 </div>

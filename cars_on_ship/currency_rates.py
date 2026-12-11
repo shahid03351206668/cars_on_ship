@@ -73,6 +73,8 @@ def set_price_pkr(doc, method=None):
     """Ad validate: keep price_pkr (the price in PKR) in step, so ads in different currencies sort and filter together."""
     currency = doc.get("currency") or BASE
     price = frappe.utils.flt(doc.get("price"))
+    if price < 0:
+        frappe.throw("The price cannot be negative.")
     if currency == BASE or not price:
         doc.price_pkr = price
         return

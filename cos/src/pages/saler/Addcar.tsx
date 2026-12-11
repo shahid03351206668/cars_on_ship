@@ -29,6 +29,7 @@ import CitySelect from '@/components/ui/CitySelect';
 
 import { submitAdWithFiles, updateAdWithFiles, fetchAdForEdit } from '@/api/ad';
 import { useCurrencyStore } from '@/store/currency';
+import { cleanAmount } from '@/lib/cleanAmount';
 import { getMakes, getModels, getYears } from '@/api/frappe-rest-api';
 import { claimApiVerification, requestVerification, type FoundCar } from '@/api/auctionVerification';
 import AuctionCarLookup from '@/components/ui/AuctionCarLookup';
@@ -1565,11 +1566,12 @@ const handleImageUpload = (
                 <div data-field="price">
                   <label className={labelCls}>Price ({formData.currency || viewerCurrency})</label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
                     name="price"
-                    min={0}
                     value={askForPrice ? '' : formData.price}
-                    onChange={handleInputChange}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, price: cleanAmount(e.target.value) }))}
                     disabled={askForPrice}
                     placeholder="2800000"
                     className={`${fieldCls} ${fieldErrorCls('price')} disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400`}
