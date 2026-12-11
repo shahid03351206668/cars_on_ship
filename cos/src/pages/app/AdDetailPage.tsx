@@ -2,6 +2,7 @@
 // Imports
 // ─────────────────────────────────────────────────────────────
 import { exteriorFirstUrls } from "@/lib/orderPhotos"
+import { useMoney } from "@/lib/useMoney"
 import AuctionReportDialog from "@/components/AuctionReportDialog"
 import ETAIcon from "@/assets/icons/ETA.png"
 import { useState, useEffect, useRef } from "react"
@@ -561,6 +562,8 @@ function ImageGallery({
 
 
 function TitlePriceCard({ ad, distanceKm }: { ad: AdDetail; distanceKm?: number | null }) {
+  const money = useMoney()
+  const shownPrice = ad.price != null ? money(ad.price) : null
   const formattedDate = ad.creation
     ? new Date(ad.creation).toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -584,8 +587,11 @@ function TitlePriceCard({ ad, distanceKm }: { ad: AdDetail; distanceKm?: number 
         ].filter(Boolean).join(" · ") || "—"}
       </p>
       <p className="text-[36px] font-semibold text-[#FC7844] mt-2">
-        {ad.price != null ? `PKR ${ad.price.toLocaleString()}` : "—"}
+        {shownPrice ?? "—"}
       </p>
+      {shownPrice?.startsWith("≈") && (
+        <p className="text-xs text-gray-500 mt-1">Listed price: PKR {ad.price!.toLocaleString()}</p>
+      )}
       {(formattedDate || hasDistance) && (
         <div className="flex flex-wrap items-center gap-2 mt-3">
           {hasDistance && (

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom"
 import { Heart, MapPin, Car, Eye, Pencil, MessageCircleMore, BadgeCheck } from "lucide-react"
 import type { AdLifecycleInfo } from "@/api/adLifecycle"
 import { formatCount } from "@/lib/formatCount"
+import { useMoney } from "@/lib/useMoney"
 import type { Ad } from "../../api/vehicles"
 import { BASE_URL } from "../../api/vehicles"
 import { getOrCreateChatRoom } from "@/api/useChat"
@@ -51,6 +52,7 @@ export function CarCard({
   lifecycle?: AdLifecycleInfo & { onRenew?: () => void; compact?: boolean }
 }) {
   const navigate = useNavigate()
+  const money = useMoney()
   const [api, setApi] = useState<CarouselApi>()
   const [current, setCurrent] = useState(0)
   const [openingChat, setOpeningChat] = useState(false)
@@ -366,7 +368,7 @@ export function CarCard({
 
         {/* Price */}
         <p className={`${Number(car.price) > 0 ? "text-[26px]" : "text-[22px]"} font-medium mt-4 ${isSold ? "text-gray-400 line-through" : "text-[#F0652E]"}`}>
-          {Number(car.price) > 0 ? `PKR ${Number(car.price).toLocaleString()}` : "Contact for Price"}
+          {Number(car.price) > 0 ? money(car.price) : "Contact for Price"}
           {isSold && <span className="text-xs font-semibold text-rose-400 ml-2 no-underline">Sold</span>}
         </p>
 

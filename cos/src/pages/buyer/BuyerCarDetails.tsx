@@ -32,6 +32,7 @@ import { useRecentlyWatched } from '../../store/useRecentlyWatched'
 import { getOrCreateChatRoom } from '../../api/useChat'
 import { BASE_URL, getCsrfToken, incrementAdView } from '../../api/vehicles'
 import { zonedTimeToUtc, SYSTEM_TIMEZONE } from '../../lib/timezone'
+import { useMoney } from '../../lib/useMoney'
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -552,6 +553,7 @@ function EtaRow({ label, value }: { label: string; value: React.ReactNode }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function BuyerCarDetail() {
+  const money = useMoney()
   const { name } = useParams<{ name: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -769,8 +771,11 @@ export default function BuyerCarDetail() {
                 ].filter(Boolean).join(' · ') || '—'}
               </p>
               <p className="text-[36px] font-semibold text-[#FC7844] mt-2">
-                {car.price != null ? `PKR ${car.price.toLocaleString()}` : '—'}
+                {car.price != null ? money(car.price) : '—'}
               </p>
+              {car.price != null && money(car.price)?.startsWith('≈') && (
+                <p className="text-xs text-gray-500 mt-1">Listed price: PKR {car.price.toLocaleString()}</p>
+              )}
               {(() => {
                 const distanceKm = distanceData?.distance_km ?? null
                 const hasDistance = distanceKm != null

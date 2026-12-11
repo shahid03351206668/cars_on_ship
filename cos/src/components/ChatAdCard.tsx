@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom"
 import CarImage from "@/components/ui/CarImage"
 import { BASE_URL } from "@/api/vehicles"
 import { useAuthStore } from "@/store/auth"
+import { useMoney } from "@/lib/useMoney"
 import type { AdCardData } from "@/lib/adCard"
 
 // The car a conversation is about, as a full-width card. Clicking it opens
@@ -16,7 +17,8 @@ export default function ChatAdCard({ data }: { data: AdCardData }) {
   const me = typeof user === "string" ? user : (user as { email?: string; name?: string } | null)?.email ?? (user as { name?: string } | null)?.name
 
   const image = data.image ? (data.image.startsWith("http") ? data.image : `${BASE_URL}${data.image}`) : null
-  const price = data.price != null && data.price !== "" ? `PKR ${Number(data.price).toLocaleString()}` : null
+  const money = useMoney()
+  const price = data.price != null && data.price !== "" ? money(data.price) : null
   const path = me && data.seller === me ? `/seller/car/${data.ad}` : `/buyer/car/${data.ad}`
 
   return (

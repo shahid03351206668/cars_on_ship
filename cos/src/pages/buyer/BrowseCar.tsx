@@ -11,6 +11,7 @@ import type { Ad } from "../../api/vehicles"
 import { fetchAPIAuthPost, fetchFavoriteAds, type FavoriteAdResponse } from "../../api/vehicles"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearchParams } from "react-router-dom"
+import { useMoney } from "@/lib/useMoney"
 
 // ─── Main Component ───────────────────────────────────────────
 
@@ -19,6 +20,7 @@ export default function BrowseCarsPage() {
   // That choice is copied into the filter panel's own vehicle-status filter
   // (so it shows ticked on the left), and applying the panel keeps the URL —
   // and so the header buttons — in step with it.
+  const money = useMoney()
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: vehicleStatuses } = useVehicleStatuses()
   const statusParam = searchParams.get("status")
@@ -155,12 +157,12 @@ export default function BrowseCarsPage() {
       render: (row) => (
         <span className="text-xs font-semibold" style={{ color: "#FC7844" }}>
           {row.price != null
-            ? `PKR ${Number(row.price).toLocaleString()}`
+            ? money(row.price)
             : <span className="text-gray-400 italic font-normal">—</span>}
         </span>
       ),
     },
-  ], [favoriteAdIds, isPending, toggleFavorite])
+  ], [favoriteAdIds, isPending, toggleFavorite, money])
 
   const formattedAds = useMemo(
     () => filteredAds.map((ad) => ({ ...ad, id: ad.name })) as (Ad & { id: string })[],
