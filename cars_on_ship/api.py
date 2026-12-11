@@ -406,7 +406,7 @@ def get_my_profile(role=None):
     profile_fields = [
             "name", "user", "full_name", "company", "email", "phone", "whatsapp",
             "website_url", "creation",
-            "date_of_birth", "nationality", "default_port", "shipping_address",
+            "date_of_birth", "default_port", "shipping_address",
             "billing_address", "preffered_shipping_route",
             "two_factor_authentication", "verification", "image","time_zone"
     ]
@@ -1143,7 +1143,7 @@ def get_seller_profile_detail(user=None):
         filters={"user": user},
         fieldname=[
             "name", "user", "full_name", "email", "phone", "whatsapp", "image",
-            "creation", "date_of_birth", "nationality", "default_port",
+            "creation", "date_of_birth", "country", "default_port",
             "shipping_address", "billing_address", "preffered_shipping_route",
             "verification",
         ],

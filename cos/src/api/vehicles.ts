@@ -670,7 +670,7 @@ export interface MyProfile {
   phone?: string
   creation?: string
   date_of_birth?: string
-  nationality?: string
+  country?: string
   default_port?: string
   shipping_address?: string
   billing_address?: string

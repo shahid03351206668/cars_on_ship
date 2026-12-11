@@ -32,7 +32,6 @@ interface SalerProfileDoc {
   whatsapp: string
   website_url: string
   date_of_birth: string
-  nationality: string
   country?: string | null
   default_port: string
   shipping_address: string
@@ -57,7 +56,6 @@ interface PersonalFields {
   whatsapp: string       // same plain-number format as phone
   websiteUrl: string
   dateOfBirth: string    // YYYY-MM-DD (ERPNext wire format)
-  nationality: string
   country: string
   timeZone: string
 }
@@ -163,41 +161,6 @@ function isValidWebsiteUrl(value: string): boolean {
   if (!trimmed) return true // optional field
   if (trimmed.length > MAX_WEBSITE_URL_LENGTH) return false
   return WEBSITE_URL_REGEX.test(trimmed)
-}
-
-// ─── Nationality ──────────────────────────────────────────────────────────────
-// Hardcoded demonym list (not country names) — shown only in the Personal
-// Information section. The "Shipping & Address" section no longer has its
-// own nationality field; there's only ever one nationality per profile.
-const NATIONALITIES: string[] = [
-  'Afghan', 'Albanian', 'Algerian', 'American', 'Argentine', 'Armenian',
-  'Australian', 'Austrian', 'Azerbaijani', 'Bahraini', 'Bangladeshi',
-  'Belarusian', 'Belgian', 'Bolivian', 'Bosnian', 'Brazilian', 'British',
-  'Bulgarian', 'Burmese', 'Cambodian', 'Cameroonian', 'Canadian', 'Chilean',
-  'Chinese', 'Colombian', 'Croatian', 'Cuban', 'Cypriot', 'Czech', 'Danish',
-  'Dominican', 'Dutch', 'Ecuadorian', 'Egyptian', 'Emirati', 'Ethiopian',
-  'Filipino', 'Finnish', 'French', 'Georgian', 'German', 'Ghanaian', 'Greek',
-  'Guatemalan', 'Honduran', 'Hong Konger', 'Hungarian', 'Indian',
-  'Indonesian', 'Iranian', 'Iraqi', 'Irish', 'Israeli', 'Italian',
-  'Jamaican', 'Japanese', 'Jordanian', 'Kazakhstani', 'Kenyan', 'Kuwaiti',
-  'Kyrgyzstani', 'Lebanese', 'Libyan', 'Malaysian', 'Maldivian', 'Mexican',
-  'Moroccan', 'Nepali', 'New Zealander', 'Nigerian', 'Norwegian', 'Omani',
-  'Pakistani', 'Palestinian', 'Panamanian', 'Peruvian', 'Polish',
-  'Portuguese', 'Qatari', 'Romanian', 'Russian', 'Saudi Arabian',
-  'Senegalese', 'Serbian', 'Singaporean', 'Somali', 'South African',
-  'South Korean', 'Spanish', 'Sri Lankan', 'Sudanese', 'Swedish', 'Swiss',
-  'Syrian', 'Taiwanese', 'Tajikistani', 'Tanzanian', 'Thai', 'Tunisian',
-  'Turkish', 'Turkmen', 'Ugandan', 'Ukrainian', 'Uruguayan', 'Uzbekistani',
-  'Venezuelan', 'Vietnamese', 'Yemeni', 'Zimbabwean',
-]
-
-function isValidNationality(value: string): boolean {
-  // Empty is allowed (nationality isn't mandatory to have a profile),
-  // but if something IS provided it must be one of the known values —
-  // otherwise it silently doesn't match anything downstream that filters
-  // or reports by nationality.
-  if (!value.trim()) return true
-  return NATIONALITIES.includes(value)
 }
 
 // ─── Time zone ────────────────────────────────────────────────────────────────
@@ -334,7 +297,6 @@ const PERSONAL_FIELD_MAP: Record<string, string> = {
   whatsapp:    'whatsapp',
   websiteUrl:  'website_url',
   dateOfBirth: 'date_of_birth',
-  nationality: 'nationality',
   country:     'country',
   timeZone:    'time_zone',
 }
@@ -612,7 +574,7 @@ function formatMemberSince(creation?: string): string {
 
 function computeCompletion(doc: SalerProfileDoc): number {
   const fields: (keyof SalerProfileDoc)[] = [
-    'full_name', 'email', 'phone', 'date_of_birth', 'nationality',
+    'full_name', 'email', 'phone', 'date_of_birth',
     'default_port', 'shipping_address', 'billing_address',
     'preffered_shipping_route', 'image', 'verification', 'time_zone',
   ]
@@ -882,7 +844,6 @@ export default function ProfileSettings() {
         whatsapp:    profile?.whatsapp ?? '',
         websiteUrl:  profile?.website_url ?? '',
         dateOfBirth: profile?.date_of_birth ?? '',
-        nationality: profile?.nationality ?? '',
         country:     profile?.country ?? '',
         timeZone:    profile?.time_zone ?? '',
       }
@@ -959,7 +920,6 @@ export default function ProfileSettings() {
       whatsapp:    profile?.whatsapp ?? '',
       websiteUrl:  profile?.website_url ?? '',
       dateOfBirth: profile?.date_of_birth ?? '',
-      nationality: profile?.nationality ?? '',
       country:     profile?.country ?? '',
       timeZone:    profile?.time_zone ?? '',
     })
@@ -1019,10 +979,6 @@ export default function ProfileSettings() {
       return
     }
 
-    if (!isValidNationality(personalFields.nationality)) {
-      showToast('Please select a nationality from the list.', 'error')
-      return
-    }
 
     if (!isValidTimeZone(personalFields.timeZone, timeZones)) {
       showToast('Please select a time zone from the list.', 'error')
@@ -1122,7 +1078,6 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
         [PERSONAL_FIELD_MAP.whatsapp]:    fields.whatsapp.trim() || null,
         [PERSONAL_FIELD_MAP.websiteUrl]:  fields.websiteUrl.trim() || null,
         [PERSONAL_FIELD_MAP.dateOfBirth]: fields.dateOfBirth || null,
-        [PERSONAL_FIELD_MAP.nationality]: fields.nationality,
         [PERSONAL_FIELD_MAP.country]:     fields.country || null,
         [PERSONAL_FIELD_MAP.timeZone]:    fields.timeZone || null,
       }
@@ -1516,15 +1471,6 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
                       </span>
                     )}
                   </div>
-
-                  <SelectRow
-                    label="Nationality:"
-                    value={displayPersonal.nationality}
-                    editing={personalEditing}
-                    onChange={(v) => setPersonalField('nationality', v)}
-                    options={NATIONALITIES}
-                    placeholder="Select nationality…"
-                  />
 
                   <SelectRow
                     label="Country:"

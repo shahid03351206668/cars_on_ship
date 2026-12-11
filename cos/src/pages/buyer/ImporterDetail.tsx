@@ -168,8 +168,8 @@ export default function ImporterDetail() {
                   <span className=" ">{dob}</span>
                 </div>
                 <div className="flex justify-between items-center pb-3">
-                  <span className=" font-medium">Nationality</span>
-                  <span className=" ">{profile.nationality || '—'}</span>
+                  <span className=" font-medium">Country</span>
+                  <span className=" ">{profile.country || '—'}</span>
                 </div>
               </div>
             </div>

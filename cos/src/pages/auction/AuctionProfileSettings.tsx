@@ -43,7 +43,6 @@ interface Profile {
   phone: string
   whatsapp: string
   date_of_birth: string
-  nationality: string
   default_port: string
   shipping_address: string
   billing_address: string
@@ -148,7 +147,7 @@ async function saveImporter(existing: ImporterDoc | null, user: string, payload:
 }
 
 const completion = (p: Profile) => {
-  const fields: (keyof Profile)[] = ["full_name", "email", "phone", "date_of_birth", "nationality", "default_port", "shipping_address", "billing_address", "image", "time_zone", "company"]
+  const fields: (keyof Profile)[] = ["full_name", "email", "phone", "date_of_birth", "default_port", "shipping_address", "billing_address", "image", "time_zone", "company"]
   return Math.round((fields.filter((f) => String(p[f] ?? "").trim() !== "").length / fields.length) * 100)
 }
 
