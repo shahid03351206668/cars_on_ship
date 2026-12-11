@@ -588,7 +588,7 @@ export default function Header({
     }
     const rect = profileButtonRef.current?.getBoundingClientRect()
     if (rect) {
-      const width = Math.min(220, window.innerWidth - 16)
+      const width = Math.min(200, window.innerWidth - 16)
       const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8)
       setProfilePos({ top: rect.bottom + 8, left, width })
     }
@@ -828,26 +828,26 @@ export default function Header({
               <div
                 ref={profileMenuRef}
                 style={{ position: 'fixed', top: profilePos.top, left: profilePos.left, width: profilePos.width }}
-                className="z-[60] rounded-[12px] border border-[#EDEDED] bg-white p-2 shadow-[0_10px_30px_rgba(0,0,0,0.15)]"
+                className="z-[60] overflow-hidden rounded-[10px] border border-[#e8e8e8] bg-white py-1 shadow-lg"
               >
                 <button
                   type="button"
                   onClick={() => { setProfileOpen(false); navigate(profileSettingsUrl) }}
-                  className="w-full rounded-[8px] px-4 py-3 text-left text-[16px] text-[#212123] hover:bg-[#F4F4F4]"
+                  className="flex w-full items-center px-4 py-2.5 text-left text-[14px] text-[#212123] hover:bg-[#f4f4f4]"
                 >
                   Profile
                 </button>
                 <button
                   type="button"
                   onClick={() => { setProfileOpen(false); navigate(role === 'seller' ? '/seller/notifications' : '/buyer/notifications') }}
-                  className="w-full rounded-[8px] px-4 py-3 text-left text-[16px] text-[#212123] hover:bg-[#F4F4F4]"
+                  className="flex w-full items-center px-4 py-2.5 text-left text-[14px] text-[#212123] hover:bg-[#f4f4f4]"
                 >
                   Notifications
                 </button>
                 <a
                   href={BASE_URL}
                   onClick={() => setProfileOpen(false)}
-                  className="block w-full rounded-[8px] px-4 py-3 text-left text-[16px] text-[#212123] hover:bg-[#F4F4F4]"
+                  className="flex w-full items-center px-4 py-2.5 text-left text-[14px] text-[#212123] hover:bg-[#f4f4f4]"
                 >
                   Back to Website
                 </a>
@@ -855,7 +855,7 @@ export default function Header({
                 <button
                   type="button"
                   onClick={() => { setProfileOpen(false); askLogout(logout) }}
-                  className="w-full rounded-[8px] px-4 py-3 text-left text-[16px] text-[#212123] hover:bg-[#F4F4F4]"
+                  className="flex w-full items-center px-4 py-2.5 text-left text-[14px] text-[#212123] hover:bg-[#f4f4f4]"
                 >
                   Sign out
                 </button>
