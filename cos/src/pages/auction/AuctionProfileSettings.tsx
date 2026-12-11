@@ -51,6 +51,7 @@ interface Profile {
   verification: string | number | null
   time_zone: string
   hide_identity?: number | boolean
+  country?: string | null
 }
 
 interface ImporterDoc {
@@ -200,6 +201,7 @@ export default function AuctionProfileSettings() {
       if (job.profile) {
         qc.invalidateQueries({ queryKey: PROFILE_KEY })
         qc.invalidateQueries({ queryKey: ["profile-snippet"] })
+        qc.invalidateQueries({ queryKey: ["profile-country"] }) // a new country changes the currency prices are shown in
       }
       if (job.importer) qc.invalidateQueries({ queryKey: ["importer-profile", p?.user] })
       toast.success("Your profile was saved", TOAST)
@@ -241,7 +243,7 @@ export default function AuctionProfileSettings() {
   const imported = (k: keyof ImporterDoc) => plain(imp?.[k])
   const current: Record<Section, Record<string, string>> = {
     name: { full_name: p?.full_name ?? "" },
-    personal: { customer_code: imported("customer_code"), country: imported("country"), sales_direct_contact: imported("sales_direct_contact"), office_tel: imported("office_tel") },
+    personal: { customer_code: imported("customer_code"), country: plain(p?.country) || imported("country"), sales_direct_contact: imported("sales_direct_contact"), office_tel: imported("office_tel") },
     shipping: { default_port: p?.default_port ?? "", email: p?.email ?? "", office_fax: imported("office_fax"), current_ttb: imported("current_ttb"), sales_representative: imported("sales_representative"), company: p?.company ?? "" },
   }
   const value = (s: Section, k: string) => drafts[s]?.[k] ?? current[s][k] ?? ""
@@ -281,6 +283,8 @@ export default function AuctionProfileSettings() {
     if (notReady) return notReady
     return {
       section: "personal",
+      // the profile keeps the country (it decides the currency prices are shown in); the importer record keeps its copy
+      profile: { country: blank(canonical(country, countryNames)) },
       importer: { customer_code: blank(code), country: blank(canonical(country, countryNames)), sales_direct_contact: blank(direct), office_tel: blank(tel) },
     }
   })

@@ -8,7 +8,7 @@ import { useUserwiseAds, useMakes } from '@/hooks/useVehicles'
 import { BASE_URL as API_BASE } from '@/api/vehicles'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getStoredSid, getCsrfToken } from '@/api/auth'
-import { getPorts } from "../../api/frappe-rest-api.ts"
+import { getPorts, useCountries } from "../../api/frappe-rest-api.ts"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface SalerProfileDoc {
@@ -33,6 +33,7 @@ interface SalerProfileDoc {
   website_url: string
   date_of_birth: string
   nationality: string
+  country?: string | null
   default_port: string
   shipping_address: string
   billing_address: string
@@ -57,6 +58,7 @@ interface PersonalFields {
   websiteUrl: string
   dateOfBirth: string    // YYYY-MM-DD (ERPNext wire format)
   nationality: string
+  country: string
   timeZone: string
 }
 
@@ -333,6 +335,7 @@ const PERSONAL_FIELD_MAP: Record<string, string> = {
   websiteUrl:  'website_url',
   dateOfBirth: 'date_of_birth',
   nationality: 'nationality',
+  country:     'country',
   timeZone:    'time_zone',
 }
 
@@ -836,6 +839,7 @@ export default function ProfileSettings() {
     fetchTimeZones().then(setTimeZones).catch(console.error)
   }, [])
 
+  const { data: countries = [] } = useCountries()
   const { data: profile, isLoading, isError } = useQuery({
     queryKey: ['saler-profile'],
     queryFn: fetchSalerProfile,
@@ -879,6 +883,7 @@ export default function ProfileSettings() {
         websiteUrl:  profile?.website_url ?? '',
         dateOfBirth: profile?.date_of_birth ?? '',
         nationality: profile?.nationality ?? '',
+        country:     profile?.country ?? '',
         timeZone:    profile?.time_zone ?? '',
       }
 
@@ -955,6 +960,7 @@ export default function ProfileSettings() {
       websiteUrl:  profile?.website_url ?? '',
       dateOfBirth: profile?.date_of_birth ?? '',
       nationality: profile?.nationality ?? '',
+      country:     profile?.country ?? '',
       timeZone:    profile?.time_zone ?? '',
     })
   }
@@ -1117,6 +1123,7 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
         [PERSONAL_FIELD_MAP.websiteUrl]:  fields.websiteUrl.trim() || null,
         [PERSONAL_FIELD_MAP.dateOfBirth]: fields.dateOfBirth || null,
         [PERSONAL_FIELD_MAP.nationality]: fields.nationality,
+        [PERSONAL_FIELD_MAP.country]:     fields.country || null,
         [PERSONAL_FIELD_MAP.timeZone]:    fields.timeZone || null,
       }
       return updateFrappeDoc(docName, payload, docDoctype)
@@ -1125,6 +1132,8 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
       setPersonalFields(null)
       queryClient.invalidateQueries({ queryKey: ['saler-profile'] })
       queryClient.invalidateQueries({ queryKey: ['profile-snippet'] })
+      // the country picks the currency prices are shown in
+      queryClient.invalidateQueries({ queryKey: ['profile-country'] })
       // Same field the BuyerMessages.tsx/SellerMessages.tsx timestamp
       // conversion reads (via useMyProfile()) — without this, saving a
       // new time zone here wouldn't be reflected in chat timestamps
@@ -1515,6 +1524,15 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
                     onChange={(v) => setPersonalField('nationality', v)}
                     options={NATIONALITIES}
                     placeholder="Select nationality…"
+                  />
+
+                  <SelectRow
+                    label="Country:"
+                    value={displayPersonal.country}
+                    editing={personalEditing}
+                    onChange={(v) => setPersonalField('country', v)}
+                    options={countries.map((c) => c.name)}
+                    placeholder="Select country…"
                   />
 
                   {/* ── Time Zone — options come from the "Time Zone"
