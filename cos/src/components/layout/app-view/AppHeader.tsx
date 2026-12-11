@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import AuthDialog from "@/components/ui/AuthDialog";
-import CurrencySwitcher from "@/components/ui/CurrencySwitcher";
 import { useAuthStore } from "@/store/auth";
 import { useLogout } from "@/hooks/useAuth";
 import { useLogoutConfirm } from "@/store/logoutConfirm";
@@ -364,8 +363,7 @@ export default function AppHeader() {
 
             {/* ─── Separate pill: Auth controls (was desktop-only at md,
                 now at lg) ─── */}
-            <div className="hidden lg:flex items-center gap-3 bg-[#212123] rounded-xl px-3 2xl:px-5 h-12 2xl:h-16 shadow-lg shrink-0">
-              <CurrencySwitcher dark />
+            <div className="hidden lg:flex items-center bg-[#212123] rounded-xl px-3 2xl:px-5 h-12 2xl:h-16 shadow-lg shrink-0">
               {isAuthenticated && user ? (
                 <UserMenu />
               ) : (
@@ -429,10 +427,6 @@ export default function AppHeader() {
                   )}
                 </div>
               )}
-
-              <div className="mb-6 flex justify-center">
-                <CurrencySwitcher />
-              </div>
 
               <nav className="flex flex-col items-center gap-6">
                 {navLinks.map((link) => {

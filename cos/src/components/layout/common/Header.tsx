@@ -16,7 +16,6 @@ import {
   type NotificationItem,
 } from '@/api/notifications'
 import { getCosNotifications, markAllCosNotificationsRead, type CosNotification } from '@/api/cosNotifications'
-import CurrencySwitcher from '@/components/ui/CurrencySwitcher'
 import { useAuthStore } from '@/store/auth'
 import { useLogoutConfirm } from '@/store/logoutConfirm'
 import { useUnreadCount } from '@/hooks/useUnreadCount'
@@ -723,7 +722,6 @@ export default function Header({
           )}
 
           <div className="flex items-center gap-0">
-          <CurrencySwitcher className="mr-1 sm:mr-2" />
           {/* Message icon */}
           <div ref={messageWrapperRef} className="relative shrink-0">
             <button

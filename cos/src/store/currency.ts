@@ -1,14 +1,13 @@
 import { create } from "zustand"
 
-// Ads are priced in PKR; this is the currency the visitor wants to see them in.
-// Their own choice (the header switcher) wins; until they make one, it is guessed
-// from the browser: the time zone first (it follows where the person really is),
-// then the region of the browser's language (en-GB, en-US, ja-JP, ...).
+// Ads are priced in PKR; this is the currency the visitor sees them in. It is never picked by hand:
+// a signed-in user gets the currency of the country on their profile, and anyone else (a guest, or a user with no
+// country set) gets a guess from the browser: the time zone first (it follows where the person really is), then the
+// region of the browser's language (en-GB, en-US, ja-JP, ...).
 export const CURRENCIES = ["PKR", "USD", "GBP", "JPY", "EUR"] as const
 export type Currency = (typeof CURRENCIES)[number]
 
 export const BASE_CURRENCY: Currency = "PKR"
-const KEY = "cos-currency"
 
 const EURO_REGIONS = new Set(["AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK"])
 
@@ -26,8 +25,6 @@ export function currencyForCountry(country?: string | null): Currency | null {
   if (country === "Japan") return "JPY"
   return EURO_COUNTRIES.has(country) ? "EUR" : null
 }
-
-const isCurrency = (v: unknown): v is Currency => CURRENCIES.includes(v as Currency)
 
 function fromRegion(region: string): Currency | null {
   if (region === "PK") return "PKR"
@@ -73,44 +70,16 @@ export function detectCurrency(): Currency {
   return fromTimeZone() ?? fromLanguage() ?? BASE_CURRENCY
 }
 
-function initial(): Currency {
-  try {
-    const saved = localStorage.getItem(KEY)
-    if (isCurrency(saved)) return saved
-  } catch {
-    // storage blocked: just use the guess
-  }
-  return detectCurrency()
-}
-
 interface CurrencyState {
   currency: Currency
-  /** Remembered on this browser, so a wrong guess only has to be fixed once. */
-  setCurrency: (c: Currency) => void
-  /** The country on the signed-in user's profile. It sets the currency unless the user already picked one themselves. */
+  /**
+   * Called with the signed-in user's profile country (null for a guest, or when the profile has no country).
+   * A country we show a currency for decides it; anything else falls back to the browser's guess.
+   */
   applyCountry: (country?: string | null) => void
 }
 
-function hasSavedChoice(): boolean {
-  try {
-    return isCurrency(localStorage.getItem(KEY))
-  } catch {
-    return false
-  }
-}
-
 export const useCurrencyStore = create<CurrencyState>((set) => ({
-  currency: initial(),
-  setCurrency: (currency) => {
-    try {
-      localStorage.setItem(KEY, currency)
-    } catch {
-      // not remembered, still applied for this visit
-    }
-    set({ currency })
-  },
-  applyCountry: (country) => {
-    const fromProfile = currencyForCountry(country)
-    if (fromProfile && !hasSavedChoice()) set({ currency: fromProfile })
-  },
+  currency: detectCurrency(),
+  applyCountry: (country) => set({ currency: currencyForCountry(country) ?? detectCurrency() }),
 }))
