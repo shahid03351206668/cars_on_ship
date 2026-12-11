@@ -25,7 +25,6 @@ import {
 } from "../../api/useoffer"
 import { getOrCreateChatRoomForOffer } from "../../api/useChat"
 import { BASE_URL } from "../../api/vehicles"
-import { useMyProfile } from "../../hooks/useVehicles"
 import { formatInUserTimezone, SYSTEM_TIMEZONE } from "../../lib/timezone"
 
 // ─── Tabs ───────────────────────────────────────────────────────
@@ -59,8 +58,8 @@ function toAbsoluteImage(path: string | null | undefined): string | null {
 // zone. Parsing it directly with `new Date(iso)` makes the browser assume
 // it's already in ITS OWN local zone, which is wrong for anyone outside
 // the UK. formatInUserTimezone (lib/timezone.ts) resolves the true instant
-// first, then formats it in the current seller's own timezone preference
-// (their profile's time_zone, same as the chat pages) — same fix as
+// first, then formats it in the time zone of the seller's device (same as
+// the chat pages) — same fix as
 // api/notifications.ts's formatNotificationTime.
 function formatDate(iso: string, timeZone: string) {
   return formatInUserTimezone(iso, timeZone, { day: "numeric", month: "numeric", year: "numeric" })
@@ -426,11 +425,8 @@ function OffersSubTable({ adName, adSold }: { adName: string; adSold: number }) 
   const queryClient = useQueryClient()
   const { data: offers = [], isLoading } = useOffersForAd(adName)
   const [messagingId, setMessagingId] = useState<string | null>(null)
-  // Show offer date/time in the current seller's own timezone preference,
-  // same as chat timestamps elsewhere — falls back to the site's system
-  // zone if they haven't set one.
-  const { data: myProfile } = useMyProfile()
-  const userTimeZone = myProfile?.time_zone || SYSTEM_TIMEZONE
+  // Show offer date/time in the time zone of the device the seller is using, same as the chat timestamps.
+  const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || SYSTEM_TIMEZONE
 
   // Priority = rank by creation time ascending — the offer placed first
   // gets 01. Rows are now displayed in this same order (priority 1 at

@@ -408,7 +408,7 @@ def get_my_profile(role=None):
             "website_url", "creation",
             "date_of_birth", "default_port", "shipping_address",
             "billing_address", "preffered_shipping_route",
-            "two_factor_authentication", "verification", "image","time_zone"
+            "two_factor_authentication", "verification", "image"
     ]
     # Sales Users can hide their identity from buyers (Saler Profile only).
     if frappe.get_meta(doctype).has_field("hide_identity"):

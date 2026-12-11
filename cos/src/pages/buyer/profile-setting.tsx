@@ -35,12 +35,6 @@ interface BuyerProfileDoc {
   preffered_shipping_route: string
   two_factor_authentication: boolean
   verification: 'Verified' | 'Pending' | 'Unverified'
-  // The user's own timezone preference — read by BuyerMessages.tsx /
-  // SellerMessages.tsx to display chat timestamps correctly instead of
-  // always showing the site's system timezone. Stores a value from the
-  // "Time Zone" doctype (e.g. "Asia/Karachi"). Same field/pattern as
-  // Saler Profile.time_zone in pages/ProfileSettings.tsx.
-  time_zone: string
 }
 
 interface PersonalFields {
@@ -52,7 +46,6 @@ interface PersonalFields {
   websiteUrl: string
   dateOfBirth: string    // always YYYY-MM-DD (ERPNext wire format)
   country: string
-  timeZone: string
 }
 
 interface ShippingFields {
@@ -63,13 +56,6 @@ interface ShippingFields {
 }
 
 interface Port {
-  name: string
-}
-
-// A single row from the "Time Zone" doctype — same minimal { name } shape
-// as Port above (this app's Port doctype only has a `name` field too, see
-// getPorts()/fetchTimeZones() below).
-interface TimeZoneOption {
   name: string
 }
 
@@ -152,15 +138,6 @@ function isValidWebsiteUrl(value: string): boolean {
   if (!trimmed) return true // optional field
   if (trimmed.length > MAX_WEBSITE_URL_LENGTH) return false
   return WEBSITE_URL_REGEX.test(trimmed)
-}
-
-// ─── Time zone ────────────────────────────────────────────────────────────────
-// Options come from the real "Time Zone" doctype (fetchTimeZones() below),
-// not a hardcoded list like NATIONALITIES — so this just checks against
-// whatever was actually fetched, same rule as isValidPort further down.
-function isValidTimeZone(value: string, timeZones: TimeZoneOption[]): boolean {
-  if (!value.trim()) return true // optional — don't block save on empty
-  return timeZones.some((tz) => tz.name === value)
 }
 
 // ─── Full name ────────────────────────────────────────────────────────────────
@@ -290,7 +267,6 @@ const PERSONAL_FIELD_MAP: Record<string, string> = {
   websiteUrl:  'website_url',
   dateOfBirth: 'date_of_birth',  // YYYY-MM-DD
   country:     'country',
-  timeZone:    'time_zone',
 }
 
 const SHIPPING_FIELD_MAP: Record<keyof ShippingFields, string> = {
@@ -304,7 +280,6 @@ const SHIPPING_FIELD_MAP: Record<keyof ShippingFields, string> = {
 const BASE_URL = import.meta.env.VITE_API_BASE_URL as string
 const DOCTYPE = 'Buyer Profile'
 const ACTIVITY_LOG_DOCTYPE = 'Activity Log'
-const TIME_ZONE_DOCTYPE = 'TimeZone'
 
 // ─── Profile image upload constraints ────────────────────────────────────────
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5 MB
@@ -357,32 +332,6 @@ async function fetchBuyerProfile(): Promise<BuyerProfileDoc> {
   const profile = data.message as BuyerProfileDoc
   if (!profile) throw new Error('Profile not found')
   return profile
-}
-
-// Fetches every row of the "Time Zone" doctype — same minimal shape and
-// fetch pattern as getPorts() (api/frappe-rest-api.ts), just inlined here
-// (identical to pages/ProfileSettings.tsx's fetchTimeZones()).
-async function fetchTimeZones(): Promise<TimeZoneOption[]> {
-  const sid = getStoredSid()
-  const url =
-    `${BASE_URL}/api/resource/${encodeURIComponent(TIME_ZONE_DOCTYPE)}` +
-    `?fields=${encodeURIComponent(JSON.stringify(['name']))}` +
-    `&limit_page_length=0` +
-    `&order_by=${encodeURIComponent('name asc')}`
-
-  const res = await fetch(url, {
-    method: 'GET',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      'X-Frappe-CSRF-Token': getCsrfToken(),
-      ...(sid ? { 'X-Frappe-Session-Id': sid } : {}),
-    },
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const data = await res.json()
-  return (data.data as TimeZoneOption[]) ?? []
 }
 
 async function updateFrappeDoc(docName: string, payload: Record<string, unknown>, doctype: string): Promise<void> {
@@ -568,7 +517,7 @@ function computeCompletion(doc: BuyerProfileDoc): number {
   const fields: (keyof BuyerProfileDoc)[] = [
     'full_name', 'email', 'phone', 'date_of_birth',
     'default_port', 'shipping_address', 'billing_address',
-    'preffered_shipping_route', 'image', 'verification', 'time_zone',
+    'preffered_shipping_route', 'image', 'verification',
   ]
   const filled = fields.filter((f) => {
     const v = doc[f]
@@ -791,7 +740,6 @@ export default function BuyerProfileSettings() {
 
   const [showDropdown, setShowDropdown] = useState(false)
   const [ports, setPorts] = useState<Port[]>([])
-  const [timeZones, setTimeZones] = useState<TimeZoneOption[]>([])
   const [imageUploading, setImageUploading] = useState(false)
   const [personalFields, setPersonalFields] = useState<PersonalFields | null>(null)
   const [shippingFields, setShippingFields] = useState<ShippingFields | null>(null)
@@ -800,10 +748,6 @@ export default function BuyerProfileSettings() {
 
   useEffect(() => {
     getPorts().then(setPorts).catch(console.error)
-  }, [])
-
-  useEffect(() => {
-    fetchTimeZones().then(setTimeZones).catch(console.error)
   }, [])
 
   const { data: countries = [] } = useCountries()
@@ -851,7 +795,6 @@ export default function BuyerProfileSettings() {
         websiteUrl:  profile?.website_url ?? '',
         dateOfBirth: profile?.date_of_birth ?? '',
         country:     profile?.country ?? '',
-        timeZone:    profile?.time_zone ?? '',
       }
 
   const displayShipping: ShippingFields = shippingEditing && shippingFields
@@ -927,7 +870,6 @@ export default function BuyerProfileSettings() {
       websiteUrl:  profile?.website_url ?? '',
       dateOfBirth: profile?.date_of_birth ?? '',
       country:     profile?.country ?? '',
-      timeZone:    profile?.time_zone ?? '',
     })
   }
   const handlePersonalCancel = () => setPersonalFields(null)
@@ -986,10 +928,6 @@ export default function BuyerProfileSettings() {
     }
 
 
-    if (!isValidTimeZone(personalFields.timeZone, timeZones)) {
-      showToast('Please select a time zone from the list.', 'error')
-      return
-    }
 
     setPersonalSaving(true)
     try {
@@ -1085,7 +1023,6 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
         [PERSONAL_FIELD_MAP.websiteUrl]:  fields.websiteUrl.trim() || null,
         [PERSONAL_FIELD_MAP.dateOfBirth]: fields.dateOfBirth || null,
         [PERSONAL_FIELD_MAP.country]:     fields.country || null,
-        [PERSONAL_FIELD_MAP.timeZone]:    fields.timeZone || null,
       }
       return updateFrappeDoc(docName, payload, docDoctype)
     },
@@ -1095,11 +1032,6 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
       queryClient.invalidateQueries({ queryKey: ['profile-snippet'] })
       // the country picks the currency prices are shown in
       queryClient.invalidateQueries({ queryKey: ['profile-country'] })
-      // Same key useMyProfile() (BuyerMessages.tsx/SellerMessages.tsx)
-      // reads for chat-timestamp timezone conversion — without this, a
-      // newly-saved time zone wouldn't show up in chat until that cache
-      // expired on its own. Same pattern as pages/ProfileSettings.tsx.
-      queryClient.invalidateQueries({ queryKey: ['my-profile'] })
       showToast('Personal information saved.', 'success')
     },
     onError: (err: Error) => showToast(`Failed to save: ${err.message}`, 'error'),
@@ -1333,22 +1265,6 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
                     onChange={(v) => setPersonalField('country', v)}
                     options={countries.map((c) => c.name)}
                     placeholder="Select country…"
-                  />
-
-                  {/* ── Time Zone — options come from the "Time Zone"
-                      doctype (fetchTimeZones()), not a hardcoded list.
-                      Saved to Buyer Profile.time_zone, which
-                      BuyerMessages.tsx/SellerMessages.tsx read (via
-                      useMyProfile()) to display chat timestamps in this
-                      user's own time zone instead of the system's. Same
-                      addition as pages/ProfileSettings.tsx (Saler). ── */}
-                  <SelectRow
-                    label="Time Zone:"
-                    value={displayPersonal.timeZone}
-                    editing={personalEditing}
-                    onChange={(v) => setPersonalField('timeZone', v)}
-                    options={timeZones.map((tz) => tz.name)}
-                    placeholder="Select time zone…"
                   />
                 </>
               )}

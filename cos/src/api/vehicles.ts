@@ -678,12 +678,6 @@ export interface MyProfile {
   two_factor_authentication?: number
   verification?: number
   image?: string
-  // The field this whole feature hinges on — set on Buyer Profile for
-  // buyer-only accounts, and on Saler Profile for accounts that hold the
-  // Sales User role (including dual-role Sales User + Buyer accounts,
-  // which never get their own Buyer Profile doc — see get_my_profile's
-  // doctype-selection comment on the backend).
-  time_zone?: string
   doctype: "Buyer Profile" | "Saler Profile"
 }
  
