@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { authGet } from "@/api/auth"
 import { useAuthStore } from "@/store/auth"
 import { useCurrencyStore } from "@/store/currency"
@@ -9,6 +9,7 @@ import { useCurrencyStore } from "@/store/currency"
 export default function CurrencyFromProfile() {
   const user = useAuthStore((s) => s.user)
   const applyCountry = useCurrencyStore((s) => s.applyCountry)
+  const queryClient = useQueryClient()
 
   const roles = user?.roles ?? []
   const eligible = !!user && roles.some((r) => r === "Buyer" || r === "Sales User" || r === "Auction User")
@@ -26,7 +27,9 @@ export default function CurrencyFromProfile() {
   useEffect(() => {
     if (!eligible) applyCountry(null)
     else if (isFetched) applyCountry(data?.country)
-  }, [eligible, isFetched, data?.country, applyCountry])
+    // a new country means a new currency: fetch the latest rates, and every price on screen redraws at once
+    queryClient.invalidateQueries({ queryKey: ["currency-rates"] })
+  }, [eligible, isFetched, data?.country, applyCountry, queryClient])
 
   return null
 }
