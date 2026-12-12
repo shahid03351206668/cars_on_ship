@@ -159,12 +159,53 @@ def yen_rate():
     return rate or None
 
 
+COUNTRIES_FIELD = "custom_countries"  # on Mode of Payment: the countries it is shown to (made by setup below)
+
+
+def setup():
+    """after_migrate: the "Countries" field on Mode of Payment, so each account can be shown only to people of some
+    countries (Bank USA to Americans, Easy Paisa to Pakistanis ...). Empty means every country."""
+    if frappe.get_meta("Mode of Payment").has_field(COUNTRIES_FIELD):
+        return
+    from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+
+    meta = frappe.get_meta("Mode of Payment")
+    create_custom_field(
+        "Mode of Payment",
+        {
+            "fieldname": COUNTRIES_FIELD,
+            "label": "Shown To Countries",
+            "fieldtype": "Small Text",
+            "insert_after": "custom_website" if meta.has_field("custom_website") else "enabled",
+            "description": "One country per line, as named in the Country list. \"Eurozone\" adds all the euro countries. "
+            "Leave empty to show this account to everyone.",
+        },
+    )
+    frappe.clear_cache(doctype="Mode of Payment")
+
+
+def _shown_to(countries, country):
+    """True when a Mode of Payment with this "Shown To Countries" text is for someone of `country`. An empty list is for
+    everyone; a person with no country on their profile only sees the accounts that are for everyone."""
+    wanted = set()
+    for line in (countries or "").replace(",", "\n").splitlines():
+        name = line.strip()
+        if not name:
+            continue
+        if name.lower() == "eurozone":
+            wanted |= {c.lower() for c in EURO_COUNTRIES}
+        else:
+            wanted.add(name.lower())
+    return not wanted or (country or "").strip().lower() in wanted
+
+
 @frappe.whitelist(allow_guest=True)
 def payment_options():
     """The currency money is booked in, and the accounts shown on the website (Mode of Payment ticked
     "custom_website"). Nothing else about a Mode of Payment is sent out."""
     meta = frappe.get_meta("Mode of Payment")
-    fields = [f for f in ("custom_title", "custom_account", "custom_iban") if meta.has_field(f)]
+    fields = [f for f in ("custom_title", "custom_account", "custom_iban", COUNTRIES_FIELD) if meta.has_field(f)]
+    country = _profile_country(frappe.session.user) if frappe.session.user != "Guest" else None
     modes = []
     if meta.has_field("custom_website"):
         rows = frappe.get_all(
@@ -174,6 +215,8 @@ def payment_options():
             order_by="creation asc",
         )
         for r in rows:
+            if not _shown_to(r.get(COUNTRIES_FIELD), country):
+                continue
             modes.append(
                 {
                     "name": r.name,
