@@ -92,6 +92,41 @@ def refresh_ad_prices():
             frappe.db.set_value("Ad", ad.name, "price_pkr", round(frappe.utils.flt(ad.price) * rate), update_modified=False)
 
 
+def update_currency_exchange():
+    """Daily: today's rate into ERPNext's Currency Exchange, for every currency we hold an account in (Bank UK, Bank
+    USA, Bank JPY ...) and for yen (bids are in yen), each against the company currency. Payment Entries and invoices
+    in those currencies use these rates. A rate that is already there for today is updated, not doubled."""
+    from cars_on_ship.deposits import company_currency
+
+    base = company_currency()
+    if not base:
+        return
+    wanted = set(
+        frappe.get_all("Account", filters={"is_group": 0, "disabled": 0, "account_currency": ["not in", ["", base]]}, pluck="account_currency")
+    )
+    wanted.add("JPY")
+    wanted.discard(base)
+
+    frappe.cache().delete_value(KEY)  # a fresh look, not the six-hour copy
+    today = frappe.utils.nowdate()
+    for code in sorted(wanted):
+        rate = rate_between(code, base)
+        if not rate:
+            frappe.log_error(title="Currency Exchange", message=f"No rate known for {code} to {base}, so it was not updated.")
+            continue
+        try:
+            rate = round(rate, 9)
+            filters = {"date": today, "from_currency": code, "to_currency": base}
+            name = frappe.db.get_value("Currency Exchange", filters, "name")
+            if name:
+                frappe.db.set_value("Currency Exchange", name, "exchange_rate", rate)
+            else:
+                frappe.get_doc({"doctype": "Currency Exchange", **filters, "exchange_rate": rate, "for_buying": 1, "for_selling": 1}).insert(ignore_permissions=True)
+        except Exception:
+            frappe.log_error(frappe.get_traceback(), f"Currency Exchange {code}")
+    frappe.db.commit()
+
+
 def after_migrate():
     """Ads made before currencies existed are PKR: give them a currency and a PKR price."""
     if not frappe.db.has_column("Ad", "currency"):
@@ -105,3 +140,7 @@ def after_migrate():
             "where (amount_in_ad_currency is null or amount_in_ad_currency = 0)"
         )
     frappe.db.commit()
+    try:
+        update_currency_exchange()  # so the rates exist at once, not only after the first night
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Currency Exchange after migrate")

@@ -389,10 +389,31 @@ def _mode_account(mode, company):
     return account
 
 
+def _rate_to_company(currency, base):
+    """What 1 `currency` is worth in the company currency: ERPNext's Currency Exchange first (kept fresh by
+    currency_rates.update_currency_exchange), then the live rate the website uses. 0 when none is known."""
+    if currency == base:
+        return 1
+    try:
+        from erpnext.setup.utils import get_exchange_rate
+
+        rate = flt(get_exchange_rate(currency, base, nowdate()))
+    except Exception:
+        rate = 0
+    if not rate:
+        from cars_on_ship.currency_rates import rate_between
+
+        rate = flt(rate_between(currency, base))
+    return rate
+
+
 def create_payment_entry(user, amount, currency, mode, reference, remarks="", submit=True, invoice=None):
     """A Payment Entry (Receive) from the Customer of `user` into the account of `mode`; submitted, or left as a
-    Draft when `submit` is False. `amount` is in `currency`; it is converted to the company currency when they
-    differ. Returns its name. Safe to call twice with the same `reference`: the first Payment Entry is returned."""
+    Draft when `submit` is False. The money lands in the account of `mode` in that account's own currency (Bank UK in
+    GBP, Bank JPY in yen ...). `amount` is in `currency`, which must be that account's currency or the company
+    currency; the wallet (the Customer's account) is in the company currency, so the entry is a multi-currency one
+    at the Currency Exchange rate of the day. Returns its name. Safe to call twice with the same `reference`: the
+    first Payment Entry is returned."""
     existing = frappe.db.get_value("Payment Entry", {"reference_no": reference, "docstatus": ["<", 2]}, "name")
     if existing:
         return existing
@@ -411,21 +432,31 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
     if amount <= 0:
         frappe.throw("The deposit amount must be more than zero.")
 
-    note = remarks
-    if (currency or base).upper() != base:
-        from erpnext.setup.utils import get_exchange_rate
-
-        rate = flt(get_exchange_rate(currency.upper(), base, nowdate()))
-        if not rate:
-            frappe.throw(f"There is no exchange rate from {currency.upper()} to {base}; add one in Currency Exchange.")
-        note = f"{remarks} ({currency.upper()} {amount:,.2f} at {rate})".strip()
-        amount = flt(amount * rate, 2)
-
     paid_from = get_party_account("Customer", customer, company)
     paid_to = _mode_account(mode, company)
-    for account in (paid_from, paid_to):
-        if frappe.db.get_value("Account", account, "account_currency") != base:
-            frappe.throw(f"Account {account} is not in {base}; the deposit could not be recorded.")
+    if (frappe.db.get_value("Account", paid_from, "account_currency") or base) != base:
+        frappe.throw(f"Account {paid_from} is not in {base}; the deposit could not be recorded.")
+    to_ccy = (frappe.db.get_value("Account", paid_to, "account_currency") or base).upper()
+    currency = (currency or base).upper()
+    if currency not in (to_ccy, base):
+        frappe.throw(f"{mode} receives {to_ccy}, so a {currency} amount cannot be booked into it.")
+
+    note = remarks
+    rate = 1
+    received = amount  # in the account's currency
+    if to_ccy != base:
+        rate = _rate_to_company(to_ccy, base)
+        if not rate:
+            frappe.throw(f"There is no exchange rate from {to_ccy} to {base}; add one in Currency Exchange.")
+        places = 0 if to_ccy.lower() in ZERO_DECIMAL else 2
+        if currency == to_ccy:  # paid in the account's own currency
+            amount = flt(received * rate, 2)  # what it is worth in the company currency
+        else:  # the amount is in the company currency: how much of the account's currency that is
+            received = flt(amount / rate, places)
+        if received <= 0:
+            frappe.throw("The deposit amount is too small.")
+        note = f"{remarks} ({to_ccy} {received:,.2f} at {rate:.6g})".strip()
+        rate = flt(amount / received, 9)  # exact, so both sides of the entry balance to the cent
 
     pe = frappe.new_doc("Payment Entry")
     pe.payment_type = "Receive"
@@ -437,11 +468,11 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
     pe.paid_from = paid_from
     pe.paid_to = paid_to
     pe.paid_from_account_currency = base
-    pe.paid_to_account_currency = base
+    pe.paid_to_account_currency = to_ccy
     pe.paid_amount = amount
-    pe.received_amount = amount
+    pe.received_amount = received
     pe.source_exchange_rate = 1
-    pe.target_exchange_rate = 1
+    pe.target_exchange_rate = rate
     pe.reference_no = reference
     pe.reference_date = nowdate()
     pe.remarks = note or "Wallet deposit"
@@ -449,7 +480,7 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
         row = frappe.db.get_value("Sales Invoice", invoice, ["grand_total", "outstanding_amount"], as_dict=True)
         pe.append(
             "references",
-            {"reference_doctype": "Sales Invoice", "reference_name": invoice, "total_amount": row.grand_total, "outstanding_amount": row.outstanding_amount, "allocated_amount": amount},
+            {"reference_doctype": "Sales Invoice", "reference_name": invoice, "total_amount": row.grand_total, "outstanding_amount": row.outstanding_amount, "allocated_amount": min(amount, flt(row.outstanding_amount))},
         )
     pe.flags.ignore_permissions = True
     pe.insert()
