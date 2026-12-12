@@ -52,21 +52,26 @@ def _profile_country(user):
     return None
 
 
-def wallet_currency(user):
-    """The currency the user sees their wallet in: the currency of the country on their profile (UK: GBP, USA: USD,
-    Japan: JPY, euro countries: EUR, Pakistan: PKR), as long as a rate for it is known; otherwise the company currency.
-
-    The wallet itself keeps every currency the person paid in as it is (see _balances); this is the currency the
-    total is shown and counted in, converted at the latest rate. Off until the site config key
-    `cos_wallet_own_currency` is set to 1: then it is the company currency for everyone, as before."""
+def profile_currency(user):
+    """The currency of the country on the user's profile (UK: GBP, USA: USD, Japan: JPY, euro countries: EUR,
+    Pakistan: PKR), as long as a rate for it is known; otherwise the company currency."""
     base = company_currency()
-    if not frappe.conf.get("cos_wallet_own_currency"):
-        return base
     country = _profile_country(user)
     code = COUNTRY_CURRENCY.get(country) or ("EUR" if country in EURO_COUNTRIES else None)
     if not code or code == base or not _rate_to_company(code, base):
         return base
     return code
+
+
+def wallet_currency(user):
+    """The currency the user sees their wallet in: their profile currency (see profile_currency).
+
+    The wallet itself keeps every currency the person paid in as it is (see _balances); this is the currency the
+    total is shown and counted in, converted at the latest rate. Off until the site config key
+    `cos_wallet_own_currency` is set to 1: then it is the company currency for everyone, as before."""
+    if not frappe.conf.get("cos_wallet_own_currency"):
+        return company_currency()
+    return profile_currency(user)
 
 
 def wallet_account(currency):

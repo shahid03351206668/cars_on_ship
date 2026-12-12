@@ -17,6 +17,7 @@ MAIN_ITEM = "Vehicle Purchase (Auction)"  # the Item of the Main (vehicle) invoi
 EXTRA_ITEM = "Extra Charges"  # the Item (made by hand) of the second, Extra Charges invoice of a bid
 TYPE_FIELD = "custom_cos_invoice_type"  # read-only Select on the Sales Invoice: which of the bid's two invoices this is
 MAIN, EXTRA = "Main", "Extra Charges"
+CURRENCY_FIELD = "custom_cos_customer_currency"  # read-only Link on the Sales Invoice: the currency of the customer's country
 
 
 def setup():
@@ -60,8 +61,50 @@ def setup():
             },
         )
         changed = True
+    if not meta.has_field(CURRENCY_FIELD):
+        create_custom_field(
+            INVOICE,
+            {
+                "fieldname": CURRENCY_FIELD,
+                "label": "COS Customer Currency",
+                "fieldtype": "Link",
+                "options": "Currency",
+                "insert_after": TYPE_FIELD,
+                "read_only": 1,
+                "no_copy": 1,
+                "description": "Set by the system: the currency of the customer's country. The print format shows amounts in it as the secondary amount.",
+            },
+        )
+        changed = True
     if changed:
         frappe.clear_cache(doctype=INVOICE)
+
+
+def set_customer_currency(doc, method=None):
+    """Sales Invoice validate: remember the currency of the customer's own country (from their profile), so the print
+    format can show every amount a second time in it."""
+    if not doc.meta.has_field(CURRENCY_FIELD) or doc.docstatus != 0:
+        return
+    from cars_on_ship import customers
+    from cars_on_ship.deposits import profile_currency
+
+    user = frappe.db.get_value("Customer", doc.customer, customers.LINK_FIELD) if doc.customer else None
+    doc.set(CURRENCY_FIELD, (profile_currency(user) if user else None) or None)
+
+
+def cos_secondary(doc, amount):
+    """For print formats: `amount` of the invoice (in its own currency) as text in the customer's currency at the latest
+    rate, e.g. "£14,241.00"; empty when that is the invoice's own currency or no rate is known.
+    Use it under an amount:  {{ cos_secondary(doc, doc.grand_total) }}"""
+    from frappe.utils import fmt_money
+
+    from cars_on_ship.deposits import convert
+
+    target = doc.get(CURRENCY_FIELD)
+    if not target or target == doc.currency or not flt(amount):
+        return ""
+    value = convert(flt(amount), doc.currency, target)
+    return fmt_money(value, currency=target) if value else ""
 
 
 def _invoice_rows(bid_names, customer):

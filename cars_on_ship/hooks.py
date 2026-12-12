@@ -55,10 +55,7 @@ app_license = "MIT"
 # ----------
 
 # add methods and filters to jinja environment
-# jinja = {
-#	"methods": "cars_on_ship.utils.jinja_methods",
-#	"filters": "cars_on_ship.utils.jinja_filters"
-# }
+jinja = {"methods": ["cars_on_ship.invoicing.cos_secondary"]}  # print formats: {{ cos_secondary(doc, doc.grand_total) }}
 
 # Installation
 # ------------
@@ -121,6 +118,7 @@ app_license = "MIT"
 doc_events = {
     # a Sales Invoice made by hand for a won car is added to that COS Auction Bid when it is submitted (cars_on_ship/invoicing.py)
     "Sales Invoice": {
+        "validate": "cars_on_ship.invoicing.set_customer_currency",
         "on_submit": ["cars_on_ship.invoicing.link_invoice", "cars_on_ship.auctioneer.invoice_changed"],
         "on_cancel": ["cars_on_ship.invoicing.unlink_invoice", "cars_on_ship.auctioneer.invoice_changed"],
         "on_update_after_submit": "cars_on_ship.auctioneer.invoice_changed",
