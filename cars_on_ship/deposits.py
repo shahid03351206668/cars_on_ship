@@ -52,33 +52,16 @@ def _profile_country(user):
     return None
 
 
-def _has_ledger(customer):
-    return bool(
-        frappe.db.exists("GL Entry", {"party_type": "Customer", "party": customer, "is_cancelled": 0, "company": _company()})
-    )
-
-
-def _party_currency(customer):
-    """The currency of the Customer's receivable account (their wallet account)."""
-    from erpnext.accounts.party import get_party_account
-
-    account = get_party_account("Customer", customer, _company())
-    return (frappe.db.get_value("Account", account, "account_currency") if account else None) or company_currency()
-
-
 def wallet_currency(user):
-    """The currency the user's wallet is kept in. Everything about the wallet (balance, holds, deposits) is in it.
+    """The currency the user sees their wallet in: the currency of the country on their profile (UK: GBP, USA: USD,
+    Japan: JPY, euro countries: EUR, Pakistan: PKR), as long as a rate for it is known; otherwise the company currency.
 
-    Off until the site config key `cos_wallet_own_currency` is set to 1: then it is the company currency for everyone,
-    as before. When it is on, a user whose wallet has never been used gets the currency of the country on their
-    profile (UK: GBP, USA: USD, Japan: JPY, euro countries: EUR, Pakistan: PKR), as long as a rate for it is known.
-    Once the ledger has entries the currency never changes, so a balance is never re-valued by a country change."""
+    The wallet itself keeps every currency the person paid in as it is (see _balances); this is the currency the
+    total is shown and counted in, converted at the latest rate. Off until the site config key
+    `cos_wallet_own_currency` is set to 1: then it is the company currency for everyone, as before."""
     base = company_currency()
     if not frappe.conf.get("cos_wallet_own_currency"):
         return base
-    customer = get_customer(user)
-    if customer and _has_ledger(customer):
-        return _party_currency(customer)
     country = _profile_country(user)
     code = COUNTRY_CURRENCY.get(country) or ("EUR" if country in EURO_COUNTRIES else None)
     if not code or code == base or not _rate_to_company(code, base):
@@ -86,41 +69,34 @@ def wallet_currency(user):
     return code
 
 
-def ensure_wallet_account(customer, currency):
-    """Makes sure the Customer's receivable account (where their wallet balance lives) is in `currency`. For a foreign
-    currency this creates the account "Debtors <CUR>" under the company's receivables (once) and points the Customer
-    at it. Only a Customer whose ledger is still empty is changed."""
-    base = company_currency()
-    if currency == base or _party_currency(customer) == currency or _has_ledger(customer):
-        return
-    company = _company()
+def wallet_account(currency):
+    """The receivable account that holds the wallet money paid in `currency` ("Debtors GBP" ...). The company
+    currency uses the ordinary receivable account. A foreign one is created once, under the company's receivables."""
+    company, base = _company(), company_currency()
+    default = frappe.get_cached_value("Company", company, "default_receivable_account")
+    if currency == base:
+        return default
     account = frappe.db.get_value(
         "Account",
         {"company": company, "account_type": "Receivable", "account_currency": currency, "is_group": 0, "disabled": 0},
         "name",
     )
-    if not account:
-        default = frappe.get_cached_value("Company", company, "default_receivable_account")
-        doc = frappe.get_doc(
-            {
-                "doctype": "Account",
-                "account_name": f"Debtors {currency}",
-                "parent_account": frappe.db.get_value("Account", default, "parent_account"),
-                "company": company,
-                "account_type": "Receivable",
-                "account_currency": currency,
-                "is_group": 0,
-            }
-        )
-        doc.flags.ignore_permissions = True
-        doc.insert()
-        account = doc.name
-    cust = frappe.get_doc("Customer", customer)
-    cust.default_currency = currency
-    cust.set("accounts", [r for r in cust.get("accounts") if r.company != company])
-    cust.append("accounts", {"company": company, "account": account})
-    cust.flags.ignore_permissions = True
-    cust.save()
+    if account:
+        return account
+    doc = frappe.get_doc(
+        {
+            "doctype": "Account",
+            "account_name": f"Debtors {currency}",
+            "parent_account": frappe.db.get_value("Account", default, "parent_account"),
+            "company": company,
+            "account_type": "Receivable",
+            "account_currency": currency,
+            "is_group": 0,
+        }
+    )
+    doc.flags.ignore_permissions = True
+    doc.insert()
+    return doc.name
 
 
 def _live_yen_rate(base):
@@ -204,6 +180,8 @@ def payment_options():
                     "title": r.get("custom_title") or "",
                     "account": r.get("custom_account") or "",
                     "iban": r.get("custom_iban") or "",
+                    # the currency of the account behind this mode: what the person enters is in it
+                    "currency": _mode_currency(r.name),
                 }
             )
     # a signed-in user sees the wallet's currency and what a yen is worth in it; anyone else the company currency
@@ -216,23 +194,42 @@ def payment_options():
     return {"currency": currency, "jpy_rate": jpy, "modes": modes}
 
 
-def _balance(customer):
-    """What the Customer has paid in and not yet used: sum(credit) - sum(debit) of the Customer's GL Entries.
-    Only submitted Payment Entries count (drafts and cancelled entries have no ledger effect)."""
+def _balances(customer):
+    """What the Customer has paid in and not yet used, per currency, each in its own currency: {"GBP": 20, "JPY": 2082}.
+    Sum of credit - debit of the Customer's GL Entries in the account currency, so a pound deposit stays pounds and
+    a yen deposit stays yen. Only submitted Payment Entries count (drafts and cancelled entries have no ledger effect)."""
     if not customer:
-        return 0
-    row = frappe.db.sql(
-        """select coalesce(sum(credit_in_account_currency), 0) - coalesce(sum(debit_in_account_currency), 0) from `tabGL Entry`
-        where party_type = 'Customer' and party = %s and is_cancelled = 0 and company = %s""",
+        return {}
+    rows = frappe.db.sql(
+        """select account_currency as currency,
+               coalesce(sum(credit_in_account_currency), 0) - coalesce(sum(debit_in_account_currency), 0) as amount
+        from `tabGL Entry`
+        where party_type = 'Customer' and party = %s and is_cancelled = 0 and company = %s
+        group by account_currency""",
         (customer, _company()),
+        as_dict=True,
     )
-    return flt(row[0][0]) if row else 0
+    return {r.currency: flt(r.amount) for r in rows if flt(r.amount)}
 
 
-# What a bid holds in the wallet is saved on the bid (its "Held Amount"). Only the highest bid on a car holds
-# money: when someone bids higher, the bid under it is "Underbid" and releases its share. A bid also keeps its
-# share after it is won (the car still has to be paid for) or goes to negotiation. Lost, Unsold and Cancelled
-# bids release it.
+def convert(amount, from_currency, to_currency):
+    """`amount` of one currency in another at the latest rate (through the company currency); 0 when a rate is missing."""
+    if from_currency == to_currency or not amount:
+        return flt(amount)
+    base = company_currency()
+    a, b = _rate_to_company(from_currency, base), _rate_to_company(to_currency, base)
+    return flt(amount) * a / b if a and b else 0
+
+
+def _balance(customer, currency=None):
+    """The wallet's total in `currency` (the company currency when not given): every currency held, converted at the
+    latest rate, so it moves a little with the exchange rate (20 GBP plus 2,082 JPY is about 30 GBP today)."""
+    currency = currency or company_currency()
+    return sum(convert(amount, code, currency) for code, amount in _balances(customer).items())
+
+
+
+
 BID_DOCTYPE = "COS Auction Bid"
 HOLD_STATUSES = ("Pending", "Placed in Japan", "Won", "Negotiation")
 COMPETING = ("Pending", "Placed in Japan", "Underbid")  # bids still fighting for the car
@@ -375,40 +372,51 @@ def get_wallet(bid_amount=None, lot_id=None):
     if user == "Guest":
         frappe.throw("Please log in.", frappe.PermissionError)
     customer = get_customer(user)
+    base, shown = company_currency(), wallet_currency(user)
+    # Everything is counted in the company currency (the wallet's currencies converted at the latest rate) and shown in
+    # the wallet currency of the user, so the figures move a little with the exchange rate.
     balance = _balance(customer)
     on_hold = _hold(user)
+
+    def native(x):
+        return round(convert(x, base, shown), 2)
+
     payments = []
     total = 0
     if customer:
         rows = frappe.get_all(
             "Payment Entry",
             filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": ["in", [0, 1]]},
-            fields=["name", "posting_date", "paid_amount", "docstatus", "mode_of_payment"],
+            fields=["name", "posting_date", "paid_amount", "paid_to_account_currency", "docstatus", "mode_of_payment"],
             order_by="posting_date desc, creation desc",
             limit_page_length=100,
         )
         for r in rows:
+            code = r.paid_to_account_currency or base
             payments.append(
                 {
                     "name": r.name,
                     "date": str(r.posting_date),
-                    "amount": flt(r.paid_amount),
+                    "amount": flt(r.paid_amount),  # in its own currency
+                    "currency": code,
                     "mode": r.mode_of_payment or "",
                     "status": "Received" if r.docstatus == 1 else "Pending",
                 }
             )
             if r.docstatus == 1:
-                total += flt(r.paid_amount)
+                total += convert(flt(r.paid_amount), code, shown)
     out = {
-        "currency": wallet_currency(user) or "",
-        "balance": balance,
-        "on_hold": on_hold,
-        "available": balance - on_hold,
-        "total_deposits": total,
+        "currency": shown or "",
+        "balance": native(balance),
+        "on_hold": native(on_hold),
+        "available": native(balance - on_hold),
+        "total_deposits": round(total, 2),
+        "balances": [{"currency": c, "amount": a} for c, a in _balances(customer).items()],  # each currency as it was paid in
         "payments": payments,
     }
     if flt(bid_amount) > 0:
-        out["bid"] = bid_requirement(user, bid_amount, lot_id)
+        req = bid_requirement(user, bid_amount, lot_id)
+        out["bid"] = {k: (native(v) if k in ("balance", "held", "available", "required", "shortfall") else v) for k, v in req.items()}
     return out
 
 
@@ -425,7 +433,7 @@ def get_transactions(limit=100):
     limit = max(1, min(int(limit or 100), 300))
 
     entries = frappe.db.sql(
-        """select posting_date, creation, voucher_type, voucher_no, debit_in_account_currency as debit, credit_in_account_currency as credit from `tabGL Entry`
+        """select posting_date, creation, voucher_type, voucher_no, debit_in_account_currency as debit, credit_in_account_currency as credit, account_currency from `tabGL Entry`
         where party_type = 'Customer' and party = %s and is_cancelled = 0 and company = %s
         order by posting_date desc, creation desc limit %s""",
         (customer, _company(), limit),
@@ -434,7 +442,7 @@ def get_transactions(limit=100):
     drafts = frappe.get_all(
         "Payment Entry",
         filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": 0},
-        fields=["name", "posting_date", "creation", "paid_amount", "mode_of_payment"],
+        fields=["name", "posting_date", "creation", "paid_amount", "paid_to_account_currency", "mode_of_payment"],
         limit_page_length=limit,
     )
 
@@ -461,18 +469,24 @@ def get_transactions(limit=100):
         out.append({
             "id": f"{e.voucher_no}-{e.creation}", "date": str(e.posting_date), "sort": str(e.creation), "transaction_id": e.voucher_no,
             "type": "Credit" if amount >= 0 else "Debit", "description": text, "ship_id": ships.get(e.voucher_no, ""),
-            "amount": amount, "status": "Completed",
+            "amount": amount, "currency": e.account_currency or company_currency(), "status": "Completed",
         })
     for d in drafts:
         out.append({
             "id": f"{d.name}-draft", "date": str(d.posting_date), "sort": str(d.creation), "transaction_id": d.name, "type": "Credit",
             "description": f"Wallet deposit{' via ' + d.mode_of_payment if d.mode_of_payment else ''} (waiting to be checked)",
-            "ship_id": "", "amount": flt(d.paid_amount), "status": "Pending",
+            "ship_id": "", "amount": flt(d.paid_amount), "currency": d.paid_to_account_currency or company_currency(), "status": "Pending",
         })
     out.sort(key=lambda r: (r["date"], r["sort"]), reverse=True)
     for r in out:
         r.pop("sort")
     return out[:limit]
+
+
+def _mode_currency(mode):
+    """The currency of the account a Mode of Payment pays into (the company currency when it has none)."""
+    account = frappe.db.get_value("Mode of Payment Account", {"parent": mode, "company": _company()}, "default_account")
+    return ((frappe.db.get_value("Account", account, "account_currency") if account else None) or company_currency() or "").upper()
 
 
 def _mode_account(mode, company):
@@ -506,10 +520,9 @@ def _rate_to_company(currency, base):
 def create_payment_entry(user, amount, currency, mode, reference, remarks="", submit=True, invoice=None):
     """A Payment Entry (Receive) from the Customer of `user` into the account of `mode`; submitted, or left as a
     Draft when `submit` is False. The money lands in the account of `mode` in that account's own currency (Bank UK in
-    GBP, Bank JPY in yen ...). `amount` is in `currency`, which must be that account's currency or the company
-    currency; the wallet (the Customer's account) is in the company currency, so the entry is a multi-currency one
-    at the Currency Exchange rate of the day. Returns its name. Safe to call twice with the same `reference`: the
-    first Payment Entry is returned."""
+    GBP, Bank JPY in yen ...) and `amount` is in that currency. The same amount, in the same currency, is credited to the
+    Customer's wallet account of that currency (nothing is converted), so a person who paid pounds and yen holds both.
+    Returns its name. Safe to call twice with the same `reference`: the first Payment Entry is returned."""
     existing = frappe.db.get_value("Payment Entry", {"reference_no": reference, "docstatus": ["<", 2]}, "name")
     if existing:
         return existing
@@ -520,42 +533,24 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
     if not customer:
         frappe.throw(f"{user} has no Customer, so the deposit could not be recorded.")
 
-    from erpnext.accounts.party import get_party_account
-
     company = _company()
     base = company_currency()
     amount = flt(amount)
     if amount <= 0:
         frappe.throw("The deposit amount must be more than zero.")
 
-    ensure_wallet_account(customer, wallet_currency(user))
-    paid_from = get_party_account("Customer", customer, company)
     paid_to = _mode_account(mode, company)
-    from_ccy = (frappe.db.get_value("Account", paid_from, "account_currency") or base).upper()  # the wallet
-    to_ccy = (frappe.db.get_value("Account", paid_to, "account_currency") or base).upper()  # our bank account
-    currency = (currency or base).upper()
-    if currency not in (to_ccy, from_ccy, base):
-        frappe.throw(f"{mode} receives {to_ccy} and the wallet is in {from_ccy}, so a {currency} amount cannot be booked.")
-
-    def places(code):
-        return 0 if code.lower() in ZERO_DECIMAL else 2
-
-    rates = {}
-    for code in {from_ccy, to_ccy, currency}:
-        rates[code] = _rate_to_company(code, base)
-        if not rates[code]:
-            frappe.throw(f"There is no exchange rate from {code} to {base}; add one in Currency Exchange.")
-
-    # what the money is worth in the company currency, then what that is in the wallet and in the bank account
-    value = flt(amount * rates[currency], 2)
-    paid = amount if currency == from_ccy else flt(value / rates[from_ccy], places(from_ccy))
-    received = amount if currency == to_ccy else flt(value / rates[to_ccy], places(to_ccy))
-    if paid <= 0 or received <= 0:
-        frappe.throw("The deposit amount is too small.")
+    to_ccy = (frappe.db.get_value("Account", paid_to, "account_currency") or base).upper()
+    currency = (currency or to_ccy).upper()
+    if currency != to_ccy:
+        frappe.throw(f"{mode} receives {to_ccy}; enter the amount in {to_ccy}.")
+    # The money stays in the currency it was paid in: the wallet account of that currency is credited with the same
+    # amount, nothing is converted. The wallet total is converted when it is shown, at the latest rate.
+    paid_from = wallet_account(to_ccy)
+    rate = _rate_to_company(to_ccy, base)
+    if not rate:
+        frappe.throw(f"There is no exchange rate from {to_ccy} to {base}; add one in Currency Exchange.")
     note = remarks
-    if len({from_ccy, to_ccy, currency}) > 1:
-        note = f"{remarks} ({currency} {amount:,.2f}: {to_ccy} {received:,.2f} received, {from_ccy} {paid:,.2f} to the wallet)".strip()
-    amount = paid  # from here on, `amount` is what the wallet is credited, in the wallet currency
 
     pe = frappe.new_doc("Payment Entry")
     pe.payment_type = "Receive"
@@ -566,17 +561,18 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
     pe.party = customer
     pe.paid_from = paid_from
     pe.paid_to = paid_to
-    pe.paid_from_account_currency = from_ccy
+    pe.paid_from_account_currency = to_ccy
     pe.paid_to_account_currency = to_ccy
-    pe.paid_amount = paid
-    pe.received_amount = received
-    # both sides are worth the same in the company currency, to the cent
-    pe.source_exchange_rate = 1 if from_ccy == base else flt(value / paid, 9)
-    pe.target_exchange_rate = 1 if to_ccy == base else flt(value / received, 9)
+    pe.paid_amount = amount
+    pe.received_amount = amount
+    pe.source_exchange_rate = rate
+    pe.target_exchange_rate = rate
     pe.reference_no = reference
     pe.reference_date = nowdate()
     pe.remarks = note or "Wallet deposit"
     if invoice:  # the money pays this Sales Invoice once the entry is submitted
+        if to_ccy != base:
+            frappe.throw(f"Invoices are paid in {base} for now. Please pay this one into a {base} account.")
         row = frappe.db.get_value("Sales Invoice", invoice, ["grand_total", "outstanding_amount"], as_dict=True)
         pe.append(
             "references",
@@ -622,9 +618,19 @@ def submit_manual_deposit(mode=None, amount=None, receipt=None, bid_amount=None,
     if user == "Guest":
         frappe.throw("Please log in to deposit.", frappe.PermissionError)
 
+    if not mode or mode not in {m["name"] for m in payment_options()["modes"]}:
+        frappe.throw("Choose one of the accounts you paid into.")
+    # With cos_wallet_own_currency on, the amount is in the currency of the account paid into (yen for Bank JPY, pounds
+    # for Bank UK ...). Until then it is in the company currency, as the website still asks.
+    base = company_currency()
+    mode_currency = (frappe.db.get_value("Account", _mode_account(mode, _company()), "account_currency") or base).upper()
+    typed_in = mode_currency if frappe.conf.get("cos_wallet_own_currency") else base
+
     amount = flt(amount)
     info = None
     if invoice:
+        if mode_currency != base:
+            frappe.throw(f"Invoices are paid in {base} for now. Please pay this one into a {base} account.")
         from cars_on_ship import invoicing
 
         info = invoicing.payable(invoice)
@@ -638,11 +644,9 @@ def submit_manual_deposit(mode=None, amount=None, receipt=None, bid_amount=None,
     if amount <= 0:
         frappe.throw("Enter the amount you transferred.")
     if flt(bid_amount) > 0:
-        needed = bid_requirement(user, bid_amount, lot_id)["shortfall"]
-        if amount < needed:
-            frappe.throw(f"The deposit must be at least {needed:,} for this bid.")
-    if not mode or mode not in {m["name"] for m in payment_options()["modes"]}:
-        frappe.throw("Choose one of the accounts you paid into.")
+        needed = bid_requirement(user, bid_amount, lot_id)["shortfall"]  # in the company currency
+        if convert(amount, typed_in, base) < needed:
+            frappe.throw(f"The deposit must be at least {math.ceil(convert(needed, base, typed_in)):,} {typed_in} for this bid.")
     if isinstance(receipt, str):
         receipt = frappe.parse_json(receipt) if receipt.strip().startswith("[") else [receipt]
     receipts = [str(r).strip() for r in (receipt or []) if str(r).strip()]
@@ -661,10 +665,12 @@ def submit_manual_deposit(mode=None, amount=None, receipt=None, bid_amount=None,
 
     frappe.db.savepoint("cos_manual_deposit")
     try:
+        if typed_in != mode_currency:  # typed in the company currency: the same money in the account's currency
+            amount = round(convert(amount, typed_in, mode_currency), 0 if mode_currency.lower() in ZERO_DECIMAL else 2)
         name = create_payment_entry(
             user,
             amount,
-            wallet_currency(user),  # the amount typed is in the wallet's currency
+            mode_currency,  # booked in the currency of the account paid into
             mode,
             reference,
             f"Manual deposit via {mode}. Check the attached screenshots against the account, then submit."
@@ -707,7 +713,7 @@ def _attach(file_url, doc_name, user):
 
 @frappe.whitelist()
 def create_deposit_session(amount=None, return_path="/auction/wallet/deposit"):
-    """Stripe Checkout for a wallet deposit in the wallet's currency. Returns {"url"} to send the person to."""
+    """Stripe Checkout for a wallet deposit in the company currency. Returns {"url"} to send the person to."""
     import stripe
 
     user = frappe.session.user
@@ -716,7 +722,7 @@ def create_deposit_session(amount=None, return_path="/auction/wallet/deposit"):
     amount = flt(amount)
     if amount <= 0:
         frappe.throw("Enter an amount to deposit.")
-    currency = (wallet_currency(user) or "").lower()
+    currency = (company_currency() or "").lower()  # card payments are booked in the company currency
     if not currency:
         frappe.throw("The company currency is not set up.")
     # only come back to a page of this site
