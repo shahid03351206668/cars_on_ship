@@ -228,8 +228,9 @@ def payment_options():
                     "title": r.get("custom_title") or "",
                     "account": r.get("custom_account") or "",
                     "iban": r.get("custom_iban") or "",
-                    # the currency of the account behind this mode: what the person enters is in it
-                    "currency": _mode_currency(r.name),
+                    # the currency the person enters for this account: the account's own (yen for Bank JPY ...); until
+                    # cos_wallet_own_currency is on, the company currency, as the amount is still taken in it
+                    "currency": _mode_currency(r.name) if frappe.conf.get("cos_wallet_own_currency") else (company_currency() or ""),
                 }
             )
     # a signed-in user sees the wallet's currency and what a yen is worth in it; anyone else the company currency

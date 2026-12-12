@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { useCurrencyRates } from "./currencyRates"
 import { authGet, authPost, getCsrfToken, getStoredSid } from "./auth"
 import { BASE_URL } from "./vehicles"
 import easypaisa from "@/assets/auction/pay-easypaisa.png"
@@ -12,6 +13,7 @@ export interface PayAccount {
   title: string // account title (custom_title)
   account: string // account number (custom_account)
   iban: string // custom_iban
+  currency: string // what the person enters when they paid into this account (yen for Bank JPY ...)
 }
 
 export interface PaymentOptions {
@@ -23,6 +25,16 @@ export interface PaymentOptions {
 // "1 JPY = 0.0052 GBP", and what the typed amount is in yen; both "-" when there is no rate
 export const rateText = (o?: PaymentOptions) => (o?.jpy_rate ? `1 JPY = ${Number(o.jpy_rate.toPrecision(4))} ${o.currency}` : "-")
 export const yenOf = (o: PaymentOptions | undefined, amount: number) => (o?.jpy_rate && amount ? Math.round(amount / o.jpy_rate) : 0)
+
+/** `convert(100, "JPY", "GBP")`: an amount in another currency at the latest rate; null while the rates are not known. */
+export function useConvert() {
+  const { data } = useCurrencyRates()
+  return (amount: number, from: string, to: string): number | null => {
+    if (!from || !to || from === to) return amount
+    const r = data?.rates
+    return r?.[from] && r?.[to] ? (amount * r[to]) / r[from] : null
+  }
+}
 
 export const usePaymentOptions = () =>
   useQuery({

@@ -6,9 +6,9 @@ import { useQueryClient } from "@tanstack/react-query"
 import FigIcon from "@/components/layout/auction-view/FigIcon"
 import walletIcon from "@/assets/auction/c-wallet.svg"
 import deposit from "@/data/auctionDeposit.json"
-import { modeLogo, rateText, sendManualDeposit, usePaymentOptions, useWallet, yenOf } from "@/api/payments"
+import { modeLogo, rateText, sendManualDeposit, useConvert, usePaymentOptions, useWallet, yenOf } from "@/api/payments"
 import ReceiptPicker from "./ReceiptPicker"
-import { DepositSubmittedDialog, type SentDeposit } from "./BidDialogs"
+import { ConfirmDepositDialog, DepositSubmittedDialog, type SentDeposit } from "./BidDialogs"
 import PaymentCards from "./PaymentCards"
 
 const Card = ({ className = "", children }: { className?: string; children: React.ReactNode }) => (
@@ -114,19 +114,29 @@ function ManualDeposit() {
   const [receipts, setReceipts] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState<SentDeposit | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const qc = useQueryClient()
+  const convert = useConvert()
+  // the amount is entered in the currency of the account paid into (yen for Bank JPY, pounds for Bank UK ...)
+  const entryCur = accounts.find((a) => a.name === mode)?.currency || options?.currency
+
+  // first the checks, then the final "are you sure" pop-up; the deposit is only sent from there
+  const ask = () => {
+    const fail = (m: string) => toast.error(m, { duration: 2500 })
+    if (!mode) return fail("Choose the account you paid into.")
+    if (!Number(amount)) return fail("Enter the amount you transferred.")
+    if (!receipts.length) return fail("Attach a screenshot of your payment.")
+    setConfirming(true)
+  }
 
   const send = async () => {
     const value = Number(amount)
     const fail = (m: string) => toast.error(m, { duration: 2500 })
-    if (!mode) return fail("Choose the account you paid into.")
-    if (!value) return fail("Enter the amount you transferred.")
-    if (!receipts.length) return fail("Attach a screenshot of your payment.")
     setBusy(true)
     try {
       const res = await sendManualDeposit({ mode, amount: value, files: receipts })
       qc.invalidateQueries({ queryKey: ["wallet"] })
-      setSent({ entry: res.name, amount: value, mode, currency: options?.currency })
+      setSent({ entry: res.name, amount: value, mode, currency: entryCur })
       setMode("")
       setReceipts([])
       setAmount("")
@@ -134,6 +144,7 @@ function ManualDeposit() {
       fail(e instanceof Error ? e.message : "Your deposit could not be submitted.")
     } finally {
       setBusy(false)
+      setConfirming(false)
     }
   }
 
@@ -207,10 +218,14 @@ function ManualDeposit() {
       <p className="mt-[22px] text-[13px] text-[#6b6b6b]">Tap the account you paid into above.</p>
 
       <p className="mt-[16px] text-[18px] font-medium leading-[24px] text-[#212123]">Amount you transferred</p>
-      <AmountField value={amount} onChange={setAmount} currency={options?.currency} />
+      <AmountField value={amount} onChange={setAmount} currency={entryCur} />
       <p className="mt-[6px] text-[12px] text-[#6b6b6b]">
         {rateText(options)}
-        {yenOf(options, Number(amount)) > 0 && <> · about {yenOf(options, Number(amount)).toLocaleString("en-US")} JPY</>}
+        {entryCur === options?.currency
+          ? yenOf(options, Number(amount)) > 0 && <> · about {yenOf(options, Number(amount)).toLocaleString("en-US")} JPY</>
+          : Number(amount) > 0 && convert(Number(amount), entryCur ?? "", options?.currency ?? "") !== null && (
+              <> · about {Math.round(convert(Number(amount), entryCur ?? "", options?.currency ?? "") ?? 0).toLocaleString("en-US")} {options?.currency} in your wallet</>
+            )}
       </p>
 
       <p className="mt-[18px] text-[15px] font-medium leading-[22px] text-[#212123]">Payment screenshots <span className="text-[13px] font-normal text-[#6b6b6b]">(up to 5)</span></p>
@@ -218,13 +233,28 @@ function ManualDeposit() {
 
       <button
         type="button"
-        onClick={send}
+        onClick={ask}
         disabled={busy}
         className="mt-[28px] flex h-[46px] w-full items-center justify-center gap-[12px] rounded-[8px] bg-[#34c759] text-[17px] font-medium text-white transition-colors hover:bg-[#2db04f] disabled:opacity-60"
       >
         <CircleCheck className="size-[20px]" strokeWidth={1.5} />
         {busy ? "Submitting…" : "I have made the payment"}
       </button>
+      {confirming && (
+        <ConfirmDepositDialog
+          confirm={{
+            mode,
+            amount: Number(amount),
+            currency: entryCur ?? "",
+            inWallet: convert(Number(amount), entryCur ?? "", options?.currency ?? ""),
+            walletCurrency: options?.currency ?? "",
+            files: receipts.length,
+          }}
+          busy={busy}
+          onClose={() => setConfirming(false)}
+          onConfirm={send}
+        />
+      )}
       {sent && <DepositSubmittedDialog sent={sent} onClose={() => setSent(null)} />}
     </Card>
   )

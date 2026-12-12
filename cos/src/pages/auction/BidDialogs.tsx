@@ -6,7 +6,7 @@ import toast from "react-hot-toast"
 import { useQueryClient } from "@tanstack/react-query"
 import { useUpdateBid, type AuctionBid } from "@/api/auctionBids"
 import { DASH, spaced } from "@/lib/auctionFormat"
-import { modeLogo, rateText, sendManualDeposit, usePaymentOptions, useWallet, yenOf } from "@/api/payments"
+import { modeLogo, rateText, sendManualDeposit, useConvert, usePaymentOptions, useWallet, yenOf } from "@/api/payments"
 import type { InvoicePayInfo } from "@/api/invoices"
 import ReceiptPicker from "./ReceiptPicker"
 import deposit from "@/data/auctionDeposit.json"
@@ -123,6 +123,9 @@ export function DepositDialog({ onClose, onDone, busy = false, bidAmount, lotId,
   const { online, manual } = deposit
   const { data: payOptions, isLoading } = usePaymentOptions()
   const currency = payOptions?.currency
+  // what is entered is in the currency of the account paid into (an invoice is always paid in its own currency)
+  const entryCur = invoice ? currency : (payOptions?.modes ?? []).find((m) => m.name === mode)?.currency || currency
+  const convert = useConvert()
   const money = (n: number) => n.toLocaleString("en-US")
 
   const tabBtn = (key: typeof tab, label: string, disabled = false) => (
@@ -141,7 +144,8 @@ export function DepositDialog({ onClose, onDone, busy = false, bidAmount, lotId,
     const value = invoice ? invoice.extra : Number(amount)
     if (!mode) return fail("Choose the account you paid into.")
     if (bidAmount && !wallet?.bid) return fail("Please wait a moment and try again.")
-    if (!value || value < Math.max(minimum, 1)) return fail(minimum ? `The deposit must be at least ${minimum.toLocaleString()} for this bid.` : "Enter the amount you transferred.")
+    const inWallet = invoice || !entryCur || !currency ? value : convert(value, entryCur, currency) ?? value // the minimum is in the wallet currency
+    if (!value || inWallet < Math.max(minimum, 1)) return fail(minimum ? `The deposit must be at least ${minimum.toLocaleString()} for this bid.` : "Enter the amount you transferred.")
     if (!receipts.length) return fail("Attach a screenshot of your payment.")
     setSending(true)
     try {
@@ -149,7 +153,7 @@ export function DepositDialog({ onClose, onDone, busy = false, bidAmount, lotId,
       qc.invalidateQueries({ queryKey: ["wallet"] })
       qc.invalidateQueries({ queryKey: ["payments-invoices"] })
       qc.invalidateQueries({ queryKey: ["general-purchase"] })
-      setSent({ entry: res.name, amount: value, mode, currency, invoice: invoice?.invoice, fromWallet: invoice?.wallet })
+      setSent({ entry: res.name, amount: value, mode, currency: entryCur, invoice: invoice?.invoice, fromWallet: invoice?.wallet })
     } catch (e) {
       fail(e instanceof Error ? e.message : "Your deposit could not be submitted.")
     } finally {
@@ -269,7 +273,7 @@ export function DepositDialog({ onClose, onDone, busy = false, bidAmount, lotId,
           </div>
 
           <div className="mt-[20px] space-y-[14px]">
-            <Field label={invoice ? "Amount to transfer (fixed)" : bidAmount ? "Amount you transferred (at least the minimum above)" : "Amount you transferred"} prefix={currency || DASH} value={invoice ? money(invoice.extra) : amount} onChange={setAmount} numeric={!invoice} readOnly={!!invoice} />
+            <Field label={invoice ? "Amount to transfer (fixed)" : bidAmount ? "Amount you transferred (at least the minimum above)" : "Amount you transferred"} prefix={entryCur || DASH} value={invoice ? money(invoice.extra) : amount} onChange={setAmount} numeric={!invoice} readOnly={!!invoice} />
             <p className="-mt-[6px] text-[12px] text-[#6b6b6b]">
               {rateText(payOptions)}
               {yenOf(payOptions, Number(amount)) > 0 && <> · about {yenOf(payOptions, Number(amount)).toLocaleString("en-US")} JPY</>}
@@ -334,6 +338,47 @@ export function DepositSubmittedDialog({ sent, forBid = false, onClose }: { sent
 }
 
 // ── Bid placed ───────────────────────────────────────────────────────────
+// ── Confirm a deposit ────────────────────────────────────────────────────
+// Asked before a manual deposit is sent, so a wrong account or amount is caught first.
+export type DepositConfirm = { mode: string; amount: number; currency: string; inWallet: number | null; walletCurrency: string; files: number }
+
+export function ConfirmDepositDialog({ confirm, busy = false, onClose, onConfirm }: { confirm: DepositConfirm; busy?: boolean; onClose: () => void; onConfirm: () => void }) {
+  const rows: [string, string][] = [
+    ["Paid into", confirm.mode],
+    ["Amount you transferred", `${confirm.amount.toLocaleString("en-US")} ${confirm.currency}`],
+    ...(confirm.inWallet !== null && confirm.walletCurrency && confirm.walletCurrency !== confirm.currency
+      ? ([["About, in your wallet currency", `${Math.round(confirm.inWallet).toLocaleString("en-US")} ${confirm.walletCurrency}`]] as [string, string][])
+      : []),
+    ["Screenshots attached", String(confirm.files)],
+  ]
+  return (
+    <Modal label="Confirm your payment" title="Confirm your payment" onClose={busy ? () => {} : onClose} className="max-w-[420px]"
+      footer={
+        <div className="flex gap-[10px]">
+          <button type="button" disabled={busy} onClick={onClose} className="h-[44px] flex-1 rounded-[10px] border border-[#dcdcdc] text-[15px] font-medium text-[#212123] hover:bg-[#f4f4f4] disabled:opacity-60">
+            Go back
+          </button>
+          <button type="button" disabled={busy} onClick={onConfirm} className="h-[44px] flex-1 rounded-[10px] bg-[#34c759] text-[15px] font-medium text-white hover:bg-[#2db04f] disabled:opacity-60">
+            {busy ? "Submitting…" : "Yes, submit"}
+          </button>
+        </div>
+      }
+    >
+      <p className="text-[14px] leading-[22px] text-[#212123]">Please check that the account and the amount are exactly what you transferred.</p>
+      <dl className="mt-[14px] space-y-[10px] rounded-[8px] bg-[#f5f5f5] px-[14px] py-[14px] text-[13px] text-[#6b6b6b]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-center gap-[12px]">
+            <dt className="shrink-0">{k}</dt>
+            <span className="h-px flex-1 bg-[#d8d8d8]" />
+            <dd className="min-w-0 break-all text-right text-[15px] font-bold text-[#3d53a0]">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-[10px] text-[12px] leading-[18px] text-[#6b6b6b]">Our team will verify it against our account statement. A wrong amount or account delays your deposit.</p>
+    </Modal>
+  )
+}
+
 // ── Confirm a bid ────────────────────────────────────────────────────────
 // Always asked before a bid is placed, even when the wallet already covers it. `hold` is what the bid will hold in the
 // wallet (0 when another bid is higher, because only the highest bid holds money).
