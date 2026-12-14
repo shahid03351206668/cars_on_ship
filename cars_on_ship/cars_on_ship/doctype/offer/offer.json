@@ -56,7 +56,7 @@
    "options": "PKR\nUSD\nGBP\nJPY\nEUR"
   },
   {
-   "description": "The binding offer, in the currency of the ad, fixed when the offer was made.",
+   "description": "The offer in the currency of the ad at the latest exchange rate. It is kept up to date every day; the amount the buyer typed does not change.",
    "fieldname": "amount_in_ad_currency",
    "fieldtype": "Currency",
    "label": "Amount in Ad Currency",
@@ -64,7 +64,7 @@
    "read_only": 1
   },
   {
-   "description": "How much of the ad's currency one unit of the offer's currency was worth at that moment.",
+   "description": "How much of the ad's currency one unit of the offer's currency is worth at the latest exchange rate.",
    "fieldname": "rate_to_ad_currency",
    "fieldtype": "Float",
    "label": "Rate to Ad Currency",
