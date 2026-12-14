@@ -425,15 +425,11 @@ def get_winning_bids():
 def after_migrate():
     """Sets the held amount and the Pending / Underbid order of the bids that already exist. Safe to run again."""
     try:
-        if not yen_rate():
-            # without a rate the held amounts would all become 0, which would free everyone's money: leave them as they are
-            frappe.log_error(title="Bid held amounts", message="The yen exchange rate is not set, so the held amounts of the bids were not updated. Add a JPY rate in Currency Exchange and run bench migrate again.")
-            return
         lots = frappe.get_all(BID_DOCTYPE, filters={"status": ["in", list(COMPETING)]}, pluck="lot_id", distinct=True)
         for lot_id in lots:
             _rebalance(lot_id)
         for r in frappe.get_all(BID_DOCTYPE, fields=["name", "status", "bid_amount", "held_amount", "held_rate"], limit_page_length=0):
-            held, rate = hold_for(r.status, r.bid_amount, r.held_rate)  # bids made before the rate was kept get today's rate
+            held, rate = hold_for(r.status, r.bid_amount)  # the hold is 20% of the bid in yen (older bids held PKR: this converts them)
             if cint(held) != cint(r.held_amount) or flt(rate) != flt(r.held_rate):
                 frappe.db.set_value(BID_DOCTYPE, r.name, {"held_amount": held, "held_rate": rate}, update_modified=False)
         frappe.db.commit()

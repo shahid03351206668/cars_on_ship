@@ -17,6 +17,7 @@ MAIN_ITEM = "Vehicle Purchase (Auction)"  # the Item of the Main (vehicle) invoi
 EXTRA_ITEM = "Extra Charges"  # the Item (made by hand) of the second, Extra Charges invoice of a bid
 TYPE_FIELD = "custom_cos_invoice_type"  # read-only Select on the Sales Invoice: which of the bid's two invoices this is
 MAIN, EXTRA = "Main", "Extra Charges"
+YEN = "JPY"  # every invoice of a bid is in yen
 CURRENCY_FIELD = "custom_cos_customer_currency"  # read-only Link on the Sales Invoice: the currency of the customer's country
 
 
@@ -331,14 +332,25 @@ def _pdf(name):
 
 @frappe.whitelist()
 def invoice_defaults(bid):
-    """What the Create Invoice dialog starts with: the car's price in the company currency (the bid in yen at the
-    rate the 20% hold was taken at) and the 20% the bid already holds."""
+    """What the Create Invoice dialog starts with: the car's price (the bid, in yen) and the 20% the bid already holds
+    (in yen). Invoices of a bid are always in yen."""
     doc = frappe.get_doc(BID, bid)
-    return {
-        "rate": round(flt(doc.bid_amount) * flt(doc.held_rate), 2) if flt(doc.held_rate) else 0,
-        "held": flt(doc.held_amount),
-        "currency": _currency(),
-    }
+    return {"rate": flt(doc.bid_amount), "held": flt(doc.held_amount), "currency": YEN}
+
+
+def _in_yen(inv):
+    """Makes the invoice a yen one, billed to the customer's yen account ("Debtors JPY"), where their yen deposits are, so
+    the advances and payments in yen apply to it. Call it after set_missing_values (which may put the defaults back)."""
+    from cars_on_ship.deposits import _rate_to_company, wallet_account
+
+    rate = _rate_to_company(YEN, _currency())
+    if not rate:
+        frappe.throw("There is no exchange rate from JPY to " + (_currency() or "the company currency") + "; add one in Currency Exchange.")
+    inv.currency = YEN
+    inv.conversion_rate = rate
+    inv.price_list_currency = YEN
+    inv.plc_conversion_rate = rate
+    inv.debit_to = wallet_account(YEN)
 
 
 def _currency():
@@ -388,15 +400,11 @@ def make_extra_charges_invoice(source_name, target_doc=None):
         customer = customers.get_customer(source.user)
         if not customer:
             frappe.throw(f"{source.user} has no Customer yet, so there is nobody to invoice.")
-        base = _currency()
         target.customer = customer
         target.company = _company()
         target.set(FIELD, source.name)
         target.set(TYPE_FIELD, EXTRA)
-        target.currency = base
-        target.conversion_rate = 1
-        target.price_list_currency = base
-        target.plc_conversion_rate = 1
+        _in_yen(target)
         target.ignore_pricing_rule = 1
         target.allocate_advances_automatically = 0
         description = _car_description(source)
@@ -404,6 +412,7 @@ def make_extra_charges_invoice(source_name, target_doc=None):
         target.run_method("set_missing_values")
         for row in target.items:  # ERPNext may put the Item's own text back; the car's details are what we want here
             row.description = description
+        _in_yen(target)
         target.run_method("calculate_taxes_and_totals")
 
     return get_mapped_doc(BID, source_name, {BID: {"doctype": INVOICE}}, target_doc, fill)
@@ -425,7 +434,7 @@ def create_invoice(bid, item, rate):
         frappe.throw("An invoice can only be created for a car that has been won.")
     rate = flt(rate)
     if rate <= 0:
-        frappe.throw("Enter the price of the car in " + (_currency() or "the company currency") + ".")
+        frappe.throw("Enter the price of the car in yen.")
     item = MAIN_ITEM  # always this Item, whatever the browser sent
     if not frappe.db.exists("Item", item):
         frappe.throw(f"The Item '{item}' was not found. Create it (or rename your item to exactly that) and try again.")
@@ -446,23 +455,22 @@ def create_invoice(bid, item, rate):
     inv.company = company
     inv.posting_date = frappe.utils.nowdate()
     inv.set_posting_time = 0
-    inv.currency = base
-    inv.conversion_rate = 1
-    inv.price_list_currency = base
-    inv.plc_conversion_rate = 1
+    _in_yen(inv)
     inv.ignore_pricing_rule = 1
     inv.allocate_advances_automatically = 0  # the advances are filled in below, not by ERPNext
     inv.set(FIELD, bid)
     inv.set(TYPE_FIELD, MAIN)
     inv.append("items", {"item_code": item, "qty": 1, "rate": rate, "price_list_rate": rate, "description": description})
     inv.set_missing_values()
+    _in_yen(inv)
     inv.calculate_taxes_and_totals()
 
-    # the bid's 20%, from the deposits the Customer has not used yet
+    # the bid's 20% (in yen), from the yen deposits the Customer has not used yet. Money that is in another currency
+    # is not touched here: it has to be converted to yen first.
     left, advances = flt(doc.held_amount), []
     for pe in frappe.get_all(
         "Payment Entry",
-        filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": 1, "company": company, "unallocated_amount": [">", 0]},
+        filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": 1, "company": company, "paid_from": inv.debit_to, "unallocated_amount": [">", 0]},
         fields=["name", "unallocated_amount", "remarks"], order_by="posting_date asc, creation asc", limit_page_length=0,
     ):
         take = min(flt(pe.unallocated_amount), left, flt(inv.grand_total) - sum(a["allocated_amount"] for a in advances))
@@ -479,7 +487,7 @@ def create_invoice(bid, item, rate):
     inv.insert()
 
     inv.reload()
-    return {"name": inv.name, "allocated": sum(flt(a.allocated_amount) for a in inv.advances), "held": flt(doc.held_amount), "currency": base}
+    return {"name": inv.name, "allocated": sum(flt(a.allocated_amount) for a in inv.advances), "held": flt(doc.held_amount), "currency": YEN}
 
 
 # ── Paying an invoice from the website ───────────────────────────────────
@@ -517,28 +525,31 @@ def _waiting_for_check(invoice):
     return flt(row[0][0]) if row else 0
 
 
-def _reconciliation(customer):
-    from erpnext.accounts.party import get_party_account
-
+def _reconciliation(customer, invoice):
+    """The customer's unused deposits and the invoice, in the account the invoice is billed to (Debtors JPY for a yen
+    invoice), so only money in the invoice's currency is offered for it."""
     from cars_on_ship.deposits import _company
 
     company = _company()
     pr = frappe.get_doc({
         "doctype": "Payment Reconciliation", "company": company, "party_type": "Customer", "party": customer,
-        "receivable_payable_account": get_party_account("Customer", customer, company),
+        "receivable_payable_account": frappe.db.get_value(INVOICE, invoice, "debit_to"),
     })
     pr.get_unreconciled_entries()
     return pr
 
 
-def _held_by_other_bids(user):
-    from cars_on_ship.deposits import HOLD_STATUSES
+def _held_by_other_bids(user, currency):
+    """What the user's other live bids and verification fees hold, counted in `currency`: bids hold yen, the
+    verification fee is in the company currency."""
+    from cars_on_ship.deposits import HOLD_STATUSES, convert, company_currency
 
     invoiced = set(frappe.get_all(INVOICE, filters={FIELD: ["is", "set"], "docstatus": ["<", 2]}, pluck=FIELD, limit_page_length=0))
     bids = frappe.get_all(BID, filters={"user": user, "status": ["in", list(HOLD_STATUSES)]}, fields=["name", "held_amount"], limit_page_length=0)
     from cars_on_ship import auction_verification
 
-    return sum(flt(b.held_amount) for b in bids if b.name not in invoiced) + auction_verification.held_fees(user)
+    yen = sum(flt(b.held_amount) for b in bids if b.name not in invoiced)
+    return convert(yen, YEN, currency) + convert(auction_verification.held_fees(user), company_currency(), currency)
 
 
 def payable(invoice):
@@ -548,8 +559,8 @@ def payable(invoice):
     due = max(round(inv["outstanding"] - waiting, 2), 0)
     if due <= 0:
         frappe.throw("Nothing is left to pay on this invoice" + (" (a payment you sent is waiting to be confirmed)." if waiting else "."))
-    unused = sum(flt(p.amount) for p in _reconciliation(customer).payments)
-    usable = max(unused - _held_by_other_bids(frappe.session.user), 0)
+    unused = sum(flt(p.amount) for p in _reconciliation(customer, invoice).payments)
+    usable = max(unused - _held_by_other_bids(frappe.session.user, inv["currency"]), 0)
     wallet = round(min(due, usable), 2)
     return {
         "invoice": invoice, "currency": inv["currency"], "outstanding": inv["outstanding"], "waiting": waiting,
@@ -567,7 +578,7 @@ def apply_wallet(invoice, amount):
     """Applies `amount` of the customer's unused deposits to the invoice (Payment Reconciliation), oldest deposit first."""
     amount = flt(amount, 2)
     inv, customer = _own_invoice(invoice)
-    pr = _reconciliation(customer)
+    pr = _reconciliation(customer, invoice)
     left, payments = amount, []
     for p in sorted(pr.payments, key=lambda p: str(p.posting_date)):
         take = min(flt(p.amount), left)

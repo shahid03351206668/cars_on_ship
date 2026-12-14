@@ -14,6 +14,7 @@ export interface PayAccount {
   account: string // account number (custom_account)
   iban: string // custom_iban
   currency: string // what the person enters when they paid into this account (yen for Bank JPY ...)
+  account_currency: string // the account's own currency, always
 }
 
 export interface PaymentOptions {

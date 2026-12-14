@@ -231,6 +231,7 @@ def payment_options():
                     # the currency the person enters for this account: the account's own (yen for Bank JPY ...); until
                     # cos_wallet_own_currency is on, the company currency, as the amount is still taken in it
                     "currency": _mode_currency(r.name) if frappe.conf.get("cos_wallet_own_currency") else (company_currency() or ""),
+                    "account_currency": _mode_currency(r.name),  # the account's own currency, always
                 }
             )
     # a signed-in user sees the wallet's currency and what a yen is worth in it; anyone else the company currency
@@ -285,16 +286,14 @@ COMPETING = ("Pending", "Placed in Japan", "Underbid")  # bids still fighting fo
 
 
 def hold_for(status, bid_amount, rate=0, fresh=False):
-    """What a bid holds in the wallet, in the company currency: (held amount, rate used).
+    """What a bid holds in the wallet, in YEN: (held amount, 0).
 
-    Bids are in yen, the wallet is not, so the share is converted at the yen rate. The rate is kept on the bid
-    (`held_rate`) and only taken again (`fresh`) when the bid starts holding or its amount changes, so a rate change
-    never moves money that is already held. Without a rate nothing can be held (0 is returned)."""
+    A bid is in yen and so is its hold: MIN_BID_SHARE of the bid, whatever the exchange rates do afterwards. The wallet
+    (which may be in pounds, rupees ...) counts that yen amount at the latest rate when it works out what is free. The
+    second value and the two arguments after `bid_amount` are only kept so older callers still work."""
     if status not in HOLD_STATUSES:
-        return 0, rate
-    if fresh or not rate:
-        rate = flt(yen_rate())
-    return (math.ceil(flt(bid_amount) * rate * MIN_BID_SHARE) if rate else 0), rate
+        return 0, 0
+    return math.ceil(flt(bid_amount) * MIN_BID_SHARE), 0
 
 
 PRICE_CURRENCIES = ("PKR", "USD", "JPY")  # what the lot page can show a price in
@@ -364,7 +363,9 @@ def _hold(user, skip_lot=None):
         invoiced = set(frappe.get_all("Sales Invoice", filters={"custom_cos_auction_bid": ["in", [r.name for r in rows]], "docstatus": ["<", 2]}, pluck="custom_cos_auction_bid", limit_page_length=0))
     from cars_on_ship import auction_verification  # the fee of an ad's auction sheet verification is held (and kept) the same way
 
-    return sum(flt(r.held_amount) for r in rows if r.name not in invoiced) + auction_verification.held_fees(user)
+    # the bids hold yen; everything else in the wallet is counted in the company currency
+    yen = sum(flt(r.held_amount) for r in rows if r.name not in invoiced)
+    return convert(yen, "JPY", company_currency()) + auction_verification.held_fees(user)
 
 
 def _rank(row):
@@ -400,7 +401,7 @@ def bid_requirement(user, bid_amount, lot_id=None):
                 amount == flt(best.bid_amount) and mine is not None and str(mine.creation) < str(best.creation)
             )
     rate = _need_rate()
-    required = math.ceil(flt(bid_amount) * rate * MIN_BID_SHARE) if top else 0
+    required = math.ceil(convert(math.ceil(flt(bid_amount) * MIN_BID_SHARE), "JPY", company_currency())) if top else 0  # 20% of the bid, in yen, at today's rate
     return {
         "rate": rate,
         "balance": balance,
@@ -597,6 +598,11 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
     # The money stays in the currency it was paid in: the wallet account of that currency is credited with the same
     # amount, nothing is converted. The wallet total is converted when it is shown, at the latest rate.
     paid_from = wallet_account(to_ccy)
+    if invoice:  # an invoice is paid from the account it is billed to, which has to be in the currency paid
+        billed_to = frappe.db.get_value("Sales Invoice", invoice, ["debit_to", "currency"], as_dict=True)
+        if not billed_to or billed_to.currency != to_ccy:
+            frappe.throw(f"This invoice is in {billed_to.currency if billed_to else '?'}; pay it into a {billed_to.currency if billed_to else ''} account.")
+        paid_from = billed_to.debit_to
     rate = _rate_to_company(to_ccy, base)
     if not rate:
         frappe.throw(f"There is no exchange rate from {to_ccy} to {base}; add one in Currency Exchange.")
@@ -621,8 +627,6 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
     pe.reference_date = nowdate()
     pe.remarks = note or "Wallet deposit"
     if invoice:  # the money pays this Sales Invoice once the entry is submitted
-        if to_ccy != base:
-            frappe.throw(f"Invoices are paid in {base} for now. Please pay this one into a {base} account.")
         row = frappe.db.get_value("Sales Invoice", invoice, ["grand_total", "outstanding_amount"], as_dict=True)
         pe.append(
             "references",
@@ -655,7 +659,7 @@ MAX_OPEN_DRAFTS = 5 # unsubmitted manual deposits one person can have waiting at
 
 
 @frappe.whitelist()
-def submit_manual_deposit(mode=None, amount=None, receipt=None, bid_amount=None, lot_id=None, reference=None, invoice=None, note=None):
+def submit_manual_deposit(mode=None, amount=None, receipt=None, bid_amount=None, lot_id=None, reference=None, invoice=None, note=None, amount_currency=None):
     """A manual deposit: the person transferred money to one of our accounts. A DRAFT Payment Entry is made for
     their Customer, with the receipt images attached (at least one). Accounts check the account and submit the entry
     themselves; until then nothing is credited. When the deposit is for a bid (`bid_amount`), it must cover what that
@@ -663,7 +667,10 @@ def submit_manual_deposit(mode=None, amount=None, receipt=None, bid_amount=None,
 
     When the deposit is to pay a Sales Invoice (`invoice`), the amount is fixed: what the invoice still needs after the
     wallet money that can be used. The Draft Payment Entry is made against that invoice, and the wallet part is applied to
-    the invoice now (see invoicing.apply_wallet)."""
+    the invoice now (see invoicing.apply_wallet). The money has to go to an account in the invoice's currency.
+
+    `amount_currency` says what currency `amount` is in when the caller knows (the verification fee is in the company
+    currency); otherwise it is the currency of the account paid into."""
     user = frappe.session.user
     if user == "Guest":
         frappe.throw("Please log in to deposit.", frappe.PermissionError)
@@ -674,16 +681,17 @@ def submit_manual_deposit(mode=None, amount=None, receipt=None, bid_amount=None,
     # for Bank UK ...). Until then it is in the company currency, as the website still asks.
     base = company_currency()
     mode_currency = (frappe.db.get_value("Account", _mode_account(mode, _company()), "account_currency") or base).upper()
-    typed_in = mode_currency if frappe.conf.get("cos_wallet_own_currency") else base
+    typed_in = (amount_currency or "").upper() or (mode_currency if frappe.conf.get("cos_wallet_own_currency") else base)
 
     amount = flt(amount)
     info = None
     if invoice:
-        if mode_currency != base:
-            frappe.throw(f"Invoices are paid in {base} for now. Please pay this one into a {base} account.")
         from cars_on_ship import invoicing
 
         info = invoicing.payable(invoice)
+        if mode_currency != info["currency"]:
+            frappe.throw(f"This invoice is in {info['currency']}. Please pay it into a {info['currency']} account.")
+        typed_in = info["currency"]
         if info["extra"] <= 0:
             frappe.throw("Your wallet already covers this invoice. Use your wallet to pay it.")
         if abs(amount - info["extra"]) > 0.005:

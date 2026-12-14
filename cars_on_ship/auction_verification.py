@@ -107,6 +107,7 @@ def request_verification(ad=None, mode=None, receipt=None):
                 receipt=receipt,
                 reference=f"ASV-{ad}-{frappe.generate_hash(length=6).upper()}",
                 note=f"For the auction sheet verification of ad {ad}.",
+                amount_currency=deposits.company_currency(),
             )["name"]
         frappe.db.set_value(
             "Ad",

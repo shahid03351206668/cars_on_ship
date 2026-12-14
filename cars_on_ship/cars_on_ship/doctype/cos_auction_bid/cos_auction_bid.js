@@ -36,12 +36,12 @@ function create_invoice(frm) {
 						fieldtype: "Currency",
 						reqd: 1,
 						default: d.rate || undefined,
-						description: d.rate ? __("The bid in yen at the rate the deposit was held at. You can change it.") : __("There is no held rate on this bid, so enter the price."),
+						description: __("The bid, in yen. You can change it. Invoices of a bid are always in yen."),
 					},
 					{
 						fieldname: "note",
 						fieldtype: "HTML",
-						options: `<p class="text-muted">${__("The held amount of this bid ({0}) is put in the invoice's Advances table from the customer's deposits. The invoice is saved as a Draft.", [format_currency(d.held, cur)])}</p>`,
+						options: `<p class="text-muted">${__("The held amount of this bid ({0}) is put in the invoice's Advances table from the customer's yen deposits. The invoice is saved as a Draft.", [format_currency(d.held, cur)])}</p>`,
 					},
 				],
 				(v) =>

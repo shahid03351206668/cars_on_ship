@@ -124,7 +124,9 @@ export function DepositDialog({ onClose, onDone, busy = false, bidAmount, lotId,
   const { data: payOptions, isLoading } = usePaymentOptions()
   const currency = payOptions?.currency
   // what is entered is in the currency of the account paid into (an invoice is always paid in its own currency)
-  const entryCur = invoice ? currency : (payOptions?.modes ?? []).find((m) => m.name === mode)?.currency || currency
+  // an invoice is paid into an account in the invoice's own currency (yen for a car invoice), so only those are offered
+  const accounts = (payOptions?.modes ?? []).filter((m) => !invoice || m.account_currency === invoice.currency)
+  const entryCur = invoice ? invoice.currency : accounts.find((m) => m.name === mode)?.currency || currency
   const convert = useConvert()
   const money = (n: number) => n.toLocaleString("en-US")
 
@@ -229,7 +231,7 @@ export function DepositDialog({ onClose, onDone, busy = false, bidAmount, lotId,
             <h3 className="text-[13px] font-semibold text-[#212123]">Our Payment Details</h3>
             <p className="mt-[2px] text-[11px] text-[#6b6b6b]">Tap the account you paid into.</p>
             <div className="mt-[10px] grid grid-cols-2 gap-[12px]" role="radiogroup">
-              {(payOptions?.modes ?? []).map((a) => {
+              {accounts.map((a) => {
                 const logo = modeLogo(a.name)
                 const on = mode === a.name
                 return (
@@ -260,7 +262,7 @@ export function DepositDialog({ onClose, onDone, busy = false, bidAmount, lotId,
                 )
               })}
             </div>
-            {!isLoading && !(payOptions?.modes ?? []).length && <p className="mt-[8px] text-[12px] text-[#6b6b6b]">No deposit accounts are available right now.</p>}
+            {!isLoading && !accounts.length && <p className="mt-[8px] text-[12px] text-[#6b6b6b]">No deposit accounts are available right now.</p>}
           </div>
 
           <div className="mt-[12px] rounded-[8px] border border-[#cfe3f7] bg-[#f1f7fe] px-[16px] py-[14px]">
