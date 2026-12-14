@@ -176,6 +176,8 @@ def _run(sqls):
 
 
 def _cached(key, ttl, build):
+    if frappe.conf.get("japan_auction_demo"):
+        return build()  # made-up lots change every day (and keep their ids), so a copy kept earlier would show old dates
     cache = frappe.cache()
     key = f"japan_auction:{key}"
     hit = cache.get_value(key)
