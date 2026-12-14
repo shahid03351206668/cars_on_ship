@@ -484,6 +484,20 @@ def create_invoice(bid, item, rate):
             "ref_exchange_rate": flt(pe.source_exchange_rate) or 1,
         })
         left -= take
+    # what the yen deposits could not cover: convert it from the customer's other currencies (pounds, PKR ...)
+    if left > 0.005:
+        from cars_on_ship import deposits
+
+        other = _held_by_other_bids(doc.user, YEN, skip_bid=bid)
+        for got in deposits.convert_to_yen(customer, doc.user, left, other):
+            take = min(flt(got["amount"]), left, flt(inv.grand_total) - sum(a["allocated_amount"] for a in advances))
+            if take <= 0:
+                break
+            advances.append({
+                "reference_type": "Journal Entry", "reference_name": got["je"], "reference_row": got["row"],
+                "advance_amount": flt(got["amount"]), "allocated_amount": take, "remarks": got["remark"], "ref_exchange_rate": got["rate"],
+            })
+            left -= take
     for a in advances:
         inv.append("advances", a)
     inv.calculate_taxes_and_totals()
@@ -542,13 +556,14 @@ def _reconciliation(customer, invoice):
     return pr
 
 
-def _held_by_other_bids(user, currency):
+def _held_by_other_bids(user, currency, skip_bid=None):
     """What the user's other live bids and verification fees hold, counted in `currency`: bids hold yen, the
     verification fee is in the company currency."""
     from cars_on_ship.deposits import HOLD_STATUSES, convert, company_currency
 
     invoiced = set(frappe.get_all(INVOICE, filters={FIELD: ["is", "set"], "docstatus": ["<", 2]}, pluck=FIELD, limit_page_length=0))
     bids = frappe.get_all(BID, filters={"user": user, "status": ["in", list(HOLD_STATUSES)]}, fields=["name", "held_amount"], limit_page_length=0)
+    bids = [b for b in bids if b.name != skip_bid]
     from cars_on_ship import auction_verification
 
     yen = sum(flt(b.held_amount) for b in bids if b.name not in invoiced)
@@ -563,7 +578,11 @@ def payable(invoice):
     if due <= 0:
         frappe.throw("Nothing is left to pay on this invoice" + (" (a payment you sent is waiting to be confirmed)." if waiting else "."))
     unused = sum(flt(p.amount) for p in _reconciliation(customer, invoice).payments)
-    usable = max(unused - _held_by_other_bids(frappe.session.user, inv["currency"]), 0)
+    # money in other currencies can be converted to yen for a yen invoice, so it counts too
+    from cars_on_ship import deposits
+
+    other_money = deposits.nonyen_total_yen(customer) if inv["currency"] == YEN else 0
+    usable = max(unused + other_money - _held_by_other_bids(frappe.session.user, inv["currency"]), 0)
     wallet = round(min(due, usable), 2)
     return {
         "invoice": invoice, "currency": inv["currency"], "outstanding": inv["outstanding"], "waiting": waiting,
@@ -582,6 +601,13 @@ def apply_wallet(invoice, amount):
     amount = flt(amount, 2)
     inv, customer = _own_invoice(invoice)
     pr = _reconciliation(customer, invoice)
+    unused = sum(flt(p.amount) for p in pr.payments)
+    if inv["currency"] == YEN and amount > unused + 0.005:
+        # the yen in the wallet are not enough: convert the rest from the other currencies first, then reconcile
+        from cars_on_ship import deposits
+
+        deposits.convert_to_yen(customer, frappe.session.user, amount - unused)
+        pr = _reconciliation(customer, invoice)
     left, payments = amount, []
     for p in sorted(pr.payments, key=lambda p: str(p.posting_date)):
         take = min(flt(p.amount), left)

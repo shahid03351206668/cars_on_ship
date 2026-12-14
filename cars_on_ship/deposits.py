@@ -271,6 +271,78 @@ def convert(amount, from_currency, to_currency):
     return flt(amount) * a / b if a and b else 0
 
 
+def nonyen_total_yen(customer):
+    """What the Customer holds in currencies other than yen, counted in yen at the latest rate."""
+    return sum(convert(a, c, "JPY") for c, a in _balances(customer).items() if c != "JPY" and a > 0)
+
+
+def convert_to_yen(customer, user, yen, other_holds=None):
+    """Moves wallet money into the Customer's yen account, so a yen invoice can use it: one submitted Journal Entry that
+    takes the value out of their pound / PKR / ... wallet accounts and puts the same value, at the latest rates, into
+    "Debtors JPY". Nothing is charged for it.
+
+    `yen` is how much yen is wanted. Money is taken from the user's own currency first, then the others (largest
+    first). `other_holds` (yen) is what the user's other bids and fees hold: it is never spent, so at most
+    non-yen money minus that can be converted. Returns a list with the new yen credit [{je, row, amount, rate}], or []
+    when nothing could be converted."""
+    base, company = company_currency(), _company()
+    yen = math.ceil(flt(yen))
+    if yen <= 0:
+        return []
+    rate_yen = _rate_to_company("JPY", base)
+    if not rate_yen:
+        frappe.throw(f"There is no exchange rate from JPY to {base}; add one in Currency Exchange.")
+    balances = {c: a for c, a in _balances(customer).items() if c != "JPY" and a > 0}
+    free_yen = sum(convert(a, c, "JPY") for c, a in balances.items())
+    if other_holds is not None:
+        free_yen = max(free_yen - flt(other_holds), 0)
+    yen = min(yen, math.floor(free_yen))
+    if yen <= 0:
+        return []
+
+    native = profile_currency(user)
+    order = sorted(balances, key=lambda c: (c != native, -convert(balances[c], c, "JPY")))
+    rows, remaining, debit_base = [], yen, 0
+    for code in order:
+        if remaining <= 0:
+            break
+        rate = _rate_to_company(code, base)
+        if not rate:
+            continue
+        part = min(remaining, convert(balances[code], code, "JPY"))
+        amount = min(math.ceil(part * rate_yen / rate * 100) / 100, balances[code])  # a cent up, so the yen are fully covered
+        if amount <= 0:
+            continue
+        rows.append({"account": wallet_account(code), "party_type": "Customer", "party": customer, "debit_in_account_currency": amount, "exchange_rate": rate})
+        debit_base += flt(amount * rate, 2)
+        remaining -= part
+    converted = yen - max(remaining, 0)
+    if not rows or converted <= 0:
+        return []
+
+    credit_rate = flt(debit_base / converted, 9)  # so both sides are worth exactly the same in the company currency
+    yen_account = wallet_account("JPY")
+    je = frappe.get_doc(
+        {
+            "doctype": "Journal Entry",
+            "voucher_type": "Journal Entry",
+            "company": company,
+            "posting_date": nowdate(),
+            "multi_currency": 1,
+            "user_remark": f"Wallet money converted to yen for {user} at the latest rate (no fee)",
+            "accounts": rows
+            + [{"account": yen_account, "party_type": "Customer", "party": customer, "credit_in_account_currency": converted, "exchange_rate": credit_rate}],
+        }
+    )
+    je.flags.ignore_permissions = True
+    je.insert()
+    je.submit()
+    row = frappe.db.get_value(
+        "Journal Entry Account", {"parent": je.name, "account": yen_account, "credit_in_account_currency": [">", 0]}, "name"
+    )
+    return [{"je": je.name, "row": row, "amount": converted, "rate": credit_rate, "remark": je.user_remark}]
+
+
 def _balance(customer, currency=None):
     """The wallet's total in `currency` (the company currency when not given): every currency held, converted at the
     latest rate, so it moves a little with the exchange rate (20 GBP plus 2,082 JPY is about 30 GBP today)."""
@@ -515,6 +587,8 @@ def get_transactions(limit=100):
             text = f"Wallet deposit{' via ' + modes[e.voucher_no] if modes.get(e.voucher_no) else ''}"
         elif e.voucher_type == "Sales Invoice":
             text = f"Invoice {e.voucher_no}"
+        elif e.voucher_type == "Journal Entry":
+            text = "Converted to yen"
         else:
             text = e.voucher_type
         out.append({
