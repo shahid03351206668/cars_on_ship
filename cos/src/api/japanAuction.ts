@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
-import { authGet } from "./auth"
+import { authGet, getCsrfToken, getStoredSid } from "./auth"
 
 // Live Japanese auction data. The browser only calls these Frappe functions
 // (cars_on_ship.japan_auction); the backend talks to the auction API, so the
@@ -239,6 +239,29 @@ export const useLot = (lotId: string | undefined) =>
     staleTime: 5 * 60 * 1000,
     retry: false,
   })
+
+// One picture of a lot as a real file (the auction service's own servers do not let the browser read them, so this goes
+// through our server). which = "sheet" for the auction sheet, or the photo's number (0, 1, 2...). null when it fails.
+export const fetchLotImage = async (lotId: string, which: string | number, name: string): Promise<File | null> => {
+  const sid = getStoredSid()
+  try {
+    const query = new URLSearchParams({ lot_id: lotId, which: String(which) }).toString()
+    const res = await fetch(`${import.meta.env.VITE_API_BASE_URL as string}${method("get_lot_image")}?${query}`, {
+      credentials: "include",
+      headers: {
+        "X-Frappe-CSRF-Token": getCsrfToken(),
+        ...(sid ? { "X-Frappe-Session-Id": sid } : {}),
+      },
+    })
+    if (!res.ok) return null
+    const blob = await res.blob()
+    if (!blob.type.startsWith("image/") || !blob.size) return null
+    const ext = blob.type.split("/")[1].replace("jpeg", "jpg").replace("svg+xml", "svg")
+    return new File([blob], `${name}.${ext}`, { type: blob.type })
+  } catch {
+    return null
+  }
+}
 
 export const useSalesStats = (lot: Pick<AuctionLot, "make" | "model" | "year" | "rate" | "mileage"> | undefined, year?: string) =>
   useQuery({

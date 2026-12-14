@@ -33,7 +33,7 @@ import { cleanAmount } from '@/lib/cleanAmount';
 import { getMakes, getModels, getYears } from '@/api/frappe-rest-api';
 import { claimApiVerification, requestVerification, type FoundCar } from '@/api/auctionVerification';
 import AuctionCarLookup from '@/components/ui/AuctionCarLookup';
-import { useLot } from '@/api/japanAuction';
+import { fetchLotImage, useLot } from '@/api/japanAuction';
 import VerifySheetDialog, { type VerificationPayment } from '@/components/ui/VerifySheetDialog';
 import CarInfoModal from '@/components/ui/CarInfoModal';
 import type {
@@ -927,7 +927,7 @@ export default function Addcar() {
   const postedLotId = !isEditing && mode === 'main' ? searchParams.get('lot') ?? undefined : undefined;
   const postedLot = useLot(postedLotId);
   const [postedApplied, setPostedApplied] = useState('');
-  const listsReady = !coloursQuery.isLoading && !gearboxesQuery.isLoading && !fuelTypesQuery.isLoading && !driveTypesQuery.isLoading;
+  const listsReady = !coloursQuery.isLoading && !gearboxesQuery.isLoading && !fuelTypesQuery.isLoading && !driveTypesQuery.isLoading && !countriesQuery.isLoading;
   useEffect(() => {
     const lot = postedLot.data;
     if (!lot || !listsReady || postedApplied === lot.lot_id) return;
@@ -952,6 +952,42 @@ export default function Addcar() {
       has_auction_sheet: !!lot.auction_sheet,
       auction_sheet: lot.auction_sheet?.big ?? '',
     });
+
+    // The rest of the lot's details that the search path does not carry.
+    const notes = [
+      lot.grade && `Grade: ${lot.grade}`,
+      lot.rate && `Auction grade: ${lot.rate}${lot.rate_ext ? ` (exterior ${lot.rate_ext}` : ''}${lot.rate_ext && lot.interior_rate ? `, interior ${lot.interior_rate})` : lot.rate_ext ? ')' : ''}`,
+      lot.body && `Chassis code: ${lot.body}`,
+      lot.equipment && `Equipment: ${lot.equipment}`,
+      lot.notes && `Auction notes: ${lot.notes}`,
+    ].filter(Boolean).join('\n');
+    const japan = countryList.find((c) => c.name.toLowerCase() === 'japan')?.name ?? '';
+    setFormData((prev) => ({
+      ...prev,
+      description: prev.description || notes.slice(0, MAX_DESCRIPTION_LENGTH),
+      vin: prev.vin || (/^[A-HJ-NPR-Z0-9]{17}$/i.test(lot.chassis_number) ? lot.chassis_number.toUpperCase() : ''),
+      fromCountry: prev.fromCountry || japan,
+    }));
+
+    // Every photo goes into Exterior Images and the auction sheet into the Auction Report box. The pictures are fetched
+    // through our server as real files, so they are uploaded with the ad like any picture the seller picked.
+    void (async () => {
+      const [sheet, ...photos] = await Promise.all([
+        lot.auction_sheet ? fetchLotImage(lot.lot_id, 'sheet', `auction-sheet-${lot.lot_number}`) : Promise.resolve(null),
+        ...lot.photos.slice(0, MAX_IMAGES).map((_, i) => fetchLotImage(lot.lot_id, i, `lot-${lot.lot_number}-${i + 1}`)),
+      ]);
+      const usable = photos.filter((f): f is File => !!f && f.size <= MAX_FILE_SIZE);
+      const sheetOk = !!sheet && sheet.size <= MAX_AUCTION_REPORT_SIZE;
+      setFormData((prev) => ({
+        ...prev,
+        exteriorImages: usable.length ? usable.map((file) => ({ file, type: 'image' as const, image_type: 'Exterior' as const })) : prev.exteriorImages,
+        auctionReport: sheetOk ? sheet : prev.auctionReport,
+      }));
+      const wanted = lot.photos.slice(0, MAX_IMAGES).length + (lot.auction_sheet ? 1 : 0);
+      const got = usable.length + (sheetOk ? 1 : 0);
+      if (got < wanted) toast.error(`${got} of ${wanted} pictures could be added. Please add the rest yourself.`, { duration: 2500 });
+      else if (got) toast.success(`${usable.length} photo${usable.length === 1 ? '' : 's'}${sheetOk ? ' and the auction sheet' : ''} added.`, { duration: 2500 });
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postedLot.data, listsReady]);
   useEffect(() => {

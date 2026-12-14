@@ -767,6 +767,44 @@ def get_lot(lot_id):
 
 
 @frappe.whitelist()
+def get_lot_image(lot_id, which="sheet"):
+    """One picture of a lot as a file ("sheet" = the auction sheet, 0, 1, 2... = the photos, original size).
+
+    The pictures live on the auction service's servers, which do not let a web page read them directly, so the
+    Post Car page fetches them through here. Only a link that belongs to the lot itself is ever fetched."""
+    lot = get_lot(lot_id)
+    if str(which) == "sheet":
+        photo = lot.get("auction_sheet")
+    else:
+        photos = lot.get("photos") or []
+        index = _int(which, -1)
+        photo = photos[index] if 0 <= index < len(photos) else None
+    if not photo:
+        frappe.throw("That picture could not be found.")
+
+    url = photo["big"]
+    if url.startswith("/api/method/cars_on_ship.japan_demo.image"):  # a made-up lot: build the picture here
+        from urllib.parse import parse_qs, urlparse
+
+        from cars_on_ship import japan_demo
+
+        q = {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
+        return japan_demo.image(q.get("t", ""), q.get("s", ""), q.get("k", "1"))
+    try:
+        res = requests.get(url, timeout=TIMEOUT)
+        res.raise_for_status()
+    except requests.RequestException:
+        frappe.throw("That picture could not be loaded.")
+    content_type = (res.headers.get("Content-Type") or "image/jpeg").split(";")[0].strip()
+    if not content_type.startswith("image/"):
+        frappe.throw("That picture could not be loaded.")
+    frappe.response["type"] = "binary"
+    frappe.response["filename"] = "lot-" + str(which) + "." + (content_type.split("/")[-1].replace("jpeg", "jpg"))
+    frappe.response["filecontent"] = res.content
+    frappe.response["content_type"] = content_type
+
+
+@frappe.whitelist()
 def get_previous_listings(lot_id):
     """Earlier listings of the same car (it was offered before and not sold, or sold on).
 
