@@ -652,7 +652,7 @@ def payment_confirmed(doc, method=None):
         if not user:
             return
         invoices = [r.reference_name for r in doc.get("references") or [] if r.reference_doctype == INVOICE]
-        text = f"Your payment of {flt(doc.paid_amount):,.0f} was confirmed"
+        text = f"Your payment of {flt(doc.paid_amount):,.0f} {doc.paid_from_account_currency or ''} was confirmed".replace("  ", " ")
         text += f" and counted against invoice {', '.join(invoices)}." if invoices else " and added to your wallet."
         notify(user, "payment_confirmed", "Payment confirmed", text, link="/auction/payments" if invoices else "/auction/wallet",
                category="Wallet & Payments", actor=frappe.session.user, reference_doctype="Payment Entry", reference_name=doc.name)

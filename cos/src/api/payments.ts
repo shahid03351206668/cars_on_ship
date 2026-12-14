@@ -48,6 +48,7 @@ export interface WalletPayment {
   date: string // YYYY-MM-DD
   amount: number
   mode: string
+  currency?: string // the currency it was paid in (yen for a payment into Bank JPY)
   status: "Received" | "Pending" // Pending = a draft Payment Entry the accounts team has not confirmed yet
 }
 
@@ -91,6 +92,7 @@ export interface WalletTransaction {
   description: string
   ship_id: string
   amount: number // + money in, - money out
+  currency?: string // the currency of this row's amount
   status: "Completed" | "Pending"
 }
 

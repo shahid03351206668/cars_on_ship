@@ -78,7 +78,7 @@ function Payments({ wallet }: { wallet?: WalletData }) {
             <span className="pl-3 font-semibold text-[#212123] sm:pl-[19px]">{dmy(p.date)}</span>
             <span className="h-full border-l border-[#dcdcdc] pr-3 text-right leading-[54px] sm:pr-[21px] text-[#6b6b6b]">
               {p.status === "Pending" && <span className="mr-2 rounded-full bg-[#fff3e0] px-2 py-[2px] align-middle text-[11px] font-medium text-[#e07b00]">Pending</span>}
-              {p.amount.toLocaleString("en-US")} {wallet?.currency}
+              {p.amount.toLocaleString("en-US")} {p.currency || wallet?.currency}
             </span>
           </div>
         ))}

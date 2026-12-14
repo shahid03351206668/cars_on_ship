@@ -243,7 +243,7 @@ export default function WalletPayments({ role = 'seller' }: { role?: 'seller' | 
                   <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{tx.description}</td>
                   <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{tx.ship_id || DASH}</td>
                   <td className="px-4 py-3 font-medium text-gray-700 whitespace-nowrap">
-                    {tx.amount < 0 ? '-' : '+'}{currency}{Math.abs(tx.amount).toLocaleString()}
+                    {tx.amount < 0 ? '-' : '+'}{tx.currency ? `${tx.currency} ` : currency}{Math.abs(tx.amount).toLocaleString()}
                   </td>
                   <td className={`px-4 py-3 font-semibold whitespace-nowrap ${STATUS_CLASSES[tx.status]}`}>{tx.status}</td>
                 </tr>
