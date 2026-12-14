@@ -11,8 +11,6 @@
   "user",
   "amount",
   "currency",
-  "amount_in_ad_currency",
-  "rate_to_ad_currency",
   "ad",
   "naming_series",
   "status"
@@ -54,23 +52,6 @@
    "fieldtype": "Select",
    "label": "Currency",
    "options": "PKR\nUSD\nGBP\nJPY\nEUR"
-  },
-  {
-   "description": "The offer in the currency of the ad at the latest exchange rate. It is kept up to date every day; the amount the buyer typed does not change.",
-   "fieldname": "amount_in_ad_currency",
-   "fieldtype": "Currency",
-   "label": "Amount in Ad Currency",
-   "no_copy": 1,
-   "read_only": 1
-  },
-  {
-   "description": "How much of the ad's currency one unit of the offer's currency is worth at the latest exchange rate.",
-   "fieldname": "rate_to_ad_currency",
-   "fieldtype": "Float",
-   "label": "Rate to Ad Currency",
-   "no_copy": 1,
-   "precision": "9",
-   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,

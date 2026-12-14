@@ -473,7 +473,7 @@ def _live_amount(offer):
     from cars_on_ship.currency_rates import offer_in_ad_currency
 
     get = offer.get if isinstance(offer, dict) else (lambda k: getattr(offer, k, None))
-    return offer_in_ad_currency(get("amount"), get("currency"), _ad_currency(get("ad")), get("amount_in_ad_currency"))
+    return offer_in_ad_currency(get("amount"), get("currency"), _ad_currency(get("ad")))
 
 
 def _ad_currency(ad_name):
@@ -513,8 +513,8 @@ def create_offer():
         make_response(success=False, message="Offer amount must be greater than 0", data={})
         return
 
-    # The buyer types the offer in their own currency. What the seller is bound to is that amount
-    # in the ad's currency, at the rate of this moment, which is kept on the offer.
+    # The buyer types the offer in their own currency and that amount is what is kept. Its value in the ad's currency
+    # is never saved: it is worked out at the latest rate whenever it is shown (see _live_amount).
     offer_currency = resp.get("currency") or "PKR"
     if offer_currency not in SHOWN_CURRENCIES:
         make_response(success=False, message="That currency is not supported", data={})
@@ -524,7 +524,6 @@ def create_offer():
     if not rate:
         make_response(success=False, message="Exchange rates are not available right now, please try again in a few minutes", data={})
         return
-    amount_in_ad_currency = round(amount * rate)
 
     ad_owner = frappe.db.get_value("Ad", ad_name, "user")
     if ad_owner == user:
@@ -541,8 +540,6 @@ def create_offer():
         "user": user,
         "amount": amount,
         "currency": offer_currency,
-        "rate_to_ad_currency": rate,
-        "amount_in_ad_currency": amount_in_ad_currency,
         "ad": ad_name,
         "status": "Active"
     })
@@ -629,7 +626,7 @@ def get_user_offers():
         offers = frappe.get_list(
             "Offer",
             filters={"user": user},
-            fields=["name", "ad", "amount", "currency", "amount_in_ad_currency", "creation", "status"],
+            fields=["name", "ad", "amount", "currency", "creation", "status"],
             order_by="creation desc"
         )
 
@@ -685,7 +682,7 @@ def get_user_offers_by_status(status=None):
 
         if status == "all":
             offers = frappe.db.sql("""
-                SELECT name, ad, amount, currency, amount_in_ad_currency, creation, status
+                SELECT name, ad, amount, currency, creation, status
                 FROM `tabOffer`
                 WHERE user = %(user)s
                 ORDER BY creation DESC
@@ -693,7 +690,7 @@ def get_user_offers_by_status(status=None):
         else:
             offer_status = status_map.get(status, "Active")
             offers = frappe.db.sql("""
-                SELECT name, ad, amount, currency, amount_in_ad_currency, creation, status
+                SELECT name, ad, amount, currency, creation, status
                 FROM `tabOffer`
                 WHERE status = %(status)s
                   AND user = %(user)s
@@ -771,7 +768,7 @@ def get_offers_for_ad(ad_name=None):
 
     try:
         offers = frappe.db.sql("""
-            SELECT name, ad, user, amount, currency, amount_in_ad_currency, creation, status
+            SELECT name, ad, user, amount, currency, creation, status
             FROM `tabOffer`
             WHERE ad = %(ad_name)s
             ORDER BY creation DESC
@@ -1238,7 +1235,7 @@ def get_seller_active_offers():
     user = frappe.session.user
 
     offers = frappe.db.sql("""
-        SELECT o.name, o.ad, o.user, o.amount, o.currency, o.amount_in_ad_currency, o.creation
+        SELECT o.name, o.ad, o.user, o.amount, o.currency, o.creation
         FROM `tabOffer` o
         JOIN `tabAd` a ON a.name = o.ad
         WHERE a.user = %(user)s AND o.status = 'Active'

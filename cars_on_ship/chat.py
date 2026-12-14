@@ -529,7 +529,7 @@ def _serialize_offer_card(offer_name: str):
     offer_row = frappe.db.get_value(
         "Offer",
         offer_name,
-        ["name", "amount", "currency", "amount_in_ad_currency", "creation", "status", "ad", "user"],
+        ["name", "amount", "currency", "creation", "status", "ad", "user"],
         as_dict=True,
     )
     if not offer_row:
@@ -570,7 +570,7 @@ def _serialize_offer_card(offer_name: str):
         "name": offer_row.name,
         "amount": offer_row.amount,
         "currency": offer_row.currency or "PKR",
-        "amount_in_ad_currency": offer_in_ad_currency(offer_row.amount, offer_row.currency, ad_row.currency, offer_row.amount_in_ad_currency),
+        "amount_in_ad_currency": offer_in_ad_currency(offer_row.amount, offer_row.currency, ad_row.currency),
         "ad_currency": ad_row.currency or "PKR",
         "creation": str(offer_row.creation),
         "status": offer_row.status,

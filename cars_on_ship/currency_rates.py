@@ -127,35 +127,16 @@ def update_currency_exchange():
     frappe.db.commit()
 
 
-def offer_in_ad_currency(amount, offer_currency, ad_currency, stored=None):
+def offer_in_ad_currency(amount, offer_currency, ad_currency):
     """An offer, made in the buyer's currency, as it stands in the ad's currency at the latest rate. The amount the
-    buyer typed never changes; this figure moves with the exchange rate. `stored` (the last figure saved) is used only
-    when no rate is known right now."""
+    buyer typed never changes; this figure is worked out when it is shown and is never saved. With no rate known right
+    now the typed amount is returned as it is."""
     amount = frappe.utils.flt(amount)
     offer_currency, ad_currency = offer_currency or BASE, ad_currency or BASE
     if offer_currency == ad_currency:
         return amount
     rate = rate_between(offer_currency, ad_currency)
-    return round(amount * rate) if rate else (frappe.utils.flt(stored) or amount)
-
-
-def refresh_offer_amounts():
-    """Daily: keep the saved "Amount in Ad Currency" of live offers at the latest rate (the website works it out fresh
-    every time it shows one; this keeps the saved figure and its rate in step for reports and the desk)."""
-    rows = frappe.db.sql(
-        """select o.name, o.amount, o.currency, a.currency as ad_currency
-        from `tabOffer` o join `tabAd` a on a.name = o.ad
-        where o.status in ('Active', 'On Hold') and IFNULL(o.currency, %(b)s) != IFNULL(a.currency, %(b)s)""",
-        {"b": BASE},
-        as_dict=True,
-    )
-    for r in rows:
-        rate = rate_between(r.currency or BASE, r.ad_currency or BASE)
-        if rate:
-            frappe.db.set_value(
-                "Offer", r.name, {"rate_to_ad_currency": round(rate, 9), "amount_in_ad_currency": round(frappe.utils.flt(r.amount) * rate)},
-                update_modified=False,
-            )
+    return round(amount * rate) if rate else amount
 
 
 def after_migrate():
@@ -166,10 +147,6 @@ def after_migrate():
     frappe.db.sql("update `tabAd` set price_pkr = price where currency = %s and (price_pkr is null or price_pkr = 0)", BASE)
     if frappe.db.has_column("Offer", "currency"):
         frappe.db.sql("update `tabOffer` set currency = %s where currency is null or currency = ''", BASE)
-        frappe.db.sql(
-            "update `tabOffer` set amount_in_ad_currency = amount, rate_to_ad_currency = 1 "
-            "where (amount_in_ad_currency is null or amount_in_ad_currency = 0)"
-        )
     frappe.db.commit()
     try:
         update_currency_exchange()  # so the rates exist at once, not only after the first night
