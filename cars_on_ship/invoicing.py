@@ -471,7 +471,7 @@ def create_invoice(bid, item, rate):
     for pe in frappe.get_all(
         "Payment Entry",
         filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": 1, "company": company, "paid_from": inv.debit_to, "unallocated_amount": [">", 0]},
-        fields=["name", "unallocated_amount", "remarks"], order_by="posting_date asc, creation asc", limit_page_length=0,
+        fields=["name", "unallocated_amount", "remarks", "source_exchange_rate"], order_by="posting_date asc, creation asc", limit_page_length=0,
     ):
         take = min(flt(pe.unallocated_amount), left, flt(inv.grand_total) - sum(a["allocated_amount"] for a in advances))
         if take <= 0:
@@ -479,6 +479,9 @@ def create_invoice(bid, item, rate):
         advances.append({
             "reference_type": "Payment Entry", "reference_name": pe.name, "advance_amount": flt(pe.unallocated_amount),
             "allocated_amount": take, "remarks": pe.remarks or "",
+            # the rate of the advance itself: a yen invoice needs it to work out any exchange difference (ERPNext fills it
+            # in when it picks advances, but not when they are added by hand)
+            "ref_exchange_rate": flt(pe.source_exchange_rate) or 1,
         })
         left -= take
     for a in advances:
