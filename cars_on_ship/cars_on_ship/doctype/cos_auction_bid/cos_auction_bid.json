@@ -77,15 +77,15 @@
    "reqd": 1
   },
   {
-   "description": "What this bid holds in the wallet, in the company currency: 20% of the bid (in yen) converted at the yen rate saved in Held Rate. Held only while it is the highest bid on the car (or won / in negotiation). Worked out by the system.",
+   "description": "What this bid holds in the wallet, in yen: 20% of the bid. Held only while it is the highest bid on the car (or won / in negotiation). Worked out by the system.",
    "fieldname": "held_amount",
-   "fieldtype": "Currency",
-   "label": "Held Amount",
+   "fieldtype": "Int",
+   "label": "Held Amount (JPY)",
    "read_only": 1,
    "no_copy": 1
   },
   {
-   "description": "1 JPY in the company currency when the held amount was worked out. It is kept so a rate change never moves money that is already held.",
+   "description": "Not used any more: the hold is in yen, so no rate is needed. Kept at 0.",
    "fieldname": "held_rate",
    "fieldtype": "Float",
    "label": "Held Rate (JPY)",
