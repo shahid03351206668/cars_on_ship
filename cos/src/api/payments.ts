@@ -58,6 +58,7 @@ export interface Wallet {
   on_hold: number // held for live bids
   available: number
   total_deposits: number
+  jpy_rate?: number | null // what 1 yen is worth in `currency` now
   payments: WalletPayment[]
   // only when asked for a bid: what that bid needs in the wallet
   bid?: { balance: number; held: number; available: number; required: number; shortfall: number; top: boolean; locked: boolean }
@@ -68,6 +69,10 @@ export const fetchWallet = (bidAmount?: number, lotId?: string) =>
     ...(bidAmount ? { bid_amount: String(bidAmount) } : {}),
     ...(lotId ? { lot_id: lotId } : {}),
   })
+
+/** "≈ 1,400,020 JPY": what a wallet amount is worth in yen at the latest rate; "" when it is already yen or no rate is known. */
+export const yenText = (w: { currency: string; jpy_rate?: number | null } | undefined, amount: number) =>
+  w && w.currency !== "JPY" && w.jpy_rate && amount ? `≈ ${Math.round(amount / w.jpy_rate).toLocaleString("en-US")} JPY` : ""
 
 export const walletKey = (bidAmount?: number, lotId?: string) => ["wallet", bidAmount ?? 0, lotId ?? ""]
 

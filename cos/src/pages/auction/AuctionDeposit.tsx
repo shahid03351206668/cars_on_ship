@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import FigIcon from "@/components/layout/auction-view/FigIcon"
 import walletIcon from "@/assets/auction/c-wallet.svg"
 import deposit from "@/data/auctionDeposit.json"
-import { modeLogo, rateText, sendManualDeposit, useConvert, usePaymentOptions, useWallet, yenOf } from "@/api/payments"
+import { modeLogo, rateText, sendManualDeposit, useConvert, usePaymentOptions, useWallet, yenOf, yenText } from "@/api/payments"
 import ReceiptPicker from "./ReceiptPicker"
 import { ConfirmDepositDialog, DepositSubmittedDialog, type SentDeposit } from "./BidDialogs"
 import PaymentCards from "./PaymentCards"
@@ -52,6 +52,9 @@ function BalanceCard() {
       </span>
       <p className="absolute left-[104px] top-[33px] whitespace-nowrap text-[24px] sm:left-[122px] sm:text-[30px] font-semibold leading-[36px] text-[#212123]">{wallet ? `${wallet.currency} ${wallet.available.toLocaleString("en-US")}` : "-"}</p>
       <p className="absolute left-[104px] top-[76px] text-[16px] sm:left-[122px] sm:text-[18px] font-semibold leading-[22px] text-[#212123]">Wallet Balance</p>
+      {wallet && yenText(wallet, wallet.available) && (
+        <p className="absolute left-[104px] top-[100px] whitespace-nowrap text-[13px] leading-[18px] text-[#6b6b6b] sm:left-[122px]">{yenText(wallet, wallet.available)}</p>
+      )}
       <Link
         to="/auction/wallet"
         className="absolute left-[22px] top-[130px] flex items-center gap-[12px] text-[16px] leading-[22px] text-[#3d53a0] hover:underline"

@@ -460,6 +460,7 @@ def get_wallet(bid_amount=None, lot_id=None):
         "on_hold": native(on_hold),
         "available": native(balance - on_hold),
         "total_deposits": round(total, 2),
+        "jpy_rate": round(convert(1, "JPY", shown), 9) if shown else None,  # what 1 yen is worth in `currency`, for the yen line
         "balances": [{"currency": c, "amount": a} for c, a in _balances(customer).items()],  # each currency as it was paid in
         "payments": payments,
     }

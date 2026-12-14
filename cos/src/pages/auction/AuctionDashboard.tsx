@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { AlarmClock, Lock } from "lucide-react"
 import FigIcon from "@/components/layout/auction-view/FigIcon"
 import toast from "react-hot-toast"
-import { useWallet } from "@/api/payments"
+import { useWallet, yenText } from "@/api/payments"
 import { useAuctionDashboard, useCancelBid, type DashboardBid } from "@/api/auctionBids"
 import { useCounters, useMakes } from "@/api/japanAuction"
 import { useAuthStore } from "@/store/auth"
@@ -96,8 +96,10 @@ function WalletCard() {
           {money(w?.on_hold)}
           <Lock className="mt-1.5 size-2.5 shrink-0 text-[#9898a2]" aria-hidden />
         </p>
+        {w && yenText(w, w.on_hold) && <p className="text-[12px] text-[#6b6b6b]">{yenText(w, w.on_hold)}</p>}
         <p className="mt-0.5 text-[14px] font-medium text-black">On-hold advances</p>
         <p className="mt-4 break-words text-[28px] font-medium leading-tight text-black">{money(w?.balance)}</p>
+        {w && yenText(w, w.balance) && <p className="text-[12px] text-[#6b6b6b]">{yenText(w, w.balance)}</p>}
         <p className="mt-1 text-[14px] font-medium text-black">Wallet Balance</p>
       </div>
     </Link>
