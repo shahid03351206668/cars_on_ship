@@ -523,7 +523,8 @@ def get_wallet(bid_amount=None, lot_id=None):
     if static and static[1] > 0:
         nat_total = static[0]
         shown_balance = round(nat_total, 2)
-        shown_hold = round(nat_total * min(hold_yen, static[1]) / static[1], 2)
+        # the part of the hold the deposits cover is shown at their rates; any part they do not cover, at today's rate
+        shown_hold = round(nat_total * min(hold_yen, static[1]) / static[1] + convert(max(hold_yen - static[1], 0), "JPY", shown), 2)
     else:
         shown_balance, shown_hold = native(balance), native(on_hold)
 
@@ -557,12 +558,12 @@ def get_wallet(bid_amount=None, lot_id=None):
         "currency": shown or "",
         "balance": shown_balance,
         "on_hold": shown_hold,
-        "available": round(shown_balance - shown_hold, 2),
+        "available": max(round(shown_balance - shown_hold, 2), 0),  # never below zero: a hold larger than the money is not a negative balance
         "total_deposits": round(total, 2),
         # the same in yen, exact: the wallet is a yen wallet and bids and invoices are in yen
         "balance_yen": round(balance_yen),
         "on_hold_yen": round(hold_yen),
-        "available_yen": round(balance_yen - hold_yen),
+        "available_yen": max(round(balance_yen - hold_yen), 0),
         "total_deposits_yen": round(total_yen),
         "jpy_rate": round(convert(1, "JPY", shown), 9) if shown else None,  # what 1 yen is worth in `currency` today
         "balances": [{"currency": c, "amount": a} for c, a in _balances(customer).items()],
