@@ -138,7 +138,10 @@ def _make_lot(rng, ids, number, when, finished, auction, auction_type):
 
 
 def _build():
-    """A fresh database: lots on sale today and the next 5 days (`main`), and about 90 days of past sales (`stats`)."""
+    """A fresh database: lots on sale from 3 to 8 days from now (`main`), and about 90 days of past sales (`stats`).
+
+    The lots are always far enough ahead that our bidding on them is still open (it closes some hours before the auction,
+    8 by default), so bids and changes to bids can be tested without a "Bidding is closed" error at any time of the day."""
     db = sqlite3.connect(":memory:", check_same_thread=False)
     db.execute(f"create table main ({_COLUMNS})")
     db.execute(f"create table stats ({_COLUMNS})")
@@ -149,11 +152,11 @@ def _build():
     marks = ",".join("?" * len(_FIELDS))
 
     main_rows = []
-    for day in range(0, 6):
-        for _ in range(300 if day == 0 else 250):
+    for day in range(3, 9):
+        for _ in range(250):
             auction, auction_type = rng.choice(HOUSES)
             when = today + timedelta(days=day, hours=rng.randint(9, 15), minutes=rng.choice([0, 10, 20, 30, 40, 50]))
-            main_rows.append(_make_lot(rng, ids, rng.randint(1, 4000), when, when < now, auction, auction_type))
+            main_rows.append(_make_lot(rng, ids, rng.randint(1, 4000), when, False, auction, auction_type))
     db.executemany(f"insert into main values ({marks})", main_rows)
 
     stats_rows = []
