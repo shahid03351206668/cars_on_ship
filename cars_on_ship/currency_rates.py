@@ -127,6 +127,37 @@ def update_currency_exchange():
     frappe.db.commit()
 
 
+def offer_in_ad_currency(amount, offer_currency, ad_currency, stored=None):
+    """An offer, made in the buyer's currency, as it stands in the ad's currency at the latest rate. The amount the
+    buyer typed never changes; this figure moves with the exchange rate. `stored` (the last figure saved) is used only
+    when no rate is known right now."""
+    amount = frappe.utils.flt(amount)
+    offer_currency, ad_currency = offer_currency or BASE, ad_currency or BASE
+    if offer_currency == ad_currency:
+        return amount
+    rate = rate_between(offer_currency, ad_currency)
+    return round(amount * rate) if rate else (frappe.utils.flt(stored) or amount)
+
+
+def refresh_offer_amounts():
+    """Daily: keep the saved "Amount in Ad Currency" of live offers at the latest rate (the website works it out fresh
+    every time it shows one; this keeps the saved figure and its rate in step for reports and the desk)."""
+    rows = frappe.db.sql(
+        """select o.name, o.amount, o.currency, a.currency as ad_currency
+        from `tabOffer` o join `tabAd` a on a.name = o.ad
+        where o.status in ('Active', 'On Hold') and IFNULL(o.currency, %(b)s) != IFNULL(a.currency, %(b)s)""",
+        {"b": BASE},
+        as_dict=True,
+    )
+    for r in rows:
+        rate = rate_between(r.currency or BASE, r.ad_currency or BASE)
+        if rate:
+            frappe.db.set_value(
+                "Offer", r.name, {"rate_to_ad_currency": round(rate, 9), "amount_in_ad_currency": round(frappe.utils.flt(r.amount) * rate)},
+                update_modified=False,
+            )
+
+
 def after_migrate():
     """Ads made before currencies existed are PKR: give them a currency and a PKR price."""
     if not frappe.db.has_column("Ad", "currency"):

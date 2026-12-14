@@ -1,4 +1,5 @@
 import frappe
+from cars_on_ship.currency_rates import offer_in_ad_currency
 import hashlib
 import json
 import requests
@@ -569,7 +570,7 @@ def _serialize_offer_card(offer_name: str):
         "name": offer_row.name,
         "amount": offer_row.amount,
         "currency": offer_row.currency or "PKR",
-        "amount_in_ad_currency": offer_row.amount_in_ad_currency or offer_row.amount,
+        "amount_in_ad_currency": offer_in_ad_currency(offer_row.amount, offer_row.currency, ad_row.currency, offer_row.amount_in_ad_currency),
         "ad_currency": ad_row.currency or "PKR",
         "creation": str(offer_row.creation),
         "status": offer_row.status,

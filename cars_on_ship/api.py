@@ -467,6 +467,15 @@ def toggle_favorite():
         return {"status": "success", "is_favorite": True}
 
 
+def _live_amount(offer):
+    """An offer in the currency of its ad at the latest exchange rate (the amount the buyer typed stays as it is).
+    `offer` is a row (dict) or a document."""
+    from cars_on_ship.currency_rates import offer_in_ad_currency
+
+    get = offer.get if isinstance(offer, dict) else (lambda k: getattr(offer, k, None))
+    return offer_in_ad_currency(get("amount"), get("currency"), _ad_currency(get("ad")), get("amount_in_ad_currency"))
+
+
 def _ad_currency(ad_name):
     """The currency an ad is priced in (PKR for ads made before currencies existed)."""
     return frappe.db.get_value("Ad", ad_name, "currency") or "PKR"
@@ -579,7 +588,7 @@ def get_existing_offer():
             "name": offer.name,
             "amount": offer.amount,
             "currency": offer.currency or "PKR",
-            "amount_in_ad_currency": offer.amount_in_ad_currency or offer.amount,
+            "amount_in_ad_currency": _live_amount(offer),
             "ad_currency": _ad_currency(offer.ad),
             "creation": offer.creation,
             "status": offer.status,
@@ -634,7 +643,7 @@ def get_user_offers():
                 "name": offer["name"],
                 "ad": offer["ad"],
                 "user": user,
-                "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": offer.get("amount_in_ad_currency") or offer["amount"], "ad_currency": _ad_currency(offer["ad"]),
+                "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": _live_amount(offer), "ad_currency": _ad_currency(offer["ad"]),
                 "creation": offer["creation"],
                 "make": ad_doc.make,
                 "model": ad_doc.model,
@@ -720,7 +729,7 @@ def get_user_offers_by_status(status=None):
                     "name": offer["name"],
                     "ad": offer["ad"],
                     "user": user,
-                    "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": offer.get("amount_in_ad_currency") or offer["amount"], "ad_currency": _ad_currency(offer["ad"]),
+                    "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": _live_amount(offer), "ad_currency": _ad_currency(offer["ad"]),
                     "creation": offer["creation"],
                     "make": ad_doc.make,
                     "model": ad_doc.model,
@@ -804,7 +813,7 @@ def get_offers_for_ad(ad_name=None):
                 "buyerName": buyer.get("full_name") or offer["user"],
                 "buyerAvatar": buyer.get("image") or None,
                 "buyerPhone": frappe.db.get_value("User", offer["user"], "phone"),
-                "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": offer.get("amount_in_ad_currency") or offer["amount"], "ad_currency": _ad_currency(offer["ad"]),
+                "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": _live_amount(offer), "ad_currency": _ad_currency(offer["ad"]),
                 "creation": str(offer["creation"]),
                 "status": offer.get("status", "Active"),
             })
@@ -1276,7 +1285,7 @@ def get_seller_active_offers():
             "model": ad_doc.model,
             "year": ad_doc.year,
             "image": cover_image,
-            "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": offer.get("amount_in_ad_currency") or offer["amount"], "ad_currency": _ad_currency(offer["ad"]),
+            "amount": offer["amount"], "currency": offer.get("currency") or "PKR", "amount_in_ad_currency": _live_amount(offer), "ad_currency": _ad_currency(offer["ad"]),
             "creation": str(offer["creation"]),
             "buyerName": buyer.get("full_name") or offer["user"],
             "buyerAvatar": buyer.get("image") or None,
