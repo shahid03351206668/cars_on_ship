@@ -271,76 +271,90 @@ def convert(amount, from_currency, to_currency):
     return flt(amount) * a / b if a and b else 0
 
 
-def nonyen_total_yen(customer):
-    """What the Customer holds in currencies other than yen, counted in yen at the latest rate."""
-    return sum(convert(a, c, "JPY") for c, a in _balances(customer).items() if c != "JPY" and a > 0)
-
-
-def convert_to_yen(customer, user, yen, other_holds=None):
-    """Moves wallet money into the Customer's yen account, so a yen invoice can use it: one submitted Journal Entry that
-    takes the value out of their pound / PKR / ... wallet accounts and puts the same value, at the latest rates, into
-    "Debtors JPY". Nothing is charged for it.
-
-    `yen` is how much yen is wanted. Money is taken from the user's own currency first, then the others (largest
-    first). `other_holds` (yen) is what the user's other bids and fees hold: it is never spent, so at most
-    non-yen money minus that can be converted. Returns a list with the new yen credit [{je, row, amount, rate}], or []
-    when nothing could be converted."""
-    base, company = company_currency(), _company()
-    yen = math.ceil(flt(yen))
-    if yen <= 0:
-        return []
-    rate_yen = _rate_to_company("JPY", base)
-    if not rate_yen:
-        frappe.throw(f"There is no exchange rate from JPY to {base}; add one in Currency Exchange.")
-    balances = {c: a for c, a in _balances(customer).items() if c != "JPY" and a > 0}
-    free_yen = sum(convert(a, c, "JPY") for c, a in balances.items())
-    if other_holds is not None:
-        free_yen = max(free_yen - flt(other_holds), 0)
-    yen = min(yen, math.floor(free_yen))
-    if yen <= 0:
-        return []
-
-    native = profile_currency(user)
-    order = sorted(balances, key=lambda c: (c != native, -convert(balances[c], c, "JPY")))
-    rows, remaining, debit_base = [], yen, 0
-    for code in order:
-        if remaining <= 0:
-            break
-        rate = _rate_to_company(code, base)
-        if not rate:
-            continue
-        part = min(remaining, convert(balances[code], code, "JPY"))
-        amount = min(math.ceil(part * rate_yen / rate * 100) / 100, balances[code])  # a cent up, so the yen are fully covered
-        if amount <= 0:
-            continue
-        rows.append({"account": wallet_account(code), "party_type": "Customer", "party": customer, "debit_in_account_currency": amount, "exchange_rate": rate})
-        debit_base += flt(amount * rate, 2)
-        remaining -= part
-    converted = yen - max(remaining, 0)
-    if not rows or converted <= 0:
-        return []
-
-    credit_rate = flt(debit_base / converted, 9)  # so both sides are worth exactly the same in the company currency
-    yen_account = wallet_account("JPY")
-    je = frappe.get_doc(
-        {
-            "doctype": "Journal Entry",
-            "voucher_type": "Journal Entry",
-            "company": company,
-            "posting_date": nowdate(),
-            "multi_currency": 1,
-            "user_remark": f"Wallet money converted to yen for {user} at the latest rate (no fee)",
-            "accounts": rows
-            + [{"account": yen_account, "party_type": "Customer", "party": customer, "credit_in_account_currency": converted, "exchange_rate": credit_rate}],
-        }
+def _ledger_gl_currency(customer):
+    """The currency of the Customer's existing ledger entries (ERPNext allows one currency per customer), or None."""
+    return frappe.db.get_value(
+        "GL Entry", {"party_type": "Customer", "party": customer, "is_cancelled": 0, "company": _company()}, "account_currency"
     )
-    je.flags.ignore_permissions = True
-    je.insert()
-    je.submit()
-    row = frappe.db.get_value(
-        "Journal Entry Account", {"parent": je.name, "account": yen_account, "credit_in_account_currency": [">", 0]}, "name"
+
+
+def ledger_currency(customer):
+    """The currency of the Customer's wallet ledger. ERPNext keeps ONE currency per customer, so a customer that already has
+    entries keeps theirs. A new customer's wallet is in yen (bids and invoices are in yen); until cos_wallet_own_currency
+    is on it is the company currency, as it always was."""
+    return _ledger_gl_currency(customer) or ("JPY" if frappe.conf.get("cos_wallet_own_currency") else company_currency())
+
+
+def ledger_account(customer):
+    """The receivable account of the Customer's wallet ledger ("Debtors JPY" for a yen wallet)."""
+    currency = ledger_currency(customer)
+    if currency == company_currency():
+        from erpnext.accounts.party import get_party_account
+
+        return get_party_account("Customer", customer, _company())
+    return wallet_account(currency)
+
+
+def _places(code):
+    return 0 if code.lower() in ZERO_DECIMAL else 2
+
+
+def _rate_on(currency, base, date):
+    """What 1 `currency` was worth in the company currency on `date` (the Currency Exchange rate of that day, kept by the
+    daily update), or today's when that day has none."""
+    if currency == base:
+        return 1
+    try:
+        from erpnext.setup.utils import get_exchange_rate
+
+        rate = flt(get_exchange_rate(currency, base, date))
+    except Exception:
+        rate = 0
+    return rate or _rate_to_company(currency, base)
+
+
+def _deposit_native(row, native, base):
+    """A submitted deposit in the user's currency at the rate of the day it was made (so it never moves)."""
+    to = (row.paid_to_account_currency or base).upper()
+    if to == native:
+        return flt(row.received_amount)
+    rate_native = _rate_on(native, base, row.posting_date)
+    return flt(row.received_amount) * _rate_on(to, base, row.posting_date) / rate_native if rate_native else 0
+
+
+def _static_native(customer, native):
+    """(wallet balance in `native`, yen balance) for a yen wallet, the pound / dollar ... figure being what the customer
+    paid, not what the yen are worth today: every deposit keeps its own rate, and spent yen are taken from the oldest
+    deposit first. None when this does not apply (a wallet in another currency, or the user's currency is yen)."""
+    base = company_currency()
+    if native == "JPY" or ledger_currency(customer) != "JPY":
+        return None
+    balance_yen = _balances(customer).get("JPY", 0)
+    rows = frappe.get_all(
+        "Payment Entry",
+        filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": 1},
+        fields=["posting_date", "paid_amount", "received_amount", "paid_to_account_currency"],
+        order_by="posting_date asc, creation asc",
+        limit_page_length=0,
     )
-    return [{"je": je.name, "row": row, "amount": converted, "rate": credit_rate, "remark": je.user_remark}]
+    deposits, total_in = [], 0
+    for r in rows:
+        nat = _deposit_native(r, native, base)
+        if not nat:
+            return None  # a rate is missing: the caller falls back to today's rate
+        deposits.append((flt(r.paid_amount), nat))
+        total_in += flt(r.paid_amount)
+    spent = max(total_in - balance_yen, 0)
+    total, remaining = 0, 0
+    for yen, nat in deposits:
+        take = min(spent, yen)
+        spent -= take
+        left = yen - take
+        if yen:
+            total += nat * left / yen
+            remaining += left
+    total += convert(max(balance_yen - remaining, 0), "JPY", native)  # yen that came from somewhere else: today's rate
+    return total, balance_yen
 
 
 def _balance(customer, currency=None):
@@ -495,21 +509,32 @@ def get_wallet(bid_amount=None, lot_id=None):
         frappe.throw("Please log in.", frappe.PermissionError)
     customer = get_customer(user)
     base, shown = company_currency(), wallet_currency(user)
-    # Everything is counted in the company currency (the wallet's currencies converted at the latest rate) and shown in
-    # the wallet currency of the user, so the figures move a little with the exchange rate.
+    # Everything is counted in the company currency (the wallet's currency converted at the latest rate) and shown in the
+    # user's currency. A yen wallet is shown in the pounds / dollars ... that were paid in (see _static_native).
     balance = _balance(customer)
     on_hold = _hold(user)
+    balance_yen = _balance(customer, "JPY")
+    hold_yen = convert(on_hold, base, "JPY")
+    static = _static_native(customer, shown) if customer and frappe.conf.get("cos_wallet_own_currency") else None
 
     def native(x):
         return round(convert(x, base, shown), 2)
 
+    if static and static[1] > 0:
+        nat_total = static[0]
+        shown_balance = round(nat_total, 2)
+        shown_hold = round(nat_total * min(hold_yen, static[1]) / static[1], 2)
+    else:
+        shown_balance, shown_hold = native(balance), native(on_hold)
+
     payments = []
     total = 0
+    total_yen = 0
     if customer:
         rows = frappe.get_all(
             "Payment Entry",
             filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": ["in", [0, 1]]},
-            fields=["name", "posting_date", "paid_amount", "paid_to_account_currency", "docstatus", "mode_of_payment"],
+            fields=["name", "posting_date", "paid_amount", "received_amount", "paid_to_account_currency", "docstatus", "mode_of_payment"],
             order_by="posting_date desc, creation desc",
             limit_page_length=100,
         )
@@ -519,22 +544,28 @@ def get_wallet(bid_amount=None, lot_id=None):
                 {
                     "name": r.name,
                     "date": str(r.posting_date),
-                    "amount": flt(r.paid_amount),  # in its own currency
+                    "amount": flt(r.received_amount),  # what the customer sent, in the currency of the account it went into
                     "currency": code,
                     "mode": r.mode_of_payment or "",
                     "status": "Received" if r.docstatus == 1 else "Pending",
                 }
             )
             if r.docstatus == 1:
-                total += convert(flt(r.paid_amount), code, shown)
+                total += _deposit_native(r, shown, base)
+                total_yen += convert(flt(r.paid_amount), ledger_currency(customer), "JPY")
     out = {
         "currency": shown or "",
-        "balance": native(balance),
-        "on_hold": native(on_hold),
-        "available": native(balance - on_hold),
+        "balance": shown_balance,
+        "on_hold": shown_hold,
+        "available": round(shown_balance - shown_hold, 2),
         "total_deposits": round(total, 2),
-        "jpy_rate": round(convert(1, "JPY", shown), 9) if shown else None,  # what 1 yen is worth in `currency`, for the yen line
-        "balances": [{"currency": c, "amount": a} for c, a in _balances(customer).items()],  # each currency as it was paid in
+        # the same in yen, exact: the wallet is a yen wallet and bids and invoices are in yen
+        "balance_yen": round(balance_yen),
+        "on_hold_yen": round(hold_yen),
+        "available_yen": round(balance_yen - hold_yen),
+        "total_deposits_yen": round(total_yen),
+        "jpy_rate": round(convert(1, "JPY", shown), 9) if shown else None,  # what 1 yen is worth in `currency` today
+        "balances": [{"currency": c, "amount": a} for c, a in _balances(customer).items()],
         "payments": payments,
     }
     if flt(bid_amount) > 0:
@@ -565,14 +596,15 @@ def get_transactions(limit=100):
     drafts = frappe.get_all(
         "Payment Entry",
         filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": 0},
-        fields=["name", "posting_date", "creation", "paid_amount", "paid_to_account_currency", "mode_of_payment"],
+        fields=["name", "posting_date", "creation", "received_amount", "paid_to_account_currency", "mode_of_payment"],
         limit_page_length=limit,
     )
 
-    modes = {
-        r.name: r.mode_of_payment
-        for r in frappe.get_all("Payment Entry", filters={"name": ["in", [e.voucher_no for e in entries if e.voucher_type == "Payment Entry"]]}, fields=["name", "mode_of_payment"])
+    sent = {
+        r.name: r
+        for r in frappe.get_all("Payment Entry", filters={"name": ["in", [e.voucher_no for e in entries if e.voucher_type == "Payment Entry"]]}, fields=["name", "mode_of_payment", "received_amount", "paid_to_account_currency"])
     } if entries else {}
+    modes = {k: v.mode_of_payment for k, v in sent.items()}
     ships = {}
     invoice_names = [e.voucher_no for e in entries if e.voucher_type == "Sales Invoice"]
     if invoice_names and frappe.get_meta("Sales Invoice").has_field("custom_cos_auction_bid"):
@@ -587,20 +619,21 @@ def get_transactions(limit=100):
             text = f"Wallet deposit{' via ' + modes[e.voucher_no] if modes.get(e.voucher_no) else ''}"
         elif e.voucher_type == "Sales Invoice":
             text = f"Invoice {e.voucher_no}"
-        elif e.voucher_type == "Journal Entry":
-            text = "Converted to yen"
         else:
             text = e.voucher_type
+        currency = e.account_currency or company_currency()
+        if e.voucher_type == "Payment Entry" and e.voucher_no in sent:  # a deposit: what the customer actually sent
+            amount, currency = flt(sent[e.voucher_no].received_amount), sent[e.voucher_no].paid_to_account_currency or currency
         out.append({
             "id": f"{e.voucher_no}-{e.creation}", "date": str(e.posting_date), "sort": str(e.creation), "transaction_id": e.voucher_no,
             "type": "Credit" if amount >= 0 else "Debit", "description": text, "ship_id": ships.get(e.voucher_no, ""),
-            "amount": amount, "currency": e.account_currency or company_currency(), "status": "Completed",
+            "amount": amount, "currency": currency, "status": "Completed",
         })
     for d in drafts:
         out.append({
             "id": f"{d.name}-draft", "date": str(d.posting_date), "sort": str(d.creation), "transaction_id": d.name, "type": "Credit",
             "description": f"Wallet deposit{' via ' + d.mode_of_payment if d.mode_of_payment else ''} (waiting to be checked)",
-            "ship_id": "", "amount": flt(d.paid_amount), "currency": d.paid_to_account_currency or company_currency(), "status": "Pending",
+            "ship_id": "", "amount": flt(d.received_amount), "currency": d.paid_to_account_currency or company_currency(), "status": "Pending",
         })
     out.sort(key=lambda r: (r["date"], r["sort"]), reverse=True)
     for r in out:
@@ -645,8 +678,8 @@ def _rate_to_company(currency, base):
 def create_payment_entry(user, amount, currency, mode, reference, remarks="", submit=True, invoice=None):
     """A Payment Entry (Receive) from the Customer of `user` into the account of `mode`; submitted, or left as a
     Draft when `submit` is False. The money lands in the account of `mode` in that account's own currency (Bank UK in
-    GBP, Bank JPY in yen ...) and `amount` is in that currency. The same amount, in the same currency, is credited to the
-    Customer's wallet account of that currency (nothing is converted), so a person who paid pounds and yen holds both.
+    GBP, Bank JPY in yen ...) and `amount` is in that currency. The customer's wallet ledger is in one currency (yen
+    for a new customer): the amount is converted into it at the rate of the day, and that rate is kept on the entry.
     Returns its name. Safe to call twice with the same `reference`: the first Payment Entry is returned."""
     existing = frappe.db.get_value("Payment Entry", {"reference_no": reference, "docstatus": ["<", 2]}, "name")
     if existing:
@@ -669,18 +702,28 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
     currency = (currency or to_ccy).upper()
     if currency != to_ccy:
         frappe.throw(f"{mode} receives {to_ccy}; enter the amount in {to_ccy}.")
-    # The money stays in the currency it was paid in: the wallet account of that currency is credited with the same
-    # amount, nothing is converted. The wallet total is converted when it is shown, at the latest rate.
-    paid_from = wallet_account(to_ccy)
-    if invoice:  # an invoice is paid from the account it is billed to, which has to be in the currency paid
-        billed_to = frappe.db.get_value("Sales Invoice", invoice, ["debit_to", "currency"], as_dict=True)
-        if not billed_to or billed_to.currency != to_ccy:
-            frappe.throw(f"This invoice is in {billed_to.currency if billed_to else '?'}; pay it into a {billed_to.currency if billed_to else ''} account.")
-        paid_from = billed_to.debit_to
-    rate = _rate_to_company(to_ccy, base)
-    if not rate:
-        frappe.throw(f"There is no exchange rate from {to_ccy} to {base}; add one in Currency Exchange.")
+    # The customer's wallet is one ledger in one currency (yen for a new customer; ERPNext allows one currency per
+    # customer). Money paid in another currency (pounds into Bank UK ...) is converted into it at the Currency Exchange
+    # rate of the day and stays fixed in that currency from then on.
+    paid_from = ledger_account(customer)
+    led_ccy = (frappe.db.get_value("Account", paid_from, "account_currency") or base).upper()
+    if invoice:  # an invoice is paid from the account it is billed to
+        billed_to = frappe.db.get_value("Sales Invoice", invoice, "debit_to")
+        if billed_to != paid_from:
+            frappe.throw("This invoice is billed to a different wallet account than the one this deposit goes to.")
+    rate_to, rate_led = _rate_to_company(to_ccy, base), _rate_to_company(led_ccy, base)
+    for code, rate in ((to_ccy, rate_to), (led_ccy, rate_led)):
+        if not rate:
+            frappe.throw(f"There is no exchange rate from {code} to {base}; add one in Currency Exchange.")
+    received = amount  # in the currency of the bank account
+    value = flt(received * rate_to, 2)  # worth, in the company currency
+    paid = received if led_ccy == to_ccy else flt(value / rate_led, _places(led_ccy))  # credited to the wallet
+    if paid <= 0:
+        frappe.throw("The deposit amount is too small.")
     note = remarks
+    if led_ccy != to_ccy:
+        note = f"{remarks} ({to_ccy} {received:,.2f} converted to {led_ccy} {paid:,.2f})".strip()
+    amount = paid  # from here on `amount` is what the wallet is credited, in the wallet's currency
 
     pe = frappe.new_doc("Payment Entry")
     pe.payment_type = "Receive"
@@ -691,12 +734,13 @@ def create_payment_entry(user, amount, currency, mode, reference, remarks="", su
     pe.party = customer
     pe.paid_from = paid_from
     pe.paid_to = paid_to
-    pe.paid_from_account_currency = to_ccy
+    pe.paid_from_account_currency = led_ccy
     pe.paid_to_account_currency = to_ccy
-    pe.paid_amount = amount
-    pe.received_amount = amount
-    pe.source_exchange_rate = rate
-    pe.target_exchange_rate = rate
+    pe.paid_amount = paid
+    pe.received_amount = received
+    # both sides are worth the same in the company currency, to the cent
+    pe.source_exchange_rate = 1 if led_ccy == base else flt(value / paid, 9)
+    pe.target_exchange_rate = 1 if to_ccy == base else flt(value / received, 9)
     pe.reference_no = reference
     pe.reference_date = nowdate()
     pe.remarks = note or "Wallet deposit"

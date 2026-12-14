@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom"
 import { History, Lock, Plus, Wallet } from "lucide-react"
 import FigIcon from "@/components/layout/auction-view/FigIcon"
 import walletIcon from "@/assets/auction/c-wallet.svg"
-import { useWallet, yenText, type Wallet as WalletData } from "@/api/payments"
+import { useWallet, yenLine, type Wallet as WalletData } from "@/api/payments"
 
 // 4 214 000 — small amounts such as 2000 are shown without the space.
 const spaced = (n: number) => (n < 10000 ? String(Math.round(n)) : Math.round(n).toLocaleString("en-US").replace(/,/g, " "))
@@ -27,7 +27,7 @@ function Balance({ wallet }: { wallet?: WalletData }) {
         </IconBox>
         <div className="min-w-0">
           <p className="whitespace-nowrap text-[26px] font-semibold leading-[40px] text-[#f0652e] md:text-[28px] xl:text-[34px]">{wallet ? `${spaced(wallet.available)} ${wallet.currency}` : DASH}</p>
-          {wallet && yenText(wallet, wallet.available) && <p className="text-[14px] leading-[18px] text-[#6b6b6b]">{yenText(wallet, wallet.available)}</p>}
+          {wallet && yenLine(wallet.available_yen, wallet.currency) && <p className="text-[14px] leading-[18px] text-[#6b6b6b]">{yenLine(wallet.available_yen, wallet.currency)}</p>}
           <p className="mt-[4px] text-[16px] font-semibold leading-[24px] xl:text-[19px] text-[#212123]">Wallet Balance</p>
         </div>
       </div>
@@ -40,7 +40,7 @@ function Balance({ wallet }: { wallet?: WalletData }) {
             {wallet ? `${spaced(wallet.on_hold)} ${wallet.currency}` : DASH}
             <Lock className="ml-3 mt-[2px] size-[14px] xl:ml-[22px] text-[#212123]" strokeWidth={1.6} />
           </p>
-          {wallet && yenText(wallet, wallet.on_hold) && <p className="text-[14px] leading-[18px] text-[#6b6b6b]">{yenText(wallet, wallet.on_hold)}</p>}
+          {wallet && yenLine(wallet.on_hold_yen, wallet.currency) && <p className="text-[14px] leading-[18px] text-[#6b6b6b]">{yenLine(wallet.on_hold_yen, wallet.currency)}</p>}
           <p className="mt-[4px] text-[16px] leading-[24px] xl:text-[19px] text-[#212123]">On-hold advances</p>
         </div>
       </div>
@@ -94,7 +94,7 @@ function Payments({ wallet }: { wallet?: WalletData }) {
           Total deposits:{" "}
           <span className="whitespace-nowrap text-[20px] font-semibold text-[#f0652e] sm:text-[22px]">{wallet ? `${wallet.total_deposits.toLocaleString("en-US")} ${wallet.currency}` : DASH}</span>
         </p>
-        {wallet && yenText(wallet, wallet.total_deposits) && <p className="text-[13px] text-[#6b6b6b]">{yenText(wallet, wallet.total_deposits)}</p>}
+        {wallet && yenLine(wallet.total_deposits_yen, wallet.currency) && <p className="text-[13px] text-[#6b6b6b]">{yenLine(wallet.total_deposits_yen, wallet.currency)}</p>}
       </div>
     </Card>
   )
