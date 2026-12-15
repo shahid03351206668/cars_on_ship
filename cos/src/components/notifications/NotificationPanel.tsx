@@ -97,7 +97,7 @@ export default function NotificationPanel({
                   key={tab.title}
                   type="button"
                   onClick={() => setActive(tab.title)}
-                  className={`relative shrink-0 whitespace-nowrap pb-[10px] text-[13px] text-[#212123] transition-opacity sm:text-[14px] ${
+                  className={`relative shrink-0 whitespace-nowrap pb-[10px] text-[12px] text-[#212123] transition-opacity sm:text-[13px] ${
                     on ? "font-semibold" : "opacity-60 hover:opacity-100"
                   }`}
                 >
@@ -123,7 +123,7 @@ export default function NotificationPanel({
           ) : shown.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-14">
               <span className="text-2xl">🔔</span>
-              <p className="text-[13px] text-[#656565]">No notifications</p>
+              <p className="text-[12px] text-[#656565]">No notifications</p>
             </div>
           ) : (
             shown.map((n) => (
@@ -135,9 +135,9 @@ export default function NotificationPanel({
                   n.link ? "cursor-pointer hover:bg-[#efefef]" : ""
                 }`}
               >
-                <p className="break-words text-[14px] font-medium leading-[22px] text-[#212123] sm:text-[16px]">{n.title}</p>
-                {n.description && <p className="break-words text-[13px] font-light leading-[22px] text-[#656565] sm:text-[14px]">{n.description}</p>}
-                <p className="text-[13px] leading-[22px] text-black sm:text-[14px]">
+                <p className="break-words text-[13px] font-medium leading-[20px] text-[#212123] sm:text-[14px]">{n.title}</p>
+                {n.description && <p className="break-words text-[12px] font-light leading-[20px] text-[#656565] sm:text-[13px]">{n.description}</p>}
+                <p className="text-[12px] leading-[20px] text-black sm:text-[13px]">
                   <span className="text-[#f0652e]">{formatNotificationTime(n.creation)}</span>
                 </p>
                 {/\bexpire/i.test(text(n)) && n.link && (
@@ -147,7 +147,7 @@ export default function NotificationPanel({
                       e.stopPropagation()
                       go(n.link as string)
                     }}
-                    className="mt-2 h-[27px] rounded-[6px] bg-[#f0652e] px-[18px] text-[12px] font-medium text-white transition-colors hover:bg-[#d9561f]"
+                    className="mt-2 h-[27px] rounded-[6px] bg-[#f0652e] px-[18px] text-[11px] font-medium text-white transition-colors hover:bg-[#d9561f]"
                   >
                     Renew
                   </button>
@@ -161,14 +161,14 @@ export default function NotificationPanel({
 
         {/* Footer */}
         <div className="relative flex h-[52px] shrink-0 items-center justify-center">
-          <button type="button" onClick={() => go(viewAllPath)} className="text-[15px] text-[#212123] transition-colors hover:text-[#f0652e] sm:text-[16px]">
+          <button type="button" onClick={() => go(viewAllPath)} className="text-[13px] text-[#212123] transition-colors hover:text-[#f0652e] sm:text-[14px]">
             View All
           </button>
           {visible.length > 0 && (
             <button
               type="button"
               onClick={() => setDismissed(new Set(items.map((i) => i.key)))}
-              className="absolute right-4 flex items-center gap-2 text-[12px] text-[#656565] transition-colors hover:text-[#f0652e] sm:right-5"
+              className="absolute right-4 flex items-center gap-2 text-[11px] text-[#656565] transition-colors hover:text-[#f0652e] sm:right-5"
             >
               Clear All
               <span className="flex size-5 items-center justify-center rounded-full border border-[#d4d4d8] bg-white">
