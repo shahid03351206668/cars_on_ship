@@ -12,9 +12,9 @@ import {
   markAllNotificationsSeen,
   getNotificationTitle,
   getNotificationDescription,
-  formatNotificationTime,
   type NotificationItem,
 } from '@/api/notifications'
+import NotificationPanel, { MARKET_PANEL_TABS, type PanelItem } from '@/components/notifications/NotificationPanel'
 import { getCosNotifications, markAllCosNotificationsRead, type CosNotification } from '@/api/cosNotifications'
 import { useAuthStore } from '@/store/auth'
 import { useLogoutConfirm } from '@/store/logoutConfirm'
@@ -155,79 +155,6 @@ function UnreadDropdown({ rooms, viewAllPath, onClose }: {
   )
 }
 
-// ─── Notification Dropdown ───────────────────────────────────────
-// Deliberately no unread dot / bold styling per row — same "keep it
-// simple, no read/unread visual" decision already applied on the full
-// Notifications page.
-interface BellItem {
-  key: string
-  title: string
-  description: string
-  creation: string
-  link?: string | null
-}
-
-function NotificationDropdown({
-  items,
-  isLoading,
-  viewAllPath,
-  onClose,
-}: {
-  items: BellItem[]
-  isLoading: boolean
-  viewAllPath: string
-  onClose: () => void
-}) {
-  const navigate = useNavigate()
-
-  return (
-    <div className="w-[min(92vw,340px)] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
-        <span className="text-sm font-semibold text-gray-900">Notifications</span>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-
-      <div className="max-h-80 overflow-y-auto divide-y divide-gray-50">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <div className="w-6 h-6 border-2 border-[#FC7844] border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 gap-2">
-            <span className="text-2xl">🔔</span>
-            <p className="text-xs text-gray-400">No unread notifications</p>
-          </div>
-        ) : (
-          items.map((n) => (
-            <div
-              key={n.key}
-              role={n.link ? 'button' : undefined}
-              onClick={n.link ? () => { navigate(n.link as string); onClose() } : undefined}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-left ${n.link ? 'cursor-pointer hover:bg-gray-50' : ''}`}
-            >
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-900 truncate">{n.title}</p>
-                <p className="text-xs text-gray-500 truncate">{n.description}</p>
-              </div>
-              <span className="text-[11px] text-gray-400 shrink-0">{formatNotificationTime(n.creation)}</span>
-            </div>
-          ))
-        )}
-      </div>
-
-      <div className="border-t border-gray-100">
-        <button
-          onClick={() => { navigate(viewAllPath); onClose() }}
-          className="w-full py-3 text-xs font-semibold text-[#FC7844] hover:bg-orange-50 transition-colors">
-          View all notifications →
-        </button>
-      </div>
-    </div>
-  )
-}
-
 // ─── Header ───────────────────────────────────────────────────
 type HeaderProps = {
   onLogoClick?: () => void
@@ -306,7 +233,7 @@ export default function Header({
   // seen. If it rendered straight from the queries, the list would always
   // look empty (the flip happens immediately on open) while the icon state
   // still updates right away.
-  const [displayedUnseen, setDisplayedUnseen] = useState<BellItem[]>([])
+  const [displayedUnseen, setDisplayedUnseen] = useState<PanelItem[]>([])
 
   const { mutate: markSeen } = useMutation({ mutationFn: markAllNotificationsSeen })
   const { mutate: markCosRead } = useMutation({ mutationFn: () => markAllCosNotificationsRead() })
@@ -318,21 +245,29 @@ export default function Header({
         const unseenActivity = notifications.filter((n) => !n.custom_seen)
         const unreadCos = cosNotifs.filter((n) => !n.is_read)
 
-        const snapshot: BellItem[] = [
-          ...unreadCos.map((n) => ({
+        // The latest notifications, each remembering whether it was still unseen at the moment the bell opened.
+        const snapshot: PanelItem[] = [
+          ...cosNotifs.map((n) => ({
             key: `cos-${n.name}`,
             title: n.title,
             description: n.message ?? '',
             creation: n.creation,
             link: n.link,
+            category: n.category,
+            type: n.notification_type,
+            unread: !n.is_read,
           })),
-          ...unseenActivity.map((n) => ({
+          ...notifications.map((n) => ({
             key: `log-${n.name}`,
             title: getNotificationTitle(n),
             description: getNotificationDescription(n),
             creation: n.creation,
+            category: 'Account & Security',
+            unread: !n.custom_seen,
           })),
-        ].sort((a, b) => b.creation.localeCompare(a.creation))
+        ]
+          .sort((x, y) => y.creation.localeCompare(x.creation))
+          .slice(0, 20)
         setDisplayedUnseen(snapshot)
 
         if (unseenActivity.length > 0) {
@@ -791,7 +726,8 @@ export default function Header({
                 style={{ position: 'fixed', top: dropdownPos.top, right: dropdownPos.right }}
                 className="z-50"
               >
-                <NotificationDropdown
+                <NotificationPanel
+                  tabs={MARKET_PANEL_TABS}
                   items={displayedUnseen}
                   isLoading={notifLoading || cosLoading}
                   viewAllPath={role === 'seller' ? '/seller/notifications' : '/buyer/notifications'}

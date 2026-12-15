@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react"
-import { useNavigate } from "react-router-dom"
-import { X } from "lucide-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   getCosNotifications,
   markAllCosNotificationsRead,
   useCosUnread,
-  type CosNotification,
 } from "@/api/cosNotifications"
-import { formatNotificationTime } from "@/api/notifications"
+import NotificationPanel, { type PanelItem, type PanelTab } from "./NotificationPanel"
+import { AUCTION_TABS, AUCTIONEER_TABS } from "./tabs"
 import { useAuthStore } from "@/store/auth"
 import NotificationUnseen from "../../assets/icons/Notification.svg"
 import NotificationSeen from "../../assets/icons/Notification2.svg"
@@ -16,7 +14,10 @@ import NotificationSeen from "../../assets/icons/Notification2.svg"
 // The header bell of the Auction User and the Auctioneer. It works like the Buyer / Seller bell: the dot shows while
 // something is unread; opening the bell lists what is new and marks it all as seen, so the dot goes away.
 export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
-  const navigate = useNavigate()
+  const panelTabs: PanelTab[] = (viewAllPath.startsWith("/auctioneer") ? AUCTIONEER_TABS : AUCTION_TABS).map((t) => ({
+    title: t.title,
+    match: (i) => t.match({ category: i.category ?? "", notification_type: i.type ?? "" } as never),
+  }))
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user?.name) ?? ""
   const { data: unreadCount = 0 } = useCosUnread()
@@ -30,8 +31,9 @@ export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
   const markAll = useMutation({ mutationFn: () => markAllCosNotificationsRead() })
 
   const [open, setOpen] = useState(false)
-  // what the list shows: the unread ones at the moment the bell was opened (they are marked seen right away)
-  const [shown, setShown] = useState<CosNotification[]>([])
+  // what the list shows: the latest ones, each remembering if it was unread at the moment the bell was opened (they are
+  // marked seen right away)
+  const [shown, setShown] = useState<PanelItem[]>([])
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -51,7 +53,18 @@ export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
   const toggle = () => {
     if (open) return setOpen(false)
     const unread = (bell.data ?? []).filter((n) => !n.is_read)
-    setShown(unread)
+    setShown(
+      (bell.data ?? []).map((n) => ({
+        key: n.name,
+        title: n.title,
+        description: n.message ?? "",
+        creation: n.creation,
+        link: n.link,
+        category: n.category,
+        type: n.notification_type,
+        unread: !n.is_read,
+      }))
+    )
     setOpen(true)
     if (unreadCount > 0 || unread.length > 0) {
       queryClient.setQueryData(["cos-notifications-unread"], { count: 0, by_category: {} })
@@ -65,11 +78,6 @@ export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
     }
   }
 
-  const go = (to: string) => {
-    setOpen(false)
-    navigate(to)
-  }
-
   return (
     <div ref={ref} className="relative shrink-0">
       <button type="button" onClick={toggle} className="relative flex h-9 w-8 items-center justify-center rounded-[10px] transition-colors hover:bg-muted md:h-[37px] md:w-9" aria-label="Notifications" aria-expanded={open}>
@@ -77,45 +85,8 @@ export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(92vw,340px)] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl">
-          <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-4 py-3">
-            <span className="text-sm font-semibold text-gray-900">Notifications</span>
-            <button type="button" onClick={() => setOpen(false)} className="text-gray-400 transition-colors hover:text-gray-600" aria-label="Close">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="max-h-80 divide-y divide-gray-50 overflow-y-auto">
-            {bell.isLoading ? (
-              <div className="flex items-center justify-center py-10">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#FC7844] border-t-transparent" />
-              </div>
-            ) : shown.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-2 py-10">
-                <span className="text-2xl">🔔</span>
-                <p className="text-xs text-gray-400">No unread notifications</p>
-              </div>
-            ) : (
-              shown.map((n) => (
-                <div
-                  key={n.name}
-                  role={n.link ? "button" : undefined}
-                  onClick={n.link ? () => go(n.link as string) : undefined}
-                  className={`flex w-full items-center gap-3 px-4 py-3 text-left ${n.link ? "cursor-pointer hover:bg-gray-50" : ""}`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-gray-900">{n.title}</p>
-                    <p className="truncate text-xs text-gray-500">{n.message ?? ""}</p>
-                  </div>
-                  <span className="shrink-0 text-[11px] text-gray-400">{formatNotificationTime(n.creation)}</span>
-                </div>
-              ))
-            )}
-          </div>
-          <div className="border-t border-gray-100">
-            <button type="button" onClick={() => go(viewAllPath)} className="w-full py-3 text-xs font-semibold text-[#FC7844] transition-colors hover:bg-orange-50">
-              View all notifications →
-            </button>
-          </div>
+        <div className="absolute right-0 top-full z-50">
+          <NotificationPanel items={shown} isLoading={bell.isLoading} tabs={panelTabs} viewAllPath={viewAllPath} onClose={() => setOpen(false)} />
         </div>
       )}
     </div>
