@@ -174,6 +174,8 @@ function InboxItem({
 export default function BuyerMessages() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  // The same page is the Auction User's Messages (/auction/messages): no buyer-only links there.
+  const inAuction = window.location.pathname.startsWith("/auction");
 
   const roomIdFromUrl = searchParams.get("room");
   const sellerFromUrl = searchParams.get("seller");
@@ -608,7 +610,7 @@ export default function BuyerMessages() {
               <p className="text-xs text-gray-400">
                 {sidebarTab === "deals"
                   ? "No active deals yet."
-                  : "No conversations yet. Message a seller from My Offers."}
+                  : inAuction ? "No conversations yet." : "No conversations yet. Message a seller from My Offers."}
               </p>
             </div>
           ) : (
@@ -839,15 +841,17 @@ export default function BuyerMessages() {
         <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-[#EBEBEB] gap-4">
           <span className="text-[36px] sm:text-5xl lg:text-6xl">💬</span>
           <p className="text-gray-500 font-medium text-base sm:text-lg">Select a conversation</p>
-          <p className="text-sm sm:text-base text-gray-400">
-            Or message a seller from{" "}
-            <button
-              className="text-[#FC7844] underline"
-              onClick={() => navigate("/buyer/myoffer")}
-            >
-              My Offers
-            </button>
-          </p>
+          {!inAuction && (
+            <p className="text-sm sm:text-base text-gray-400">
+              Or message a seller from{" "}
+              <button
+                className="text-[#FC7844] underline"
+                onClick={() => navigate("/buyer/myoffer")}
+              >
+                My Offers
+              </button>
+            </p>
+          )}
         </div>
       )}
     </div>

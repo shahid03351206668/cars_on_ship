@@ -19,7 +19,6 @@ import CarTracking from "../../../assets/icons/CarTracking.svg"
 import RecentViewCars from "../../../assets/icons/RecentViewCars.svg"
 import SavedCars from "../../../assets/icons/SavedCars.svg"
 import ProfileIcon from "../../../assets/icons/Profile.svg"
-import WalletIcon from "../../../assets/icons/Wallet.svg"
 
 
 function SvgIcon({
@@ -111,11 +110,6 @@ export default function BuyerLayout() {
         icon: <Layers className="w-[18px] h-[18px]" />,
         url: "#",
         children: [
-          {
-            label: "Wallet / Payments",
-            url: "/buyer/wallet",
-            icon: <SvgIcon src={WalletIcon} alt="wallet" size={16} />,
-          },
           {
             label: "Help & Support",
             url: "/buyer/help-support",

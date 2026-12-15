@@ -13,7 +13,6 @@ import type { ParsedVehicleSearch } from "@/lib/parseVehicleSearch"
 import myTracking from "../../assets/icons/MyTracking.svg"
 import Mail from "../../assets/icons/Mail.svg"
 import Offers from "../../assets/icons/Offers.svg"
-import WalletBalance from "../../assets/icons/WalletBalance.svg"
 
 // ─── Types ────────────────────────────────────────────────────
 interface SellerOffersCount { total: number }
@@ -261,23 +260,6 @@ export default function SalerHome() {
                 </tr>
               </tbody>
             </table>
-          </div>
-
-          {/* Wallet Balance */}
-          <div
-            onClick={() => navigate('/seller/wallet')}
-            className="flex flex-col gap-2 p-4 bg-white border rounded-lg border-border justify-between h-[200px] cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
-          >
-            <div className="flex items-center gap-2">
-              <div className="flex items-center justify-center w-[47px] h-[47px] bg-[#F4F4F4] rounded-xl shrink-0">
-                <img src={WalletBalance} alt="walletbalance" />
-              </div>
-              <span className="text-[14px] text-muted-foreground font-semibold">Wallet Balance</span>
-            </div>
-            <div className="mt-1">
-              <div className="text-[30px] font-bold text-foreground leading-none">PKR 0</div>
-              <div className="text-[14px] text-muted-foreground mt-1 font-semibold">Available Balance</div>
-            </div>
           </div>
 
         </div>

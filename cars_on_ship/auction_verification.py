@@ -4,9 +4,9 @@ An Ad shows "Verified" when `verified_auction_sheet` is ticked. It gets ticked i
 
   * API: the seller found the car in Add Car by auction house + date + lot number and the auction service holds that
     lot's auction sheet. `claim_api_verification` checks that again on the server, then ticks it. Free.
-  * Paid: the seller ticks the box on an ordinary ad. The verification fee (1500 by default) is HELD in their wallet the
-    same way a bid's share is (see deposits._hold). If the free wallet money is short, the seller transfers the
-    difference to one of our accounts and attaches the proof, which makes a Draft Payment Entry for the accounts team.
+  * Paid: the seller ticks the box on an ordinary ad. The verification fee (1500 by default) is never taken from the
+    wallet: the seller always transfers the whole fee to one of our accounts and attaches the proof, which makes a Draft
+    Payment Entry for the accounts team (the fee stays held against that entry, see deposits._hold).
     The ad is then "Pending"; our team checks the auction report and ticks the box (Desk), which makes it "Verified".
     A fee on a Pending or Verified ad stays held; if the team sets the status to "Rejected" the fee is released.
 
@@ -70,8 +70,8 @@ def _own_ad(name):
 
 @frappe.whitelist()
 def get_quote():
-    """What the verification fee is and how the wallet stands, for the popup: `shortfall` is what must still be
-    transferred (0 when the free wallet balance covers the fee)."""
+    """What the verification fee is, for the popup. `shortfall` is what must be transferred: always the whole fee (the
+    wallet is not used for it)."""
     user = _login()
     balance = deposits._balance(get_customer(user))
     held = deposits._hold(user)
@@ -83,14 +83,14 @@ def get_quote():
         "balance": balance,
         "held": held,
         "available": available,
-        "shortfall": max(0, math.ceil(amount - available)),
+        "shortfall": math.ceil(amount),
     }
 
 
 @frappe.whitelist()
 def request_verification(ad=None, mode=None, receipt=None):
-    """The seller asks for their ad's auction sheet to be verified. Holds the fee in their wallet; when the wallet is
-    short, `mode` + `receipt` (the proof of the transfer) make a Draft Payment Entry for the shortfall."""
+    """The seller asks for their ad's auction sheet to be verified. `mode` + `receipt` (the proof of the transfer of the
+    whole fee) make a Draft Payment Entry for the accounts team; nothing is taken from the wallet."""
     user = _login()
     row = _own_ad(ad)
     if row.verified_auction_sheet or row.verification_status in HOLDING:
@@ -100,15 +100,14 @@ def request_verification(ad=None, mode=None, receipt=None):
     entry = ""
     frappe.db.savepoint("cos_verification")
     try:
-        if quote["shortfall"] > 0:
-            entry = deposits.submit_manual_deposit(
-                mode=mode,
-                amount=quote["shortfall"],
-                receipt=receipt,
-                reference=f"ASV-{ad}-{frappe.generate_hash(length=6).upper()}",
-                note=f"For the auction sheet verification of ad {ad}.",
-                amount_currency=deposits.company_currency(),
-            )["name"]
+        entry = deposits.submit_manual_deposit(
+            mode=mode,
+            amount=quote["shortfall"],
+            receipt=receipt,
+            reference=f"ASV-{ad}-{frappe.generate_hash(length=6).upper()}",
+            note=f"For the auction sheet verification of ad {ad}.",
+            amount_currency=deposits.company_currency(),
+        )["name"]
         frappe.db.set_value(
             "Ad",
             ad,

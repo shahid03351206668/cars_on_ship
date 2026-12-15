@@ -258,6 +258,7 @@ function AppRoot() {
         <Route path="winning-bids/:id" element={<AuctionWinningBid />} />
         <Route path="favorites" element={<AuctionFavorites />} />
         <Route path="wallet" element={<AuctionWallet />} />
+        <Route path="messages" element={<div className="flex h-full flex-col"><BuyerMessages /></div>} />
         <Route path="payments" element={<AuctionPayments />} />
         <Route path="account-report" element={<AuctionAccountReport />} />
         <Route path="help-support" element={<AuctionHelpSupport />} />

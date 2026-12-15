@@ -69,6 +69,7 @@ const RAIL_BOTTOM: RailItem[] = [
 // ── Open: icons with labels, grouped ─────────────────────────────────────
 const MAIN: RailItem[] = [
   { label: "Dashboard", url: "/auction", end: true, icon: ICON.dashboard },
+  { label: "Messages", url: "/auction/messages", icon: ICON.messages },
   { label: "Recently Watched", url: "/auction/recently-watched", icon: ICON.recently },
   { label: "My Favorite Cars", url: "/auction/favorites", icon: ICON.favorites },
   { label: "My Tracking", url: "/auction/tracking", icon: ICON.tracking },

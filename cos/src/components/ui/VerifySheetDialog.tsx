@@ -8,15 +8,14 @@ const MAX_PROOF_FILES = 5
 const MAX_PROOF_SIZE = 5 * 1024 * 1024
 
 export interface VerificationPayment {
-  mode?: string // the account paid into (only when the wallet was short)
+  mode: string // the account paid into
   files: File[] // the proof of that transfer
 }
 
 const money = (n: number, currency: string) => `${currency} ${Math.round(n).toLocaleString()}`
 
 // Shown when a seller saves an ad with "Verified Auction Sheet" ticked (and the car did not come from the auction
-// service). The fee is held in their wallet; if the free balance is short, they pick the account they transferred the
-// difference to and attach the proof.
+// service). The wallet is not used: they pick the account they transferred the whole fee to and attach the proof.
 export default function VerifySheetDialog({
   open,
   busy,
@@ -37,8 +36,7 @@ export default function VerifySheetDialog({
 
   const quote = quoteQuery.data
   const modes = optionsQuery.data?.modes ?? []
-  const needsTransfer = !!quote && quote.shortfall > 0
-  const ready = !!quote && (!needsTransfer || (!!mode && files.length > 0))
+  const ready = !!quote && !!mode && files.length > 0
 
   const addFiles = (list: FileList | null) => {
     if (!list) return
@@ -100,28 +98,13 @@ export default function VerifySheetDialog({
                   <span>Verification fee</span>
                   <span className="font-semibold">{money(quote.fee, quote.currency)}</span>
                 </div>
-                <div className="mt-1.5 flex justify-between">
-                  <span>Free in your wallet</span>
-                  <span className="font-semibold">{money(Math.max(quote.available, 0), quote.currency)}</span>
-                </div>
-                {needsTransfer && (
-                  <div className="mt-1.5 flex justify-between text-[#B3261E]">
-                    <span>Still to transfer</span>
-                    <span className="font-semibold">{money(quote.shortfall, quote.currency)}</span>
-                  </div>
-                )}
               </div>
 
-              {!needsTransfer ? (
-                <p className="text-sm text-gray-600">
-                  Your wallet covers the fee. {money(quote.fee, quote.currency)} will be held from your wallet while we verify the sheet. If
-                  we cannot verify it, the amount is released back to you.
-                </p>
-              ) : (
+              {(
                 <>
                   <p className="text-sm text-gray-600">
-                    Your wallet is short. Transfer <span className="font-semibold">{money(quote.shortfall, quote.currency)}</span> to one of
-                    these accounts, then attach a screenshot of the payment. The fee is held from your wallet once our accounts team confirms it.
+                    Transfer <span className="font-semibold">{money(quote.shortfall, quote.currency)}</span> to one of these accounts, then
+                    attach a screenshot of the payment. Our accounts team confirms it and then checks your auction sheet.
                   </p>
 
                   <div className="space-y-2">
@@ -190,11 +173,11 @@ export default function VerifySheetDialog({
             <button
               type="button"
               disabled={!ready || busy}
-              onClick={() => onConfirm({ mode: needsTransfer ? mode : undefined, files: needsTransfer ? files : [] })}
+              onClick={() => onConfirm({ mode, files })}
               className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-[#FC7844] text-sm font-semibold text-white transition-colors hover:bg-[#E8632F] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              {needsTransfer ? "Submit proof & save ad" : "Pay from wallet & save ad"}
+              Submit proof & save ad
             </button>
           </div>
         </div>
