@@ -4,6 +4,7 @@ import {
   getCosNotifications,
   markAllCosNotificationsRead,
   useCosUnread,
+  type CosNotification,
 } from "@/api/cosNotifications"
 import NotificationPanel, { type PanelItem, type PanelTab } from "./NotificationPanel"
 import { AUCTION_TABS, AUCTIONEER_TABS } from "./tabs"
