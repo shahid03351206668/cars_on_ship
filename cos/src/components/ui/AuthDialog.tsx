@@ -104,7 +104,7 @@ export default function AuthDialog({ onClose, loginImage, redirectTo }: AuthDial
                 {!isRegister && <div className="absolute inset-0 bg-black/30" />}
                 {!isRegister && <div className="absolute text-white bottom-6 left-6 right-6">
                   <h3 className="text-xl font-semibold">
-                    {type === "login" ? "Sign in to continue" : "Join us today"}
+                    {type === "login" ? "Login to continue" : "Join us today"}
                   </h3>
                   <p className="mt-2 text-sm text-white/80">
                     {type === "login"
@@ -139,7 +139,7 @@ export default function AuthDialog({ onClose, loginImage, redirectTo }: AuthDial
                         onClick={() => setType("login")}
                         className="font-semibold text-[#FC7844] hover:underline"
                       >
-                        Sign in
+                        Login
                       </button>
                     </>
                   )}

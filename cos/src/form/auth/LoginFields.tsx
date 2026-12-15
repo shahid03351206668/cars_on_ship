@@ -64,7 +64,7 @@ export default function LoginFields({ redirectTo, onSuccess }: { redirectTo?: st
           {reset.isPending ? "Sending…" : "Send reset link"}
         </Button>
         <button type="button" onClick={() => { setForgot(false); reset.reset(); }} className="text-sm text-gray-600 hover:text-[#FC7844]">
-          Back to sign in
+          Back to login
         </button>
       </form>
     );
@@ -108,9 +108,13 @@ export default function LoginFields({ redirectTo, onSuccess }: { redirectTo?: st
         </p>
       )}
 
-      <Button type="submit" disabled={isPending} className="w-full mt-1 bg-[#FC7844] hover:bg-[#FC7844]/90 text-white">
-        {isPending ? "Signing in…" : "Sign In"}
-      </Button>
+      <button
+        type="submit"
+        disabled={isPending}
+        className="mx-auto mt-3 h-[44px] w-full max-w-[210px] rounded-[8px] bg-[#f0652e] text-[15px] font-normal tracking-[0.02em] text-white transition-colors hover:bg-[#d9561f] disabled:opacity-60"
+      >
+        {isPending ? "Logging in…" : "Login"}
+      </button>
     </form>
   );
 }
