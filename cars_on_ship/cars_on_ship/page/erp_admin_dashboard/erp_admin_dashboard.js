@@ -15,20 +15,21 @@ class ErpAdminDashboard {
 	make_style() {
 		if ($("#erp-admin-dashboard-style").length) return;
 		$(`<style id="erp-admin-dashboard-style">
-			.ead-bar { background: #fff; border-radius: 10px; padding: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+			.ead-wrap { background: #eceef1; border-radius: 14px; padding: 16px; }
+			.ead-bar { background: #fff; border: 1px solid #e1e3e8; border-radius: 12px; padding: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 			.ead-search { flex: 1 1 280px; position: relative; }
-			.ead-search input { width: 100%; height: 38px; border: 1px solid #e4e4e4; border-radius: 8px; padding: 0 38px 0 14px; font-size: 13px; background: #fafafa; }
+			.ead-search input { width: 100%; height: 38px; border: 1px solid #d9dce1; border-radius: 8px; padding: 0 38px 0 14px; font-size: 13px; background: #fff; }
 			.ead-search svg { position: absolute; right: 12px; top: 11px; width: 16px; height: 16px; stroke: #656565; fill: none; }
 			.ead-date { width: 160px; }
 			.ead-date .form-group { margin: 0; }
-			.ead-date input { height: 38px; border-radius: 8px; background: #fff; border: 1px solid #e4e4e4; }
+			.ead-date input { height: 38px; border-radius: 8px; background: #fff; border: 1px solid #d9dce1; }
 			.ead-clear { font-size: 12px; color: #656565; cursor: pointer; background: none; border: 0; }
 			.ead-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 			@media (max-width: 1400px) { .ead-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 			@media (max-width: 1100px) { .ead-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 			@media (max-width: 800px) { .ead-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 			@media (max-width: 480px) { .ead-grid { grid-template-columns: 1fr; } }
-			.ead-card { background: #fff; border-radius: 10px; min-height: 92px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+			.ead-card { background: #fff; border: 1px solid #e1e3e8; border-radius: 12px; min-height: 100px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(20,24,40,.08); }
 			.ead-title { font-size: 14px; font-weight: 600; line-height: 1.25; }
 			.ead-sub { font-size: 11px; color: #656565; margin-top: 3px; }
 			.ead-value { font-size: 22px; font-weight: 700; color: #212123; text-align: right; line-height: 1.1; margin-top: 8px; }
@@ -37,6 +38,7 @@ class ErpAdminDashboard {
 	}
 
 	make_filters() {
+		this.$wrap = $('<div class="ead-wrap"></div>').appendTo(this.$body);
 		this.$bar = $(`<div class="ead-bar">
 			<div class="ead-search">
 				<input type="text" placeholder="${__("Search Car, Lot ID, Chassis No, Bidder")}">
@@ -45,8 +47,8 @@ class ErpAdminDashboard {
 			<div class="ead-date ead-from"></div>
 			<div class="ead-date ead-to"></div>
 			<button class="ead-clear">${__("Clear")}</button>
-		</div>`).appendTo(this.$body);
-		this.$grid = $('<div class="ead-grid"></div>').appendTo(this.$body);
+		</div>`).appendTo(this.$wrap);
+		this.$grid = $('<div class="ead-grid"></div>').appendTo(this.$wrap);
 
 		this.$search = this.$bar.find(".ead-search input");
 		let timer;
