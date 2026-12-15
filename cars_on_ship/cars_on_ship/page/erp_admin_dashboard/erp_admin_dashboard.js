@@ -21,7 +21,9 @@ class ErpAdminDashboard {
 			.ead-search input { width: 100%; height: 38px; border: 1px solid #d9dce1; border-radius: 8px; padding: 0 38px 0 14px; font-size: 13px; background: #fff; }
 			.ead-search svg { position: absolute; right: 12px; top: 11px; width: 16px; height: 16px; stroke: #656565; fill: none; }
 			.ead-date { width: 160px; }
-			.ead-date .form-group { margin: 0; }
+			.ead-date .frappe-control, .ead-date .form-group { margin: 0 !important; }
+			.ead-date .clearfix, .ead-date .control-label, .ead-date .help-box { display: none !important; }
+			.ead-bar > * { margin: 0; align-self: center; }
 			.ead-date input { height: 38px; border-radius: 8px; background: #fff; border: 1px solid #d9dce1; }
 			.ead-clear { font-size: 12px; color: #656565; cursor: pointer; background: none; border: 0; }
 			.ead-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
