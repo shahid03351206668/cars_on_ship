@@ -525,7 +525,7 @@ export default function BuyerHome() {
           </div>
         </div>
 
-        <div className="relative flex flex-col gap-4 dwide:h-[calc(100dvh-120px)] dwide:min-h-[560px] dwide:flex-row">
+        <div className="relative flex flex-col gap-4 dwide:h-[calc(100dvh-120px)] dwide:min-h-[1130px] dwide:flex-row">
 
           {mobileFiltersOpen && (
             <div
