@@ -647,7 +647,7 @@ export default function BuyerHome() {
             </div>
 
             {/* On desktop only this list scrolls; the filters panel and the tabs row stay where they are. */}
-            <div className="flex-1 dwide:min-h-0 dwide:overflow-y-auto">
+            <div className="flex-1 dwide:min-h-0 dwide:overflow-y-auto dwide:pr-2 [scrollbar-width:thin] [scrollbar-color:#FC7844_#E5E7EB] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:rounded-sm [&::-webkit-scrollbar-track]:bg-[#E5E7EB] [&::-webkit-scrollbar-thumb]:rounded-sm [&::-webkit-scrollbar-thumb]:bg-[#FC7844] [&::-webkit-scrollbar-thumb:hover]:bg-[#e86a35]">
 
               {contentTab === "Latest Cars" && (
                 <>
