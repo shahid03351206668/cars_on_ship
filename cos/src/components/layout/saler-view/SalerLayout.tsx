@@ -132,6 +132,11 @@ export default function SalerLayout() {
         section: true,
         children: [
           {
+            label: 'Wallet / Payments',
+            url: '/seller/wallet',
+            icon: <SvgIcon src={WalletIcon} alt="wallet" />,
+          },
+          {
             label: 'Advance Received',
             url: '/seller/advance-received',
             icon: <SvgIcon src={WalletIcon} alt="advance received" />,
