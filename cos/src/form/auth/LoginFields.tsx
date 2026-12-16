@@ -4,7 +4,6 @@ import toast from "react-hot-toast";
 import { requestPasswordReset } from "../../api/auth";
 import { Input } from "../../components/ui/input";
 import PasswordInput from "../../components/ui/PasswordInput";
-import { Button } from "../../components/ui/button";
 import { useLogin } from "../../hooks/useAuth";
 
 const fieldInputClass =
@@ -60,9 +59,13 @@ export default function LoginFields({ redirectTo, onSuccess }: { redirectTo?: st
             Check your email for the reset link.
           </p>
         )}
-        <Button type="submit" disabled={reset.isPending} className="w-full mt-1 bg-[#FC7844] hover:bg-[#FC7844]/90 text-white">
+        <button
+          type="submit"
+          disabled={reset.isPending}
+          className="mx-auto mt-3 h-[44px] w-full max-w-[210px] rounded-[8px] bg-[#f0652e] text-[15px] font-normal tracking-[0.02em] text-white transition-colors hover:bg-[#d9561f] disabled:opacity-60"
+        >
           {reset.isPending ? "Sending…" : "Send reset link"}
-        </Button>
+        </button>
         <button type="button" onClick={() => { setForgot(false); reset.reset(); }} className="text-sm text-gray-600 hover:text-[#FC7844]">
           Back to login
         </button>
