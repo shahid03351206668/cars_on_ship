@@ -8,10 +8,14 @@ import { type CarFilters, applyCarFilters } from "../../lib/carFilters"
 import { useAds, useVehicleStatuses } from "../../hooks/useVehicles"
 import { paramFromStatus, statusFromParam } from "../../lib/vehicleStatus"
 import type { Ad } from "../../api/vehicles"
-import { fetchAPIAuthPost, fetchFavoriteAds, type FavoriteAdResponse } from "../../api/vehicles"
+import { fetchAPIAuthPost, fetchFavoriteAds, getAdsByIds, getSoldAds, type FavoriteAdResponse } from "../../api/vehicles"
+import { useRecentlyWatched } from "../../store/useRecentlyWatched"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useMoney } from "@/lib/useMoney"
+
+const CONTENT_TABS = ["Latest Cars", "Recently Watched", "Favorite Cars", "Sold Cars"] as const
+type ContentTab = typeof CONTENT_TABS[number]
 
 // ─── Main Component ───────────────────────────────────────────
 
@@ -56,10 +60,12 @@ export default function BrowseCarsPage() {
     ...(carFilters.mileageTo   ? { mileageTo:   carFilters.mileageTo   } : {}),
   }), [advancedFilters, carFilters.priceFrom, carFilters.priceTo, carFilters.mileageFrom, carFilters.mileageTo])
 
-  const { data: ads = [], isLoading } = useAds(apiFilters)
+  const [activeTab, setActiveTab] = useState<ContentTab>("Latest Cars")
+
+  const { data: latestAds = [], isLoading: latestLoading } = useAds(apiFilters)
 
   // ── Client-side filter for make/model/year/gearbox/bodyType ──
-  const filteredAds = useMemo(() => applyCarFilters(ads, carFilters), [ads, carFilters])
+  const latestFiltered = useMemo(() => applyCarFilters(latestAds, carFilters), [latestAds, carFilters])
 
   const { data: favoriteAds = [] } = useQuery<FavoriteAdResponse[]>({
     queryKey: ["favoriteAds"],
@@ -71,6 +77,38 @@ export default function BrowseCarsPage() {
     () => new Set(favoriteAds.map((fav) => fav.ad)),
     [favoriteAds]
   )
+
+  // The other tabs load their own lists, the same way the Buyer home does.
+  const watchedIds = useRecentlyWatched((st) => st.adIds)
+  const { data: recentAds = [], isLoading: recentLoading } = useQuery({
+    queryKey: ["recentlyWatched", watchedIds],
+    queryFn: () => getAdsByIds(watchedIds),
+    enabled: activeTab === "Recently Watched" && watchedIds.length > 0,
+    staleTime: 1000 * 60 * 5,
+  })
+  const { data: favAds = [], isLoading: favLoading } = useQuery({
+    queryKey: ["favoriteAdsFull", [...favoriteAdIds].join(",")],
+    queryFn: () => getAdsByIds([...favoriteAdIds]),
+    enabled: activeTab === "Favorite Cars" && favoriteAdIds.size > 0,
+    staleTime: 1000 * 60 * 5,
+  })
+  const { data: soldAds = [], isLoading: soldLoading } = useQuery({
+    queryKey: ["soldAds"],
+    queryFn: getSoldAds,
+    enabled: activeTab === "Sold Cars",
+    staleTime: 1000 * 60 * 5,
+  })
+
+  const filteredAds =
+    activeTab === "Recently Watched" ? recentAds
+    : activeTab === "Favorite Cars" ? favAds
+    : activeTab === "Sold Cars" ? soldAds
+    : latestFiltered
+  const isLoading =
+    activeTab === "Recently Watched" ? recentLoading
+    : activeTab === "Favorite Cars" ? favLoading
+    : activeTab === "Sold Cars" ? soldLoading
+    : latestLoading
 
   const { mutate: toggleFavorite, isPending } = useMutation({
     mutationFn: async ({ adName }: { adName: string }) =>
@@ -195,7 +233,7 @@ export default function BrowseCarsPage() {
   }
 
   return (
-    <div data-fill-page className="relative flex flex-1 bg-[#F4F4F4] overflow-x-hidden">
+    <div data-fill-page data-fixed-page className="relative flex min-h-[420px] flex-1 bg-[#F4F4F4] overflow-x-hidden">
 
       {/* Backdrop — only below 2xl, only while the drawer is open */}
       {mobileFiltersOpen && (
@@ -266,7 +304,20 @@ export default function BrowseCarsPage() {
                 <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#FC7844]" />
               )}
             </button>
-            <p className="text-[16px] sm:text-[18px] font-semibold text-gray-800 truncate"></p>
+            {/* Same tabs as the Buyer home. */}
+            <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {CONTENT_TABS.map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2.5 text-xs font-medium transition-all sm:px-4 ${
+                    activeTab === tab ? "bg-gray-900 text-white" : "bg-white text-gray-900 hover:bg-gray-100"
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
           </div>
           <CarFilterBar carFilters={carFilters} setCarFilters={setCarFilters} />
         </div>
@@ -294,8 +345,8 @@ export default function BrowseCarsPage() {
         </div>
 
         {/* Table Container */}
-        <div className="flex flex-1 flex-col px-3 sm:px-6 pb-6 overflow-y-auto">
-          <div className="flex flex-1 shrink-0 flex-col overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl">
+        <div className="flex min-h-0 flex-1 flex-col px-3 sm:px-6 pb-6">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl">
             {isLoading ? (
               <div className="flex flex-1 min-h-[16rem] flex-col items-center justify-center gap-3">
                 <div className="w-8 h-8 border-4 border-[#FC7844] border-t-transparent rounded-full animate-spin" />
@@ -307,23 +358,15 @@ export default function BrowseCarsPage() {
                 <p className="text-xs text-gray-400">Try adjusting your filters.</p>
               </div>
             ) : (
-              // Horizontal scroll wrapper: DataTable's columns (Photo, ETA,
-              // Year, Mileage, Save, Price) don't have a mobile-specific
-              // layout, so on narrow screens the table itself scrolls
-              // sideways within this rounded card instead of forcing the
-              // whole page wider. min-w-full + inline-block lets the table
-              // report its natural (wider-than-viewport) width so the
-              // scrollbar appears correctly.
-              <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
-                <div className="min-w-[640px]">
-                  <DataTable
-                    columns={CAR_COLUMNS}
-                    data={formattedAds}
-                    defaultPageSize={10}
-                    onRowClick={(car) => navigate(`/buyer/car/${car.id}`)}
-                  />
-                </div>
-              </div>
+              // The rows scroll inside the card (header and pagination stay put); on narrow screens the
+              // table also scrolls sideways inside it instead of widening the page.
+              <DataTable
+                fillHeight
+                columns={CAR_COLUMNS}
+                data={formattedAds}
+                defaultPageSize={20}
+                onRowClick={(car) => navigate(`/buyer/car/${car.id}`)}
+              />
             )}
           </div>
         </div>

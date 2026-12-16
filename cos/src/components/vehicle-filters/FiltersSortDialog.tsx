@@ -288,8 +288,11 @@ export default function FiltersSortDialog({
 
   if (!open) return null
 
+  // City is only offered (and applied) while a "Landed" status is ticked.
+  const showCity = filters.vehicleStatuses.some((st) => /land/i.test(st))
+
   const handleApply = () => {
-    onSearch(filters as Partial<AdvancedFilters>)
+    onSearch((showCity ? filters : { ...filters, fromCity: "", toCity: "" }) as Partial<AdvancedFilters>)
     onClose()
   }
 
@@ -577,31 +580,33 @@ export default function FiltersSortDialog({
             </div>
           </AccordionSection>
 
-          <AccordionSection
-            title="City" summary={citySummary}
-            isOpen={openSections.has("city")} onToggle={() => toggleSection("city")}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <LabeledSearchableSelect
-                label="From City"
-                value={filters.fromCity}
-                onChange={(v) => set("fromCity", v)}
-                placeholder={!filters.fromCountry ? "Select country first" : "Origin City"}
-                options={fromCityOptions}
-                disabled={!filters.fromCountry || fromCitiesLoading}
-                loading={fromCitiesLoading}
-              />
-              <LabeledSearchableSelect
-                label="To City"
-                value={filters.toCity}
-                onChange={(v) => set("toCity", v)}
-                placeholder={!filters.toCountry ? "Select country first" : "Destination City"}
-                options={toCityOptions}
-                disabled={!filters.toCountry || toCitiesLoading}
-                loading={toCitiesLoading}
-              />
-            </div>
-          </AccordionSection>
+          {showCity && (
+            <AccordionSection
+              title="City" summary={citySummary}
+              isOpen={openSections.has("city")} onToggle={() => toggleSection("city")}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <LabeledSearchableSelect
+                  label="From City"
+                  value={filters.fromCity}
+                  onChange={(v) => set("fromCity", v)}
+                  placeholder={!filters.fromCountry ? "Select country first" : "Origin City"}
+                  options={fromCityOptions}
+                  disabled={!filters.fromCountry || fromCitiesLoading}
+                  loading={fromCitiesLoading}
+                />
+                <LabeledSearchableSelect
+                  label="To City"
+                  value={filters.toCity}
+                  onChange={(v) => set("toCity", v)}
+                  placeholder={!filters.toCountry ? "Select country first" : "Destination City"}
+                  options={toCityOptions}
+                  disabled={!filters.toCountry || toCitiesLoading}
+                  loading={toCitiesLoading}
+                />
+              </div>
+            </AccordionSection>
+          )}
 
           <AccordionSection
             title="Port" summary={portSummary}

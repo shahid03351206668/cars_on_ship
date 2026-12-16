@@ -470,6 +470,10 @@ const { data: fromPortsData,   isLoading: fromPortsLoading } = usePorts(filters.
 
   const reset = () => setFilters(EMPTY_FILTERS)
 
+  // The City section only makes sense for cars that have already landed, so it shows only while a "Landed" status is ticked.
+  const showCity = filters.vehicleStatuses.some((st) => /land/i.test(st))
+  const applyFilters = () => onSearch(showCity ? filters : { ...filters, fromCity: "", toCity: "" })
+
   // ── Option arrays ─────────────────────────────────────────────
   const yearOptions = (years ?? []).map((y) => ({
     value: String(y.year),
@@ -606,18 +610,8 @@ const fromPortOptions = (fromPortsData ?? []).map((p) => ({
         <Section
           key={`makeModel-${initialFiltersVersion}`}
           title="Make and model"
-          defaultOpen={isSectionActive(["make", "model", "variant", "yearFrom", "yearTo"])}
+          defaultOpen={isSectionActive(["make", "model", "variant"])}
         >
-          <div className="mb-3">
-            <SearchableSelectField
-              label="Year"
-              value={filters.yearFrom === filters.yearTo ? filters.yearFrom : ""}
-              onChange={(v) => { set("yearFrom", v); set("yearTo", v); set("variant", "") }}
-              placeholder="Any"
-              options={yearOptions}
-              loading={yearsLoading}
-            />
-          </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <SearchableSelectField
               label="Make"
@@ -652,6 +646,31 @@ const fromPortOptions = (fromPortsData ?? []).map((p) => ({
               />
             </div>
           )}
+        </Section>
+
+        <Section
+          key={`year-${initialFiltersVersion}`}
+          title="Year"
+          defaultOpen={isSectionActive(["yearFrom", "yearTo"])}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <SearchableSelectField
+              label="From Year"
+              value={filters.yearFrom}
+              onChange={(v) => { set("yearFrom", v); set("variant", "") }}
+              placeholder="Any"
+              options={yearOptions}
+              loading={yearsLoading}
+            />
+            <SearchableSelectField
+              label="To Year"
+              value={filters.yearTo}
+              onChange={(v) => set("yearTo", v)}
+              placeholder="Any"
+              options={yearOptions}
+              loading={yearsLoading}
+            />
+          </div>
         </Section>
 
         <Section
@@ -719,43 +738,34 @@ const fromPortOptions = (fromPortsData ?? []).map((p) => ({
           </div>
         </Section>
 
-        <Section
-          key={`city-${initialFiltersVersion}`}
-          title="City"
-          defaultOpen={isSectionActive(["fromCity", "toCity"])}
-        >
-          <div className="grid grid-cols-2 gap-3">
-            <SearchableSelectField
-              label="From"
-              value={filters.fromCity}
-              onChange={(v) => set("fromCity", v)}
-              placeholder={!filters.fromCountry ? "Select country first" : "Any"}
-              options={fromCityOptions}
-              disabled={!filters.fromCountry || fromCitiesLoading}
-              loading={fromCitiesLoading}
-            />
-            <SearchableSelectField
-              label="To"
-              value={filters.toCity}
-              onChange={(v) => set("toCity", v)}
-              placeholder={!filters.toCountry ? "Select country first" : "Any"}
-              options={toCityOptions}
-              disabled={!filters.toCountry || toCitiesLoading}
-              loading={toCitiesLoading}
-            />
-          </div>
-        </Section>
-
-        <Section
-          key={`yearRange-${initialFiltersVersion}`}
-          title="Year Range"
-          defaultOpen={isSectionActive(["yearFrom", "yearTo"])}
-        >
-          <SelectRangeRow
-            fromValue={filters.yearFrom} onFromChange={(v) => set("yearFrom", v)} fromOptions={yearOptions} fromLoading={yearsLoading}
-            toValue={filters.yearTo} onToChange={(v) => set("yearTo", v)} toOptions={yearOptions} toLoading={yearsLoading}
-          />
-        </Section>
+        {showCity && (
+          <Section
+            key={`city-${initialFiltersVersion}`}
+            title="City"
+            defaultOpen={isSectionActive(["fromCity", "toCity"])}
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <SearchableSelectField
+                label="From"
+                value={filters.fromCity}
+                onChange={(v) => set("fromCity", v)}
+                placeholder={!filters.fromCountry ? "Select country first" : "Any"}
+                options={fromCityOptions}
+                disabled={!filters.fromCountry || fromCitiesLoading}
+                loading={fromCitiesLoading}
+              />
+              <SearchableSelectField
+                label="To"
+                value={filters.toCity}
+                onChange={(v) => set("toCity", v)}
+                placeholder={!filters.toCountry ? "Select country first" : "Any"}
+                options={toCityOptions}
+                disabled={!filters.toCountry || toCitiesLoading}
+                loading={toCitiesLoading}
+              />
+            </div>
+          </Section>
+        )}
 
         <Section
           key={`eta-${initialFiltersVersion}`}
@@ -949,17 +959,17 @@ const fromPortOptions = (fromPortsData ?? []).map((p) => ({
       </div>
 
       {/* Footer */}
-      <div className="flex shrink-0 items-center gap-2 border-t border-gray-100 bg-gray-50 px-4 py-3">
+      <div className="flex shrink-0 items-center gap-3 border-t border-gray-100 bg-gray-50 px-5 py-4">
         <Button
           variant="outline" size="sm" onClick={reset}
-          className="flex items-center gap-1.5 rounded-xl border-gray-200 px-3 text-xs text-gray-500 hover:border-[#FC7844] hover:text-[#FC7844]"
+          className="flex h-11 items-center gap-1.5 rounded-xl border-gray-200 px-4 text-sm text-gray-500 hover:border-[#FC7844] hover:text-[#FC7844]"
         >
           <RotateCcw className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden sm:inline">Reset</span>
         </Button>
         <Button
-          size="sm" onClick={() => onSearch(filters)}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FC7844] px-3 text-xs text-white hover:bg-[#e86a35]"
+          size="sm" onClick={applyFilters}
+          className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FC7844] px-4 text-sm font-medium text-white hover:bg-[#e86a35]"
         >
           <Search className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">Apply</span>

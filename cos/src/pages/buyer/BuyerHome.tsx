@@ -5,7 +5,7 @@ import {
   Car, Clock, Heart, Eye, ShoppingCart,
   SlidersHorizontal, X,
 } from "lucide-react"
-import { useAds, useCities } from "../../hooks/useVehicles"
+import { useAds, useCountries } from "../../hooks/useVehicles"
 import type { Ad } from "../../api/vehicles"
 import {
   fetchAPIAuthPost,
@@ -35,7 +35,7 @@ import toast from "react-hot-toast"
 const CONTENT_TABS = ["Latest Cars", "Recently Watched", "Favorite Cars", "Sold Cars"] as const
 type ContentTab = typeof CONTENT_TABS[number]
 
-type ActiveFilter = ContentTab | "City"
+type ActiveFilter = ContentTab | "Country"
 
 // ─── Active Deal Card (left column, top) ───────────────────
 
@@ -275,11 +275,12 @@ export default function BuyerHome() {
 
   const loadMore = useCallback(() => setVisibleCount((n) => n + BATCH), [])
 
-  const [selectedCity, setSelectedCity] = useState("")
-  const { data: allCities } = useCities("")
-  const cityOptions = useMemo(
-    () => (allCities ?? []).map((c) => ({ value: c.name, label: c.name })),
-    [allCities]
+  // The Countries dropdown filters the cars by the country they are coming to (Ad.to_country).
+  const [selectedCountry, setSelectedCountry] = useState("")
+  const { data: allCountries } = useCountries()
+  const countryOptions = useMemo(
+    () => (allCountries ?? []).map((c) => ({ value: c.name, label: c.name })),
+    [allCountries]
   )
 
   const [searchParams] = useSearchParams()
@@ -311,7 +312,7 @@ export default function BuyerHome() {
       // source this page has (advanced panel, price/mileage bar, city).
       setAdvancedFilters(undefined)
       setCarFilters({})
-      setSelectedCity("")
+      setSelectedCountry("")
     } else {
       const { reset: _reset, ...filterValues } = incoming
       setAdvancedFilters((prev) => ({ ...(prev ?? {}), ...filterValues } as AdvancedFilters))
@@ -324,9 +325,9 @@ export default function BuyerHome() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state])
 
-  const contentTab: ContentTab = activeFilter === "City" ? "Latest Cars" : activeFilter
+  const contentTab: ContentTab = activeFilter === "Country" ? "Latest Cars" : activeFilter
 
-  const isCityActive = activeFilter === "City"
+  const isCountryActive = activeFilter === "Country"
 
   // Each tab paginates its own, differently-sized list — reset to page 1
   // whenever the visible tab changes so a page number from one tab (e.g.
@@ -342,10 +343,10 @@ export default function BuyerHome() {
     setActiveFilter(tab)
   }, [])
 
-  const handleCityChange = useCallback((v: string) => {
-    setSelectedCity(v)
+  const handleCountryChange = useCallback((v: string) => {
+    setSelectedCountry(v)
     setVisibleCount(BATCH)
-    setActiveFilter(v ? "City" : "Latest Cars")
+    setActiveFilter(v ? "Country" : "Latest Cars")
   }, [])
 
   const adIds = useRecentlyWatched((s) => s.adIds)
@@ -363,8 +364,8 @@ export default function BuyerHome() {
     ...(carFilters.priceTo     ? { priceTo:     carFilters.priceTo     } : {}),
     ...(carFilters.mileageFrom ? { mileageFrom: carFilters.mileageFrom } : {}),
     ...(carFilters.mileageTo   ? { mileageTo:   carFilters.mileageTo   } : {}),
-    ...(selectedCity ? { toCity: selectedCity } : {}),
-  }), [advancedFilters, carFilters.priceFrom, carFilters.priceTo, carFilters.mileageFrom, carFilters.mileageTo, selectedCity])
+    ...(selectedCountry ? { toCountry: selectedCountry } : {}),
+  }), [advancedFilters, carFilters.priceFrom, carFilters.priceTo, carFilters.mileageFrom, carFilters.mileageTo, selectedCountry])
 
   const { data: ads = [], isLoading, error } = useAds(apiFilters)
 
@@ -431,7 +432,7 @@ export default function BuyerHome() {
     setVisibleCount(BATCH)
   }
 
-  const anyFilterActive = hasActiveCarFilters || isCityActive ||
+  const anyFilterActive = hasActiveCarFilters || isCountryActive ||
     (advancedFilters && Object.values(advancedFilters).some((v) => Array.isArray(v) ? v.length > 0 : Boolean(v)))
 
   const pillClass = (active: boolean) =>
@@ -631,15 +632,15 @@ export default function BuyerHome() {
               {/* Right group: City. shrink-0 so it keeps its size and the
                   tabs strip above is what gives up space. */}
               <div className="flex flex-nowrap items-center gap-2 shrink-0">
-                {/* On phones the Cities box is styled like the tab pills. */}
+                {/* On phones the Countries box is styled like the tab pills. */}
                 <div
                   className="w-[104px] shrink-0 rounded-lg sm:w-44 max-sm:[&_button]:rounded-lg max-sm:[&_button]:border-0 max-sm:[&_button]:bg-white max-sm:[&_button]:px-3 max-sm:[&_button]:py-2.5 max-sm:[&_button]:text-xs max-sm:[&_button]:font-medium"
                 >
                   <SearchableSelectField
-                    value={selectedCity}
-                    onChange={handleCityChange}
-                    placeholder="Cities"
-                    options={cityOptions}
+                    value={selectedCountry}
+                    onChange={handleCountryChange}
+                    placeholder="Countries"
+                    options={countryOptions}
                     maxVisibleOptions={20}
                   />
                 </div>

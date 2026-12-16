@@ -35,7 +35,13 @@ interface DataTableProps<T extends { id: string | number }> {
   onRowClick?: (row: T) => void
   emptyMessage?: string
   actions?: ActionColumn<T> | ActionColumn<T>[]
+  /** Fill the height of the parent: the rows scroll inside the table while the header and the pagination stay put. */
+  fillHeight?: boolean
 }
+
+// The thin orange scrollbar used across the dashboards.
+const BRAND_SCROLLBAR =
+  "[scrollbar-width:thin] [scrollbar-color:#FC7844_#E5E7EB] [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:rounded-sm [&::-webkit-scrollbar-track]:bg-[#E5E7EB] [&::-webkit-scrollbar-thumb]:rounded-sm [&::-webkit-scrollbar-thumb]:bg-[#FC7844] [&::-webkit-scrollbar-thumb:hover]:bg-[#e86a35]"
 
 // ─── Component ─────────────────────────────────────────────────
 
@@ -47,6 +53,7 @@ export default function DataTable<T extends { id: string | number }>({
   onRowClick,
   emptyMessage = "No results found.",
   actions,
+  fillHeight = false,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
@@ -116,10 +123,10 @@ export default function DataTable<T extends { id: string | number }>({
   const allColumns = [...columns, ...actionColumns]
 
   return (
-    <div className="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl">
+    <div className={`overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full">
+      <div className={fillHeight ? `min-h-0 flex-1 overflow-auto ${BRAND_SCROLLBAR}` : "overflow-x-auto"}>
+        <table className={`w-full ${fillHeight ? "min-w-[640px]" : ""}`}>
           <thead>
             <tr className="text-md text-white bg-[#212123]">
               {columns.map((col) => (
@@ -128,6 +135,7 @@ export default function DataTable<T extends { id: string | number }>({
                   onClick={col.sortable ? () => handleSort(col.key) : undefined}
                   className={[
                     "px-4 py-3 font-semibold whitespace-nowrap select-none",
+                    fillHeight ? "sticky top-0 z-10 bg-[#212123]" : "",
                     col.align === "right" ? "text-right" : "text-left",
                     col.sortable ? "cursor-pointer hover:bg-gray-700 transition-colors" : "",
                   ].join(" ")}
@@ -150,7 +158,7 @@ export default function DataTable<T extends { id: string | number }>({
               {actionColumns.map((actionCol) => (
                 <th
                   key={actionCol.key}
-                  className="px-4 py-3 font-semibold text-left text-white whitespace-nowrap"
+                  className={`px-4 py-3 font-semibold text-left text-white whitespace-nowrap ${fillHeight ? "sticky top-0 z-10 bg-[#212123]" : ""}`}
                 >
                   {actionCol.label}
                 </th>
@@ -219,7 +227,7 @@ export default function DataTable<T extends { id: string | number }>({
 
       {/* Pagination — only shown when there are more than 10 records */}
       {showPagination && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
+        <div className="flex shrink-0 items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
           {/* Info */}
           <p className="text-[11px] text-gray-400">
             {sorted.length === 0
