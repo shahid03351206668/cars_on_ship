@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { PRIORITY_MAKES } from "@/constants/priorityMakes"
 import { useLocation } from "react-router-dom"
 import { useViewerCurrency } from "@/lib/useMoney"
 import {
-  Car, ChevronLeft, ChevronRight, SlidersHorizontal,ChevronDown,
+  Car, SlidersHorizontal,ChevronDown,
   Bell, BellRing, Bookmark, BookmarkCheck,
 } from "lucide-react"
 import { useSavedSearches, useCarAlerts, useSavedSearchActions } from "@/hooks/useSavedSearches"
@@ -23,6 +23,24 @@ import { fetchFavoriteAds, fetchAPIAuthPost, type FavoriteAdResponse } from "../
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 const ITEMS_PER_PAGE = 12
+
+// What is kept (per history entry) when a car is opened from the list, so Back finds the list as it was.
+const LISTING_KEY = "cos-guest-listing:"
+interface SavedListing {
+  count: number
+  filters: Partial<AdvancedFilters>
+  quickFilters: QuickFilters
+  name: string
+  offset: number
+}
+function readSavedListing(key: string): SavedListing | null {
+  try {
+    const raw = sessionStorage.getItem(LISTING_KEY + key)
+    return raw ? (JSON.parse(raw) as SavedListing) : null
+  } catch {
+    return null
+  }
+}
 
 // ─── Priority makes ─────────────────────────────────────────────
 // Same list/behaviour as VehicleFilterPanel and AdvancedSearchPanel: these
@@ -657,66 +675,6 @@ function SkeletonCard() {
   )
 }
 
-// ─── Pagination ───────────────────────────────────────────────────
-function Pagination({
-  current,
-  total,
-  onChange,
-}: {
-  current: number
-  total: number
-  onChange: (p: number) => void
-}) {
-  if (total <= 1) return null
-
-  const pages: (number | "…")[] = []
-  for (let i = 1; i <= total; i++) {
-    if (i === 1 || i === total || Math.abs(i - current) <= 1) pages.push(i)
-    else if (pages[pages.length - 1] !== "…") pages.push("…")
-  }
-
-  const base =
-    "flex h-9 w-9 items-center justify-center rounded-xl text-sm font-semibold transition-all duration-150"
-
-  return (
-    <div className="flex items-center justify-center gap-1.5 py-10">
-      <button
-        onClick={() => onChange(Math.max(1, current - 1))}
-        disabled={current === 1}
-        className={`${base} bg-white text-[#212123] ring-1 ring-black/[0.08] hover:bg-[#212123] hover:text-white disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-[#212123]`}
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-
-      {pages.map((p, i) =>
-        p === "…" ? (
-          <span key={`e${i}`} className="flex h-9 w-9 items-center justify-center text-sm text-black/35">…</span>
-        ) : (
-          <button
-            key={`page-${p}`}
-            onClick={() => onChange(p as number)}
-            className={`${base} ${
-              p === current
-                ? "bg-[#FC7844] text-white shadow-sm"
-                : "bg-white text-[#212123] ring-1 ring-black/[0.08] hover:bg-[#212123] hover:text-white"
-            }`}
-          >
-            {p}
-          </button>
-        )
-      )}
-
-      <button
-        onClick={() => onChange(Math.min(total, current + 1))}
-        disabled={current === total}
-        className={`${base} bg-white text-[#212123] ring-1 ring-black/[0.08] hover:bg-[#212123] hover:text-white disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-[#212123]`}
-      >
-        <ChevronRight className="h-4 w-4" />
-      </button>
-    </div>
-  )
-}
-
 // ─── Save this Search / Alert Me ──────────────────────────────────
 // Backed by the "Saved Search" and "Car Alert" doctypes. "Saved" is derived,
 // not stored: the current filters are compared against the user's saved
@@ -836,13 +794,16 @@ export default function GuestCarListing() {
   // splitStateFilters is the ONE place that turns an incoming search into
   // { dialogOwned, quick }, used both for the initial state and for a new
   // search arriving while /cars is already mounted.
+  // Coming back from a car's page (Back button) the list is put as it was: same filters, same number of cars loaded,
+  // scrolled to the car that was opened.
+  const [saved] = useState(() => readSavedListing(location.key))
   const [filters, setFilters] = useState<Partial<AdvancedFilters>>(
-    () => splitStateFilters(stateFilters).dialogOwned
+    () => saved?.filters ?? splitStateFilters(stateFilters).dialogOwned
   )
   const [quickFilters, setQuickFilters] = useState<QuickFilters>(
-    () => splitStateFilters(stateFilters).quick
+    () => saved?.quickFilters ?? splitStateFilters(stateFilters).quick
   )
-  const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(() => saved?.count ?? ITEMS_PER_PAGE)
   const [filterDialogOpen, setFilterDialogOpen] = useState(false)
 
   // Adjust-during-render pattern (not useEffect) — handles /cars already
@@ -854,7 +815,7 @@ export default function GuestCarListing() {
     const { dialogOwned, quick } = splitStateFilters(stateFilters)
     setFilters(dialogOwned)
     setQuickFilters(quick)
-    setCurrentPage(1)
+    setVisibleCount(ITEMS_PER_PAGE)
   }
 
   // What the search API actually receives — recombines the two remaining
@@ -876,9 +837,63 @@ export default function GuestCarListing() {
 
   const { data: ads = [], isLoading, error } = useAds(mergedFilters, { forVisitorCountry: true })
 
-  const totalPages = Math.ceil(ads.length / ITEMS_PER_PAGE)
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
-  const currentAds = ads.slice(startIndex, startIndex + ITEMS_PER_PAGE)
+  const currentAds = ads.slice(0, visibleCount)
+  const hasMore = visibleCount < ads.length
+
+  // More cars load as the end of the list comes into view.
+  const observer = useRef<IntersectionObserver | null>(null)
+  const sentinel = useCallback(
+    (node: HTMLDivElement | null) => {
+      observer.current?.disconnect()
+      if (!node || !hasMore) return
+      observer.current = new IntersectionObserver(
+        (entries) => {
+          if (entries[0].isIntersecting) setVisibleCount((n) => n + ITEMS_PER_PAGE)
+        },
+        { rootMargin: "700px 0px" }
+      )
+      observer.current.observe(node)
+    },
+    // visibleCount: look again after every batch (the end may still be on screen)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hasMore, visibleCount]
+  )
+
+  // Remember what is needed to come back to this spot when a car is opened.
+  const rememberSpot = (e: React.MouseEvent) => {
+    const card = (e.target as HTMLElement).closest<HTMLElement>("[data-ad-name]")
+    if (!card) return
+    const state: SavedListing = {
+      count: visibleCount,
+      filters,
+      quickFilters,
+      name: card.dataset.adName ?? "",
+      offset: (card.firstElementChild ?? card).getBoundingClientRect().top, // the wrapper itself has no box of its own
+    }
+    try {
+      sessionStorage.setItem(LISTING_KEY + location.key, JSON.stringify(state))
+    } catch {
+      // storage full or blocked: the list simply opens at the top
+    }
+  }
+
+  // Back from a car: scroll to the car that was opened, once the list is on screen (after the app's own
+  // scroll-to-top on a page change).
+  const restored = useRef(false)
+  useEffect(() => {
+    const spot = saved
+    if (restored.current || !spot?.name || isLoading || ads.length === 0) return
+    restored.current = true
+    let tries = 0
+    const go = () => {
+      const el = document.querySelector<HTMLElement>(`[data-ad-name="${CSS.escape(spot.name)}"]`)
+      const box = el?.firstElementChild ?? el
+      if (box) window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - spot.offset)
+      if (++tries < 4) setTimeout(go, 80) // pictures loading can shift the page a little
+    }
+    requestAnimationFrame(() => requestAnimationFrame(go))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, ads.length])
 
   // What the Dialog sees, and what its "N filters" badge counts, are built
   // from this ONE object — that's what guarantees they can never disagree.
@@ -909,19 +924,14 @@ export default function GuestCarListing() {
       gearboxes: gearboxes?.length ? gearboxes : [],
       bodyTypes: bodyTypes?.length ? bodyTypes : [],
     }))
-    setCurrentPage(1)
-    window.scrollTo({ top: 0, behavior: "smooth" })
-  }
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page)
+    setVisibleCount(ITEMS_PER_PAGE)
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
   const updateQuickFilter = (updates: Partial<QuickFilters>) => {
     // a different make has different models, so the model is dropped with it
     setQuickFilters((prev) => ({ ...prev, ...updates, ...("make" in updates && updates.make !== prev.make ? { model: undefined } : {}) }))
-    setCurrentPage(1)
+    setVisibleCount(ITEMS_PER_PAGE)
   }
 
   const toggleQuickArrayFilter = (key: "gearboxes" | "bodyTypes", value: string) => {
@@ -932,7 +942,7 @@ export default function GuestCarListing() {
         [key]: arr.includes(value) ? arr.filter((x) => x !== value) : [...arr, value],
       }
     })
-    setCurrentPage(1)
+    setVisibleCount(ITEMS_PER_PAGE)
   }
 
   const clearQuickFilter = (key: QuickFilterKey) => {
@@ -945,7 +955,7 @@ export default function GuestCarListing() {
       bodyType: { bodyTypes: [] },
     }
     setQuickFilters((prev) => ({ ...prev, ...clearMap[key] }))
-    setCurrentPage(1)
+    setVisibleCount(ITEMS_PER_PAGE)
   }
 
   return (
@@ -1010,7 +1020,7 @@ export default function GuestCarListing() {
             <p className="mb-1 text-base font-bold text-[#212123]">No cars match these filters</p>
             <p className="mb-6 text-sm text-black/45">Widen your search or clear the filters to see the full range.</p>
             <button
-              onClick={() => { setFilters({}); setQuickFilters({}); setCurrentPage(1) }}
+              onClick={() => { setFilters({}); setQuickFilters({}); setVisibleCount(ITEMS_PER_PAGE) }}
               className="rounded-xl bg-[#212123] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#111113]"
             >
               Clear all filters
@@ -1020,16 +1030,18 @@ export default function GuestCarListing() {
 
         {!isLoading && !error && currentAds.length > 0 && (
           <>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div onClickCapture={rememberSpot} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {currentAds.map((car) => (
-                <GuestListingCarCard key={car.name} car={car} />
+                <div key={car.name} data-ad-name={car.name} className="contents">
+                  <GuestListingCarCard car={car} />
+                </div>
               ))}
             </div>
-            <Pagination
-              current={currentPage}
-              total={totalPages}
-              onChange={handlePageChange}
-            />
+            {hasMore && (
+              <div ref={sentinel} className="flex justify-center py-8">
+                <div className="size-6 animate-spin rounded-full border-2 border-[#FC7844] border-t-transparent" />
+              </div>
+            )}
           </>
         )}
       </div>
