@@ -33,6 +33,31 @@ export const MARKET_PANEL_TABS: PanelTab[] = [
   { title: "Call Back", match: (i) => /call.?back/.test(text(i)) },
 ]
 
+// Where a notification leads when it carries no link of its own: the page of what it is about, else the full
+// notifications page. So every row of the dropdown opens something.
+function targetOf(item: PanelItem, viewAllPath: string): string {
+  if (item.link) return item.link
+  const t = text(item)
+  const area = viewAllPath.split("/")[1]
+  if (area === "seller") {
+    if (/call.?back/.test(t)) return "/seller/call-back-requests"
+    if (/offer/.test(t)) return "/seller/offers"
+    if (/expire/.test(t)) return "/seller/mycars"
+    if (/enquir/.test(t)) return "/seller/enquiries"
+  } else if (area === "buyer") {
+    if (/offer/.test(t)) return "/buyer/myoffer"
+    if (/chat|message/.test(t)) return "/buyer/messages"
+  } else if (area === "auction") {
+    if (/wallet|payment|deposit|invoice/.test(t)) return "/auction/wallet"
+    if (/shipment|shipping/.test(t)) return "/auction/winning-bids"
+    if (/bid|auction/.test(t)) return "/auction/bids"
+  } else if (area === "auctioneer") {
+    if (/shipment|shipping/.test(t)) return "/auctioneer/winning-cars"
+    if (/bid/.test(t)) return "/auctioneer/all-auctions"
+  }
+  return viewAllPath
+}
+
 const scrollbarless = "[&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
 const orangeScrollbar =
   "[scrollbar-width:thin] [scrollbar-color:#f0652e_transparent] [&::-webkit-scrollbar]:w-[3px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#f0652e] [&::-webkit-scrollbar-track]:bg-transparent"
@@ -129,23 +154,21 @@ export default function NotificationPanel({
             shown.map((n) => (
               <div
                 key={n.key}
-                role={n.link ? "button" : undefined}
-                onClick={n.link ? () => go(n.link as string) : undefined}
-                className={`relative border-b border-[#e4e4e4] px-4 py-3 pr-12 sm:px-5 sm:py-[13px] ${n.unread ? "bg-[#f4f4f4]" : "bg-white"} ${
-                  n.link ? "cursor-pointer hover:bg-[#efefef]" : ""
-                }`}
+                role="button"
+                onClick={() => go(targetOf(n, viewAllPath))}
+                className={`relative border-b border-[#e4e4e4] px-4 py-3 pr-12 sm:px-5 sm:py-[13px] ${n.unread ? "bg-[#f4f4f4]" : "bg-white"} cursor-pointer hover:bg-[#efefef]`}
               >
                 <p className="break-words text-[13px] font-medium leading-[20px] text-[#212123] sm:text-[14px]">{n.title}</p>
                 {n.description && <p className="break-words text-[12px] font-light leading-[20px] text-[#656565] sm:text-[13px]">{n.description}</p>}
                 <p className="text-[12px] leading-[20px] text-black sm:text-[13px]">
                   <span className="text-[#f0652e]">{formatNotificationTime(n.creation)}</span>
                 </p>
-                {/\bexpire/i.test(text(n)) && n.link && (
+                {/\bexpire/i.test(text(n)) && (
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
-                      go(n.link as string)
+                      go(targetOf(n, viewAllPath))
                     }}
                     className="mt-2 h-[27px] rounded-[6px] bg-[#f0652e] px-[18px] text-[11px] font-medium text-white transition-colors hover:bg-[#d9561f]"
                   >
