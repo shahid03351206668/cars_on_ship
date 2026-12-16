@@ -1928,19 +1928,27 @@ function PanelDropdown({
   options,
   placeholder,
   tone,
+  searchable = false,
 }: {
   value: string
   onChange: (v: string) => void
   options: PanelOption[]
   placeholder: string
   tone: "white" | "soft"
+  /** Shows a search box at the top of the list. */
+  searchable?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
   const ref = useRef<HTMLDivElement>(null)
   const selected = options.find((o) => o.value === value)
+  const shownOptions = query.trim()
+    ? options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase()))
+    : options
 
   useEffect(() => {
     if (!open) return
+    setQuery("")
     const handler = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false)
     }
@@ -1965,8 +1973,20 @@ function PanelDropdown({
       </button>
 
       {open && (
-        <ul className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-64 overflow-y-auto rounded-[12px] border border-[#EDEDED] bg-white p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.15)]">
-          {options.map((o, i) => (
+        <div className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-[12px] border border-[#EDEDED] bg-white shadow-[0_10px_30px_rgba(0,0,0,0.15)]">
+        {searchable && (
+          <div className="p-1.5 pb-0">
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search..."
+              className="h-[38px] w-full rounded-[8px] border border-[#D8D8D8] bg-white px-3 text-[14px] text-[#212123] outline-none focus:border-[#F0652E]"
+            />
+          </div>
+        )}
+        <ul className="max-h-64 overflow-y-auto p-1.5">
+          {shownOptions.map((o, i) => (
             <li key={o.value} className={i > 0 ? "border-t border-[#E4E4E4]" : ""}>
               <button
                 type="button"
@@ -1980,7 +2000,9 @@ function PanelDropdown({
               </button>
             </li>
           ))}
+          {shownOptions.length === 0 && <li className="px-3.5 py-2.5 text-[14px] text-[#8B8B93]">No results</li>}
         </ul>
+        </div>
       )}
     </div>
   )
@@ -2103,6 +2125,7 @@ export function GlobalArrivalSection() {
                 <label className={labelClass}>Country</label>
                 <PanelDropdown
                   tone="white"
+                  searchable
                   value={draft.country === AUTO_COUNTRY ? defaultCountry : draft.country}
                   onChange={(v) => setDraft((d) => ({ ...d, country: v }))}
                   options={countryOptions}

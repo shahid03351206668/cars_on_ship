@@ -1,7 +1,7 @@
 // components/ui/CarCard.tsx
 import CarImage from "@/components/ui/CarImage"
 import { useState, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useLocation } from "react-router-dom"
 import { Heart, MapPin, Car, Eye, Pencil, MessageCircleMore, BadgeCheck } from "lucide-react"
 import type { AdLifecycleInfo } from "@/api/adLifecycle"
 import { formatCount } from "@/lib/formatCount"
@@ -52,6 +52,8 @@ export function CarCard({
   lifecycle?: AdLifecycleInfo & { onRenew?: () => void; compact?: boolean }
 }) {
   const navigate = useNavigate()
+  // Inside the Buyer / Seller dashboards the card has no grey outline.
+  const inDashboard = /^\/(buyer|seller)(\/|$)/.test(useLocation().pathname)
   const money = useMoney()
   const [api, setApi] = useState<CarouselApi>()
   const [current, setCurrent] = useState(0)
@@ -124,7 +126,7 @@ export function CarCard({
 
   return (
     <div
-      className={`relative overflow-hidden transition-shadow duration-200 bg-white border border-[#D8D8D8] rounded-[18px] group ${
+      className={`relative overflow-hidden transition-shadow duration-200 bg-white border ${inDashboard ? "border-transparent" : "border-[#D8D8D8]"} rounded-[18px] group ${
         lockedBySold ? "cursor-not-allowed" : "cursor-pointer hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
       }`}
     >
