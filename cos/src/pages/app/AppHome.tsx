@@ -304,7 +304,7 @@ export const HeroSection = () => {
       {/* Bottom bar */}
       {/* Bottom bar */}
 <div className="relative z-5 pointer-events-none">
-  <div className="flex flex-col items-center gap-2 py-4 px-4 text-center lg:grid lg:grid-cols-3 lg:items-center lg:max-w-none lg:mx-auto lg:py-2.5 lg:gap-2 lg:text-[18px] lg:text-left">
+  <div className="flex flex-col items-center gap-2 py-4 px-4 text-center lg:grid lg:grid-cols-3 lg:items-center lg:max-w-none lg:w-[76%] lg:mx-auto lg:py-2.5 lg:gap-2 lg:text-[18px] lg:text-left">
     <div className="order-1 lg:order-none lg:justify-self-start">
       <JapanClock />
     </div>
