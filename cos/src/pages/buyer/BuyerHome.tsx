@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect } from "react"
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom"
 import { useOfferMoney } from "@/lib/useMoney"
 import {
-  Car, Clock, Heart, Eye, ChevronRight, ChevronLeft, ShoppingCart,
+  Car, Clock, Heart, Eye, ShoppingCart,
   SlidersHorizontal, X,
 } from "lucide-react"
 import { useAds, useCities } from "../../hooks/useVehicles"
@@ -238,63 +238,23 @@ function CarGrid({
   )
 }
 
-// ─── Shared pagination (used by every tab: Latest Cars, Recently
-//     Watched, Favorite Cars, Sold Cars) ──────────────
+// ─── Load more on scroll ───────────────────────────────────
+// Each list shows BATCH cars first; this invisible marker sits under the last one and asks for the next batch as soon as
+// it scrolls into view.
+const BATCH = 12
 
-function paginateItems<T>(items: T[], page: number, perPage: number) {
-  const totalPages = Math.max(1, Math.ceil(items.length / perPage))
-  const safePage = Math.min(page, totalPages)
-  const startIndex = (safePage - 1) * perPage
-  const endIndex = startIndex + perPage
-  return {
-    pageItems: items.slice(startIndex, endIndex),
-    totalPages,
-    safePage,
-    startIndex,
-    endIndex,
-  }
-}
-
-function SectionPagination({
-  currentPage,
-  totalPages,
-  onChange,
-}: {
-  currentPage: number
-  totalPages: number
-  onChange: (page: number) => void
-}) {
-  if (totalPages <= 1) return null
-
+function LoadMore({ hasMore, onMore }: { hasMore: boolean; onMore: () => void }) {
+  const [node, setNode] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!node || !hasMore) return
+    const io = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) onMore() }, { rootMargin: "400px 0px" })
+    io.observe(node)
+    return () => io.disconnect()
+  }, [node, hasMore, onMore])
+  if (!hasMore) return null
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-      <button
-        onClick={() => onChange(Math.max(1, currentPage - 1))}
-        disabled={currentPage === 1}
-        className="rounded-lg border border-gray-300 p-2 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-      {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-        <button
-          key={page}
-          onClick={() => onChange(page)}
-          className={`rounded-lg px-3 py-1 text-sm ${
-            currentPage === page
-              ? "bg-gray-900 text-white"
-              : "border border-gray-300 hover:bg-gray-50"
-          }`}
-        >
-          {page}
-        </button>
-      ))}
-      <button
-        onClick={() => onChange(Math.min(totalPages, currentPage + 1))}
-        disabled={currentPage === totalPages}
-        className="rounded-lg border border-gray-300 p-2 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <ChevronRight className="h-4 w-4" />
-      </button>
+    <div ref={setNode} className="flex justify-center py-6">
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#FC7844] border-t-transparent" />
     </div>
   )
 }
@@ -308,12 +268,12 @@ export default function BuyerHome() {
 
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters | undefined>(undefined)
   const [carFilters, setCarFilters] = useState<CarFilters>({})
-  const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(BATCH)
 
   const [filterPanelOpen, setFilterPanelOpen] = useState(true)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
-  const itemsPerPage = filterPanelOpen ? 6 : 8
+  const loadMore = useCallback(() => setVisibleCount((n) => n + BATCH), [])
 
   const [selectedCity, setSelectedCity] = useState("")
   const { data: allCities } = useCities("")
@@ -357,7 +317,7 @@ export default function BuyerHome() {
       setAdvancedFilters((prev) => ({ ...(prev ?? {}), ...filterValues } as AdvancedFilters))
     }
     setActiveFilter("Latest Cars")
-    setCurrentPage(1)
+    setVisibleCount(BATCH)
     // Clear the router state so navigating back/forward, or a future
     // in-page filter change, doesn't keep re-applying the same search.
     window.history.replaceState({}, document.title)
@@ -375,7 +335,7 @@ export default function BuyerHome() {
   const [prevContentTab, setPrevContentTab] = useState(contentTab)
   if (contentTab !== prevContentTab) {
     setPrevContentTab(contentTab)
-    setCurrentPage(1)
+    setVisibleCount(BATCH)
   }
 
   const handleTabClick = useCallback((tab: ContentTab) => {
@@ -384,7 +344,7 @@ export default function BuyerHome() {
 
   const handleCityChange = useCallback((v: string) => {
     setSelectedCity(v)
-    setCurrentPage(1)
+    setVisibleCount(BATCH)
     setActiveFilter(v ? "City" : "Latest Cars")
   }, [])
 
@@ -459,40 +419,16 @@ export default function BuyerHome() {
     },
   })
 
-  const totalPages = Math.max(1, Math.ceil(filteredAds.length / itemsPerPage))
-  const safePage = Math.min(currentPage, totalPages)
-  const startIndex = (safePage - 1) * itemsPerPage
-  const endIndex = startIndex + itemsPerPage
-  const currentAds = filteredAds.slice(startIndex, endIndex)
-
-  // Same two-rows-then-paginate treatment as Latest Cars, applied to
-  // every other tab's list — each computed from its own array length but
-  // sharing the same itemsPerPage (so the row count stays consistent
-  // across tabs) and the same currentPage (reset to 1 on tab change above).
-  const {
-    pageItems: recentPageAds,
-    totalPages: recentTotalPages,
-    safePage: recentSafePage,
-  } = paginateItems(recentAds, currentPage, itemsPerPage)
-
-  const {
-    pageItems: favPageAds,
-    totalPages: favTotalPages,
-    safePage: favSafePage,
-  } = paginateItems(favAds, currentPage, itemsPerPage)
-
-  const {
-    pageItems: soldPageAds,
-    totalPages: soldTotalPages,
-    safePage: soldSafePage,
-  } = paginateItems(soldAds, currentPage, itemsPerPage)
-
+  const currentAds = filteredAds.slice(0, visibleCount)
+  const recentPageAds = recentAds.slice(0, visibleCount)
+  const favPageAds = favAds.slice(0, visibleCount)
+  const soldPageAds = soldAds.slice(0, visibleCount)
 
   const filterKey = JSON.stringify(carFilters)
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey)
-    setCurrentPage(1)
+    setVisibleCount(BATCH)
   }
 
   const anyFilterActive = hasActiveCarFilters || isCityActive ||
@@ -589,7 +525,7 @@ export default function BuyerHome() {
           </div>
         </div>
 
-        <div className="relative flex flex-col gap-4 dwide:min-h-[720px] dwide:flex-row">
+        <div className="relative flex flex-col gap-4 dwide:h-[calc(100dvh-120px)] dwide:min-h-[560px] dwide:flex-row">
 
           {mobileFiltersOpen && (
             <div
@@ -624,7 +560,7 @@ export default function BuyerHome() {
                 onToggle={setFilterPanelOpen}
                 onSearch={(newFilters) => {
                   setAdvancedFilters(newFilters)
-                  setCurrentPage(1)
+                  setVisibleCount(BATCH)
                 }}
               />
             </div>
@@ -634,7 +570,7 @@ export default function BuyerHome() {
               shrink below its content's width, which in turn is what lets
               the scrollable tabs row (further down) actually scroll instead
               of forcing the whole page wider. */}
-          <main className="flex min-w-0 flex-1 flex-col gap-4">
+          <main className="flex min-w-0 flex-1 flex-col gap-4 dwide:min-h-0">
 
             {/*
               Filter bar row. `min-w-0` cascades down through every flex
@@ -710,7 +646,8 @@ export default function BuyerHome() {
               </div>
             </div>
 
-            <div className="flex-1">
+            {/* On desktop only this list scrolls; the filters panel and the tabs row stay where they are. */}
+            <div className="flex-1 dwide:min-h-0 dwide:overflow-y-auto">
 
               {contentTab === "Latest Cars" && (
                 <>
@@ -761,19 +698,7 @@ export default function BuyerHome() {
                         </div>
                       )}
 
-                      {totalPages > 1 && (
-                        <SectionPagination
-                          currentPage={safePage}
-                          totalPages={totalPages}
-                          onChange={setCurrentPage}
-                        />
-                      )}
-
-                      {filteredAds.length > 0 && (
-                        <p className="text-center text-xs text-gray-500">
-                          Showing {startIndex + 1}–{Math.min(endIndex, filteredAds.length)} of {filteredAds.length} cars
-                        </p>
-                      )}
+                      <LoadMore hasMore={visibleCount < filteredAds.length} onMore={loadMore} />
                     </>
                   )}
                 </>
@@ -796,16 +721,7 @@ export default function BuyerHome() {
                   {!recentLoading && recentAds.length > 0 && (
                     <>
                       <CarGrid filterPanelOpen={filterPanelOpen} cars={recentPageAds} favoriteAdIds={favoriteAdIds} isPending={isPending} toggleFavorite={toggleFavorite} />
-                      <SectionPagination
-                        currentPage={recentSafePage}
-                        totalPages={recentTotalPages}
-                        onChange={setCurrentPage}
-                      />
-                      {recentAds.length > 0 && (
-                        <p className="text-center text-xs text-gray-500">
-                          Showing {(recentSafePage - 1) * itemsPerPage + 1}–{Math.min(recentSafePage * itemsPerPage, recentAds.length)} of {recentAds.length} cars
-                        </p>
-                      )}
+                      <LoadMore hasMore={visibleCount < recentAds.length} onMore={loadMore} />
                     </>
                   )}
                 </>
@@ -828,16 +744,7 @@ export default function BuyerHome() {
                   {!favLoading && favAds.length > 0 && (
                     <>
                       <CarGrid filterPanelOpen={filterPanelOpen} cars={favPageAds} favoriteAdIds={favoriteAdIds} isPending={isPending} toggleFavorite={toggleFavorite} />
-                      <SectionPagination
-                        currentPage={favSafePage}
-                        totalPages={favTotalPages}
-                        onChange={setCurrentPage}
-                      />
-                      {favAds.length > 0 && (
-                        <p className="text-center text-xs text-gray-500">
-                          Showing {(favSafePage - 1) * itemsPerPage + 1}–{Math.min(favSafePage * itemsPerPage, favAds.length)} of {favAds.length} cars
-                        </p>
-                      )}
+                      <LoadMore hasMore={visibleCount < favAds.length} onMore={loadMore} />
                     </>
                   )}
                 </>
@@ -859,16 +766,7 @@ export default function BuyerHome() {
                   {!soldLoading && soldAds.length > 0 && (
                     <>
                       <CarGrid filterPanelOpen={filterPanelOpen} cars={soldPageAds} favoriteAdIds={favoriteAdIds} isPending={isPending} toggleFavorite={toggleFavorite} />
-                      <SectionPagination
-                        currentPage={soldSafePage}
-                        totalPages={soldTotalPages}
-                        onChange={setCurrentPage}
-                      />
-                      {soldAds.length > 0 && (
-                        <p className="text-center text-xs text-gray-500">
-                          Showing {(soldSafePage - 1) * itemsPerPage + 1}–{Math.min(soldSafePage * itemsPerPage, soldAds.length)} of {soldAds.length} cars
-                        </p>
-                      )}
+                      <LoadMore hasMore={visibleCount < soldAds.length} onMore={loadMore} />
                     </>
                   )}
                 </>
