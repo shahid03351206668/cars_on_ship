@@ -163,7 +163,7 @@ export default function SalerHome() {
           {/* Offers */}
           <div
             onClick={() => navigate('/seller/offers')}
-            className="flex flex-col gap-2 p-4 bg-white border rounded-lg border-border justify-between h-[200px] cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
+            className="flex flex-col gap-2 p-4 bg-white border rounded-[18px] border-border justify-between h-[200px] cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
           >
             <div className="flex items-center gap-2">
               <div className="flex items-center justify-center w-[47px] h-[47px] bg-[#F4F4F4] rounded-xl shrink-0">
@@ -192,7 +192,7 @@ export default function SalerHome() {
           {/* Messages */}
           <div
             onClick={() => navigate('/seller/messages')}
-            className="flex flex-col gap-2 p-4 bg-white border rounded-lg border-border justify-between h-[200px] cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
+            className="flex flex-col gap-2 p-4 bg-white border rounded-[18px] border-border justify-between h-[200px] cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
           >
             <div className="flex items-center gap-2">
               <div className="flex items-center justify-center w-[47px] h-[47px] bg-[#F4F4F4] rounded-xl shrink-0">
@@ -231,7 +231,7 @@ export default function SalerHome() {
           {/* My Tracking */}
           <div
             onClick={() => navigate('/seller/tracking')}
-            className="flex flex-col gap-2 p-4 bg-white border rounded-lg border-border justify-between cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
+            className="flex flex-col gap-2 p-4 bg-white border rounded-[18px] border-border justify-between cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
           >
             <div className="flex items-center gap-2">
               <div className="flex items-center justify-center w-[47px] h-[47px] bg-[#F4F4F4] rounded-xl shrink-0">
@@ -266,7 +266,7 @@ export default function SalerHome() {
           {/* Wallet Balance */}
           <div
             onClick={() => navigate('/seller/wallet')}
-            className="flex flex-col gap-2 p-4 bg-white border rounded-lg border-border justify-between h-[200px] cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
+            className="flex flex-col gap-2 p-4 bg-white border rounded-[18px] border-border justify-between h-[200px] cursor-pointer transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
           >
             <div className="flex items-center gap-2">
               <div className="flex items-center justify-center w-[47px] h-[47px] bg-[#F4F4F4] rounded-xl shrink-0">

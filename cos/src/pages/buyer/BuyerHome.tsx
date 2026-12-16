@@ -63,7 +63,7 @@ function ActiveDealCard() {
 
   if (isLoading) {
     return (
-      <div className="relative overflow-hidden rounded-xl bg-[#161616] p-3 text-white h-full flex items-center justify-center min-h-[160px]">
+      <div className="relative overflow-hidden rounded-[18px] bg-[#161616] p-3 text-white h-full flex items-center justify-center min-h-[160px]">
         <div className="absolute inset-0 bg-gradient-to-br from-[#1f1f22] to-[#0c0c0d] opacity-90" />
         <div className="relative z-10 w-6 h-6 border-2 border-[#FC7844] border-t-transparent rounded-full animate-spin" />
       </div>
@@ -72,7 +72,7 @@ function ActiveDealCard() {
 
   if (!deal) {
     return (
-      <div className="relative overflow-hidden rounded-xl bg-[#212123] p-4 text-white h-full min-h-[160px] flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-[18px] bg-[#212123] p-4 text-white h-full min-h-[160px] flex flex-col justify-between">
         <div className="absolute inset-0 bg-gradient-to-br from-[#1f1f22] to-[#0c0c0d] opacity-90" />
         <div className="relative z-10 flex flex-1 items-center justify-center flex-col gap-1 py-4">
           <ShoppingCart className="h-10 w-10 text-gray-600" strokeWidth={1.5} />
@@ -94,7 +94,7 @@ function ActiveDealCard() {
   const vehicleName = `${deal.make} ${deal.model}`.toUpperCase()
 
   return (
-    <div className="relative overflow-hidden rounded-xl bg-[#161616] p-3 text-white h-full">
+    <div className="relative overflow-hidden rounded-[18px] bg-[#161616] p-3 text-white h-full">
       <div className="absolute inset-0 bg-gradient-to-br from-[#1f1f22] to-[#0c0c0d] opacity-90 h-full" />
 
       <div className="relative z-10">
@@ -186,7 +186,7 @@ function StatCard({
   sublabel?: React.ReactNode
 }) {
   return (
-    <div className="flex min-h-[140px] sm:min-h-[150px] h-full flex-col justify-between rounded-xl bg-white p-3 sm:p-4 shadow-sm transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]">
+    <div className="flex min-h-[140px] sm:min-h-[150px] h-full flex-col justify-between rounded-[18px] bg-white p-3 sm:p-4 shadow-sm transition-shadow hover:shadow-[0_10px_28px_rgba(0,0,0,0.14)]">
       <div className="flex items-start justify-between">
         <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-gray-100 shrink-0">{icon}</div>
         {topRight}
