@@ -82,8 +82,27 @@ export function SearchableSelectField({
   // Cap what actually gets mapped into <button> elements — filteredOptions
   // can still be the full (or full-matching) list for correctness
   // elsewhere, but the DOM only ever gets maxVisibleOptions rows.
-  const visibleOptions = filteredOptions.slice(0, maxVisibleOptions)
+  // Scrolling to the bottom of the list reveals the next batch.
+  const [shownCount, setShownCount] = useState(maxVisibleOptions)
+  const [listEl, setListEl] = useState<HTMLDivElement | null>(null)
+  const [endEl, setEndEl] = useState<HTMLDivElement | null>(null)
+  const visibleOptions = filteredOptions.slice(0, shownCount)
   const hiddenCount = filteredOptions.length - visibleOptions.length
+
+  // Start again from the first batch whenever the list is opened or the search changes.
+  useEffect(() => {
+    setShownCount(maxVisibleOptions)
+  }, [isOpen, searchTerm, maxVisibleOptions])
+
+  useEffect(() => {
+    if (!listEl || !endEl || hiddenCount <= 0) return
+    const io = new IntersectionObserver(
+      (entries) => { if (entries[0]?.isIntersecting) setShownCount((n) => n + maxVisibleOptions) },
+      { root: listEl, rootMargin: "80px 0px" }
+    )
+    io.observe(endEl)
+    return () => io.disconnect()
+  }, [listEl, endEl, hiddenCount, shownCount, maxVisibleOptions])
 
   // Calculate dropdown position from the trigger button
   const updatePosition = useCallback(() => {
@@ -179,7 +198,7 @@ export function SearchableSelectField({
           </div>
 
           {/* Options */}
-<div className="overflow-y-auto flex-1 min-h-0">
+<div ref={setListEl} className="overflow-y-auto flex-1 min-h-0">
   {loading ? (
     <div className="p-3 text-sm text-center text-gray-500">Loading...</div>
   ) : filteredOptions.length === 0 ? (
@@ -223,16 +242,8 @@ export function SearchableSelectField({
         </div>
       ))}
 
-      {/* Large lists (e.g. thousands of cities) only ever render the
-          first `maxVisibleOptions` rows — this tells the person there's
-          more, and typing narrows the (still-capped) match set further. */}
-      {hiddenCount > 0 && (
-        <div className="px-3 py-2 text-xs text-center text-gray-400 border-t border-gray-100">
-          {searchTerm
-            ? `Showing ${visibleOptions.length} of ${filteredOptions.length} matches — keep typing to narrow it down`
-            : `Showing first ${visibleOptions.length} — type to search the rest`}
-        </div>
-      )}
+      {/* Long lists render a batch at a time: reaching this marker at the bottom loads the next batch. */}
+      {hiddenCount > 0 && <div ref={setEndEl} className="h-4" />}
     </>
   )}
 </div>
