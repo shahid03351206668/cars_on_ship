@@ -11,7 +11,7 @@ import heartFilled from "@/assets/auction/row-heart-filled.svg"
 
 type Lot = AuctionLot
 
-const GRID = "grid-cols-[230fr_108fr_155fr_111fr_150fr_100fr_180fr_165fr_153fr_180fr_155fr_95fr]"
+const GRID = "grid-cols-[230fr_108fr_155fr_190fr_150fr_180fr_165fr_153fr_180fr_155fr_95fr]"
 
 const number = (n: number) => n.toLocaleString("en-US")
 const yen = (n: number) => `¥${number(n)}`
@@ -90,13 +90,16 @@ function FavoriteRow({ lot, info, onRemove, onOpen }: { lot: Lot; info?: BidInfo
         <span className={`mt-[7.5px] size-[9px] shrink-0 rounded-full ${status.green ? "bg-[#34c759]" : "bg-[#ff2d55]"}`} />
         <span className={`font-semibold ${status.green ? "text-[#34c759]" : ""}`}>{status.label}</span>
       </div>
-      <p className="pt-[8px]">{DASH}</p>
+      <p className="pt-[8px]">
+        {textOr(`${lot.make} ${lot.model}`.trim())}
+        <br />
+        {numberOr(lot.year)}
+      </p>
       <p className="pt-[8px]">
         {dateOf(lot)}
         <br />
         {textOr(lot.auction_house)}
       </p>
-      <p className="pt-[8px]">{numberOr(lot.year)}</p>
       <p className="pt-[8px]">
         {textOr(lot.body)}
         <br />
@@ -182,12 +185,14 @@ export default function AuctionFavorites() {
               <span className="pl-[10px]">Photo</span>
               <span>Category</span>
               <span>Status</span>
-              <span>ETA</span>
+              <div>
+                <TH>Model</TH>
+                <TH>Registration year</TH>
+              </div>
               <div>
                 <TH>Date Auction</TH>
                 <TH>Auction house</TH>
               </div>
-              <span>Year</span>
               <span>Chassis ID</span>
               <div>
                 <TH>Engine CC</TH>
