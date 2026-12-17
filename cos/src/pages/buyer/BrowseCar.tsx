@@ -358,13 +358,12 @@ export default function BrowseCarsPage() {
                 <p className="text-xs text-gray-400">Try adjusting your filters.</p>
               </div>
             ) : (
-              // The rows scroll inside the card (header and pagination stay put); on narrow screens the
+              // The rows scroll inside the card (header stays put) and load more as you reach the bottom; on narrow screens the
               // table also scrolls sideways inside it instead of widening the page.
               <DataTable
                 fillHeight
                 columns={CAR_COLUMNS}
                 data={formattedAds}
-                defaultPageSize={20}
                 onRowClick={(car) => navigate(`/buyer/car/${car.id}`)}
               />
             )}

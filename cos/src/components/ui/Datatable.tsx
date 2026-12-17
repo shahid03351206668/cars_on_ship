@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react"
 
 // ─── Types ─────────────────────────────────────────────────────
@@ -35,13 +35,15 @@ interface DataTableProps<T extends { id: string | number }> {
   onRowClick?: (row: T) => void
   emptyMessage?: string
   actions?: ActionColumn<T> | ActionColumn<T>[]
-  /** Fill the height of the parent: the rows scroll inside the table while the header and the pagination stay put. */
+  /** Fill the height of the parent: the rows scroll inside the table under a fixed header, with no pagination - more rows load as you reach the bottom. */
   fillHeight?: boolean
 }
 
 // The thin orange scrollbar used across the dashboards.
 const BRAND_SCROLLBAR =
   "[scrollbar-width:thin] [scrollbar-color:#FC7844_#E5E7EB] [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:rounded-sm [&::-webkit-scrollbar-track]:bg-[#E5E7EB] [&::-webkit-scrollbar-thumb]:rounded-sm [&::-webkit-scrollbar-thumb]:bg-[#FC7844] [&::-webkit-scrollbar-thumb:hover]:bg-[#e86a35]"
+
+const INFINITE_BATCH = 30
 
 // ─── Component ─────────────────────────────────────────────────
 
@@ -59,6 +61,15 @@ export default function DataTable<T extends { id: string | number }>({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(defaultPageSize)
+  // fillHeight mode: how many rows are shown so far, and the scroller / end-marker used to load more.
+  const [visible, setVisible] = useState(INFINITE_BATCH)
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
+  const [endMarker, setEndMarker] = useState<HTMLDivElement | null>(null)
+  const [prevData, setPrevData] = useState(data)
+  if (data !== prevData) {
+    setPrevData(data)
+    setVisible(INFINITE_BATCH)
+  }
 
   // Normalize actions to an array so callers can pass either a single
   // ActionColumn or multiple (e.g. "Action" + "Message Seller")
@@ -82,11 +93,19 @@ export default function DataTable<T extends { id: string | number }>({
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
   const safePage = Math.min(page, totalPages)
   const start = (safePage - 1) * pageSize
-  const paged = sorted.slice(start, start + pageSize)
+  const paged = fillHeight ? sorted.slice(0, visible) : sorted.slice(start, start + pageSize)
+  const hasMore = fillHeight && visible < sorted.length
+
+  useEffect(() => {
+    if (!hasMore || !scroller || !endMarker) return
+    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) setVisible((n) => n + INFINITE_BATCH) }, { root: scroller, rootMargin: "300px 0px" })
+    io.observe(endMarker)
+    return () => io.disconnect()
+  }, [hasMore, scroller, endMarker, visible])
 
   // Pagination (and page-size selector) only make sense once there are
   // more records than fit on a single default page
-  const showPagination = sorted.length > 10
+  const showPagination = !fillHeight && sorted.length > 10
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
@@ -96,6 +115,7 @@ export default function DataTable<T extends { id: string | number }>({
       setSortDir("asc")
     }
     setPage(1)
+    setVisible(INFINITE_BATCH)
   }
 
   const handlePageSize = (n: number) => {
@@ -125,7 +145,7 @@ export default function DataTable<T extends { id: string | number }>({
   return (
     <div className={`overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl ${fillHeight ? "flex min-h-0 flex-1 flex-col" : ""}`}>
       {/* Table */}
-      <div className={fillHeight ? `min-h-0 flex-1 overflow-auto ${BRAND_SCROLLBAR}` : "overflow-x-auto"}>
+      <div ref={fillHeight ? setScroller : undefined} className={fillHeight ? `min-h-0 flex-1 overflow-auto ${BRAND_SCROLLBAR}` : "overflow-x-auto"}>
         <table className={`w-full ${fillHeight ? "min-w-[640px]" : ""}`}>
           <thead>
             <tr className="text-md text-white bg-[#212123]">
@@ -223,6 +243,11 @@ export default function DataTable<T extends { id: string | number }>({
             )}
           </tbody>
         </table>
+        {hasMore && (
+          <div ref={setEndMarker} className="flex justify-center py-5">
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#FC7844] border-t-transparent" />
+          </div>
+        )}
       </div>
 
       {/* Pagination — only shown when there are more than 10 records */}
