@@ -1,6 +1,7 @@
 // Floating WhatsApp button, fixed to the bottom-right on every screen.
-// 03275877890 -> international format (Pakistan, +92) for wa.me: 923275877890
-const WHATSAPP_NUMBER = '923275877890'
+import { SUPPORT_PHONE_INTL } from '@/constants/contact'
+
+const WHATSAPP_NUMBER = SUPPORT_PHONE_INTL
 
 export default function WhatsAppWidget() {
   return (

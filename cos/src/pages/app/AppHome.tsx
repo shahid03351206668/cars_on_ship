@@ -24,6 +24,7 @@ import { useAllAds } from "@/hooks/useAllAds"
 import { useMyCountry } from "@/hooks/useMyCountry"
 import type { Ad, Make, Model } from "@/api/vehicles"
 import { type AdvancedFilters } from "@/components/AdvancedSearchPanel"
+import { SUPPORT_PHONE, SUPPORT_PHONE_INTL } from "@/constants/contact"
 
 import SearchByMakerBg from "../../assets/Search By Maker.jpg";
 // import AdvancedSearchPanelHero, {
@@ -326,21 +327,23 @@ export const HeroSection = () => {
 
     <div className="order-2 lg:order-none flex flex-col sm:flex-row items-center gap-1.5 sm:gap-5 lg:justify-self-end">
       <a
-        href="tel:+0123456789"
+        href={`tel:+${SUPPORT_PHONE_INTL}`}
         className="flex items-center gap-1.5 text-white hover:text-white transition-colors pointer-events-auto"
       >
         <b>
           <span className="text-[13px] lg:text-[18px] font-medium">Call:</span>{" "}
-          <span className="text-[13px] lg:text-[18px]">0123456789</span>
+          <span className="text-[13px] lg:text-[18px]">{SUPPORT_PHONE}</span>
         </b>
       </a>
       <a
-        href="#"
+        href={`https://wa.me/${SUPPORT_PHONE_INTL}`}
+        target="_blank"
+        rel="noopener noreferrer"
         className="flex items-center gap-1.5 text-white hover:text-white transition-colors pointer-events-auto"
       >
         <b>
           <span className="text-[13px] lg:text-[18px] font-medium">Whatsapp:</span>{" "}
-          <span className="text-[13px] lg:text-[18px]">0123456789</span>
+          <span className="text-[13px] lg:text-[18px]">{SUPPORT_PHONE}</span>
         </b>
       </a>
     </div>

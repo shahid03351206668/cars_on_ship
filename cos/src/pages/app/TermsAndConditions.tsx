@@ -3,6 +3,7 @@ import { useRef, useState } from "react"
 import { getCsrfToken, BASE_URL } from "@/api/vehicles"
 import { ArrowRight } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import { SUPPORT_PHONE } from "@/constants/contact"
 
 // ─────────────────────────────────────────────────────────────
 // Config
@@ -203,7 +204,7 @@ function StillNeedHelpSection() {
           Still need help?
         </h2>
         <p className="mt-4 text-3xl text-[#FC7844] sm:text-4xl md:text-5xl">
-          03275877890
+          {SUPPORT_PHONE}
         </p>
       </div>
     </section>
