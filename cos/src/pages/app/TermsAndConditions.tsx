@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { getCsrfToken, BASE_URL } from "@/api/vehicles"
 import { ArrowRight } from "lucide-react"
 import { useNavigate } from "react-router-dom"
@@ -17,7 +17,7 @@ const CTA_BG_IMAGE_URL = `${BASE_URL}/files/${encodeURIComponent(
 )}`
 
 const DOCTYPE = "Terms And Conditions Page"
-const FIELDNAMES = ["heading", "sub_heading", "terms"] as const
+const FIELDNAMES = ["heading", "sub_heading"] as const
 
 // ─────────────────────────────────────────────────────────────
 // Data fetching
@@ -52,6 +52,43 @@ function useTermsContent() {
   return useQuery({
     queryKey: ["terms-and-conditions"],
     queryFn: fetchTermsContent,
+    staleTime: 1000 * 60 * 5,
+  })
+}
+
+// One record of the `Terms` doctype: its heading is a link on the left, its
+// content is what shows on the right when that link is picked. The links come
+// in the order the records were created.
+interface TermsSection {
+  name: string
+  heading: string
+  content: string
+}
+
+async function fetchTermsSections(): Promise<TermsSection[]> {
+  const url = new URL("/api/resource/Terms", BASE_URL)
+  url.searchParams.append("fields", JSON.stringify(["name", "heading", "content"]))
+  url.searchParams.append("order_by", "creation asc")
+  url.searchParams.append("limit", "0")
+
+  const res = await fetch(url.toString(), {
+    method: "GET",
+    credentials: "include",
+    headers: { "X-Frappe-CSRF-Token": getCsrfToken() },
+  })
+
+  if (!res.ok) {
+    throw new Error("Failed to load terms")
+  }
+
+  const json = await res.json()
+  return json?.data ?? []
+}
+
+function useTermsSections() {
+  return useQuery({
+    queryKey: ["terms-sections"],
+    queryFn: fetchTermsSections,
     staleTime: 1000 * 60 * 5,
   })
 }
@@ -95,167 +132,20 @@ function TermsHero({
 }
 
 // ─────────────────────────────────────────────────────────────
-// Terms body — hardcoded sidebar nav + dynamic rich-text content
+// Terms body — the links and the content both come from the `Terms` doctype
 // ─────────────────────────────────────────────────────────────
-//
-// The sidebar labels/order are fixed (design requirement). The content
-// itself comes entirely from the `terms` field. If a heading inside that
-// dynamic content has text matching a sidebar label, we tag it with an id
-// so the sidebar can scroll to it and highlight it as active on scroll;
-// if no match is found for a given label, it just won't be clickable.
 
-const TOC_ITEMS = [
-  "Terms of Use",
-  "Eligibility & User Accounts",
-  "Buyer Responsibilities",
-  "Importer (Seller) Responsibilities",
-  "Vehicle Listings",
-  "Auction Reports & Vehicle Information",
-  "Pricing & Payments",
-  "Communication Between Buyers & Sellers",
-  "Vehicle Reservations & Purchases",
-  "Shipping & Delivery",
-  "Inspection & Vehicle Condition",
-  "Ownership Transfer & Documentation",
-  "Fees & Charges",
-  "Prohibited Activities",
-  "User Content & Reviews",
-  "Privacy & Data Protection",
-  "Third-Party Links & Services",
-  "Platform Availability",
-  "Suspension & Account Termination",
-  "Governing Law & Jurisdiction",
-  "Contact Information",
-] as const
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-}
-
-// Frappe's rich-text editor doesn't reliably emit semantic <h1>-<h6> tags —
-// it often outputs a paragraph whose entire content is bold/strong text
-// instead (e.g. <p><strong>Buyer Responsibilities</strong></p>). We treat
-// those as heading candidates too.
-function findHeadingCandidates(container: HTMLElement): HTMLElement[] {
-  const explicit = Array.from(
-    container.querySelectorAll("h1, h2, h3, h4, h5, h6")
-  ) as HTMLElement[]
-
-  const boldParagraphs = Array.from(
-    container.querySelectorAll("p, div")
-  ).filter((el) => {
-    const text = (el.textContent || "").trim()
-    if (!text) return false
-    const boldChild = el.querySelector(
-      ":scope > strong, :scope > b, :scope > span > strong, :scope > span > b"
-    )
-    if (!boldChild) return false
-    // Only treat it as a heading if the bold text makes up (almost) the
-    // whole line — not a paragraph that merely bolds one word.
-    const boldText = (boldChild.textContent || "").trim()
-    return boldText.length > 0 && boldText.length >= text.length * 0.8
-  }) as HTMLElement[]
-
-  return [...explicit, ...boldParagraphs]
-}
-
-function slugsMatch(labelSlug: string, headingSlug: string): boolean {
-  if (!labelSlug || !headingSlug) return false
-  if (labelSlug === headingSlug) return true
-  return headingSlug.includes(labelSlug) || labelSlug.includes(headingSlug)
-}
-
-function TermsBody({ termsHtml }: { termsHtml: string }) {
+function TermsBody({ sections }: { sections: TermsSection[] }) {
   const contentRef = useRef<HTMLDivElement>(null)
-  const [matchedIds, setMatchedIds] = useState<Record<string, string>>({})
-  const [activeId, setActiveId] = useState<string>("")
+  const [picked, setPicked] = useState("")
 
-  // Match each hardcoded sidebar label to a heading-like element in the
-  // dynamic content (fuzzy match) and tag that element with an id.
-  useEffect(() => {
-    const container = contentRef.current
-    if (!container) return
+  // The first section is open until another link is picked.
+  const current = sections.find((x) => x.name === picked) ?? sections[0]
 
-    const candidates = findHeadingCandidates(container)
-
-    const candidateSlugs = candidates.map((el) => ({
-      el,
-      slug: slugify(el.textContent || ""),
-    }))
-
-    const usedElements = new Set<HTMLElement>()
-    const matches: Record<string, string> = {}
-
-    TOC_ITEMS.forEach((label) => {
-      const labelSlug = slugify(label)
-      const found = candidateSlugs.find(
-        ({ el, slug }) => !usedElements.has(el) && slugsMatch(labelSlug, slug)
-      )
-      if (found) {
-        usedElements.add(found.el)
-        found.el.id = labelSlug
-        matches[label] = labelSlug
-      }
-    })
-
-    setMatchedIds(matches)
-    setActiveId(matches[TOC_ITEMS[0]] ?? "")
-  }, [termsHtml])
-
-  // Highlight whichever matched section is currently in view.
-  useEffect(() => {
-    const ids = Object.values(matchedIds)
-    if (ids.length === 0) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((entry) => entry.isIntersecting)
-        if (visible.length > 0) {
-          setActiveId(visible[0].target.id)
-        }
-      },
-      { rootMargin: "-100px 0px -70% 0px", threshold: 0 }
-    )
-
-    ids.forEach((id) => {
-      const el = document.getElementById(id)
-      if (el) observer.observe(el)
-    })
-
-    return () => observer.disconnect()
-  }, [matchedIds])
-
-  const handleTocClick = (label: string, id: string | undefined) => (e: React.MouseEvent) => {
-    e.preventDefault()
-
-    // If we matched this label to a real heading in the content, scroll to it.
-    if (id) {
-      const el = document.getElementById(id)
-      if (el) {
-        const y = el.getBoundingClientRect().top + window.scrollY - 100
-        window.scrollTo({ top: y, behavior: "smooth" })
-        setActiveId(id)
-        return
-      }
-    }
-
-    // Fallback: no matching heading was found for this label (content
-    // wording differs from the sidebar). Scroll to the Nth heading-like
-    // element instead, based on this label's position in the list, so the
-    // sidebar still does *something* useful rather than being a dead link.
-    const container = contentRef.current
-    if (!container) return
-    const candidates = findHeadingCandidates(container)
-    const index = TOC_ITEMS.indexOf(label as (typeof TOC_ITEMS)[number])
-    const fallbackEl = candidates[index]
-    if (fallbackEl) {
-      const y = fallbackEl.getBoundingClientRect().top + window.scrollY - 100
-      window.scrollTo({ top: y, behavior: "smooth" })
-    }
+  const pick = (name: string) => {
+    setPicked(name)
+    // On a phone the content sits below the whole list of links, so bring it into view.
+    if (window.innerWidth < 768) contentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
   }
 
   return (
@@ -263,37 +153,25 @@ function TermsBody({ termsHtml }: { termsHtml: string }) {
       <div className="mx-auto max-w-none lg:w-[76%]">
         <div className="flex flex-col gap-8 md:flex-row md:gap-16">
           <nav className="w-full flex-shrink-0 md:w-72">
-            {/*
-              Was a hardcoded inline `fontSize: "22px"` — identical on a
-              375px phone and a 1440px desktop. With 21 stacked links sitting
-              above the actual content on mobile (flex-col layout), 22px per
-              line made for a very tall block before reaching any terms
-              text. Now scales up from a smaller mobile size instead of
-              being fixed everywhere.
-            */}
             <div className="space-y-1.5 sm:space-y-2">
-              {TOC_ITEMS.map((label) => {
-                const id = matchedIds[label]
+              {sections.map((section) => {
+                const active = current?.name === section.name
                 return (
-                  <a
-                    key={label}
-                    href={id ? `#${id}` : "#"}
-                    onClick={handleTocClick(label, id)}
-                    className={`block cursor-pointer text-base leading-snug transition-colors sm:text-lg md:text-[22px] ${
-                      activeId && activeId === id
-                        ? "text-[#FC7844]"
-                        : "text-[#3D53A0] hover:text-[#FC7844]"
+                  <button
+                    key={section.name}
+                    type="button"
+                    onClick={() => pick(section.name)}
+                    className={`block w-full cursor-pointer text-left text-base leading-snug transition-colors sm:text-lg md:text-[22px] ${
+                      active ? "text-[#FC7844]" : "text-[#3D53A0] hover:text-[#FC7844]"
                     }`}
                   >
-                    {label}
-                  </a>
+                    {section.heading}
+                  </button>
                 )
               })}
             </div>
           </nav>
 
-          {/* Dynamic terms content now scales headings up on larger
-              screens instead of holding one fixed size everywhere. */}
           <div
             ref={contentRef}
             className="min-w-0 flex-1 text-[#212123]
@@ -305,7 +183,7 @@ function TermsBody({ termsHtml }: { termsHtml: string }) {
               [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6
               [&_li]:mb-2 [&_li]:text-sm [&_li]:leading-relaxed [&_li]:text-gray-700 md:[&_li]:text-[15px]
               [&_a]:text-[#FC7844] [&_a]:underline"
-            dangerouslySetInnerHTML={{ __html: termsHtml }}
+            dangerouslySetInnerHTML={{ __html: current?.content ?? "" }}
           />
         </div>
       </div>
@@ -384,15 +262,15 @@ function CTASection() {
 
 export default function TermsAndConditions() {
   const { data } = useTermsContent()
+  const { data: sections = [] } = useTermsSections()
 
   const heading = data?.heading || ""
   const subHeading = data?.sub_heading || ""
-  const terms = data?.terms || ""
 
   return (
     <main className="min-h-screen bg-white">
       <TermsHero heading={heading} subHeading={subHeading} />
-      <TermsBody termsHtml={terms} />
+      <TermsBody sections={sections} />
       <StillNeedHelpSection />
       <CTASection />
     </main>
