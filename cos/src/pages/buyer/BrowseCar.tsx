@@ -13,6 +13,8 @@ import { useRecentlyWatched } from "../../store/useRecentlyWatched"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useMoney } from "@/lib/useMoney"
+import { getOrCreateChatRoom } from "@/api/useChat"
+import toast from "react-hot-toast"
 
 const CONTENT_TABS = ["Latest Cars", "Recently Watched", "Favorite Cars", "Sold Cars"] as const
 type ContentTab = typeof CONTENT_TABS[number]
@@ -50,6 +52,27 @@ export default function BrowseCarsPage() {
 
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+
+  // "Message" button: opens (or creates) the chat with the person who posted the ad, same as the car card's message button.
+  const currentUser = useMemo(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem("cos-auth") || "null")?.state?.user
+      return typeof u === "string" ? u : u?.name
+    } catch { return undefined }
+  }, [])
+  const [chatOpeningFor, setChatOpeningFor] = useState<string | null>(null)
+  const openChat = async (car: Ad) => {
+    if (!car.user || chatOpeningFor) return
+    setChatOpeningFor(car.name)
+    try {
+      const roomId = await getOrCreateChatRoom(car.name, car.user)
+      navigate(`/buyer/messages?room=${roomId}&ad=${car.name}&seller=${encodeURIComponent(car.user)}`)
+    } catch (err) {
+      toast.error((err as Error)?.message || "Could not open chat", { duration: 2500 })
+    } finally {
+      setChatOpeningFor(null)
+    }
+  }
 
   // ── Merge the CarFilterBar's price/mileage into the API params ──
   const apiFilters = useMemo<Partial<AdvancedFilters>>(() => ({
@@ -133,11 +156,11 @@ export default function BrowseCarsPage() {
       },
     },
     {
-      key: "eta",
-      label: "ETA",
+      key: "make",
+      label: "Make",
       render: (row) => (
-        <span className="text-xs text-gray-700">
-          {row.eta ? row.eta : <span className="text-gray-400 italic">—</span>}
+        <span className="text-xs text-gray-800">
+          {[row.make, row.model].filter(Boolean).join(" ") || <span className="text-gray-400 italic">—</span>}
         </span>
       ),
     },
@@ -364,6 +387,17 @@ export default function BrowseCarsPage() {
                 fillHeight
                 columns={CAR_COLUMNS}
                 data={formattedAds}
+                actions={{
+                  key: "action",
+                  label: "Action",
+                  actions: [
+                    {
+                      label: "Message",
+                      onClick: (car) => openChat(car),
+                      hidden: (car) => !car.user || car.user === currentUser,
+                    },
+                  ],
+                }}
                 onRowClick={(car) => navigate(`/buyer/car/${car.id}`)}
               />
             )}
