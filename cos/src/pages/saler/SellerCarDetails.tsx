@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { exteriorFirstUrls } from "@/lib/orderPhotos";
 import CarImage from "@/components/ui/CarImage"
 import CitySelect from "@/components/ui/CitySelect"
-import { getAdDates } from "@/api/adLifecycle";
+import { getAdDates, getAdLifecycle, manualExpireFrom, expireAd } from "@/api/adLifecycle";
+import { RenewDialog } from "./MyCars";
+import { createPortal } from "react-dom";
 import { useParams, useNavigate } from 'react-router-dom';
 import { useOfferMoney } from '@/lib/useMoney';
 import { cleanAmount } from '@/lib/cleanAmount';
@@ -153,6 +155,7 @@ interface RawCarData {
   views?: number;
   creation?: string;
   expiry_date?: string;
+  status?: string;
   [key: string]: unknown;
 }
 
@@ -995,6 +998,22 @@ const holdOfferMutation = useMutation({
     },
   });
 
+  // Renew / relist dialog and the manual "Expire this car" switch (allowed 6 months after posting).
+  const [renewOpen, setRenewOpen] = useState(false);
+  const [expireConfirmOpen, setExpireConfirmOpen] = useState(false);
+  const expireMutation = useMutation({
+    mutationFn: () => expireAd(car!.name),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ad-detail', id] });
+      queryClient.invalidateQueries({ queryKey: ['userwise-ads'] });
+      setExpireConfirmOpen(false);
+      toast.success('Ad expired. You can relist it any time.', { duration: 2500 });
+    },
+    onError: (err: Error) => {
+      toast.error(err.message, { duration: 2500 });
+    },
+  });
+
   const soldMutation = useMutation({
     mutationFn: (sold: number) => updateFrappeDoc(car!.name, { sold }),
     onSuccess: (_, sold) => {
@@ -1639,15 +1658,124 @@ const holdOfferMutation = useMutation({
             </div>
 
             {(() => {
-              const { listedOn, expiresOn } = getAdDates(rawCar)
-              if (!listedOn && !expiresOn) return null
+              const life = getAdLifecycle(rawCar)
+              const isExpired = life?.kind === 'expired'
+              const { allowed, from } = manualExpireFrom(rawCar)
+              // Turning it on needs a 6-month-old ad; turning it off on an expired ad relists it.
+              const canToggle = isExpired || allowed
               return (
-                <div className="mt-3 space-y-2 rounded-xl border border-gray-200 bg-white px-[34px] py-[22px] text-[18px] leading-snug text-[#212123]">
-                  {listedOn && <p>Listed on {listedOn}</p>}
-                  {expiresOn && <p>Expires on {expiresOn}</p>}
+                <div className="px-4 py-3 bg-gray-200/60 rounded-xl">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[16px] font-medium text-gray-700">Expire this car</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={isExpired}
+                      disabled={!canToggle || expireMutation.isPending}
+                      onClick={() => (isExpired ? setRenewOpen(true) : setExpireConfirmOpen(true))}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        isExpired ? 'bg-[#7CB669]' : 'bg-gray-300'
+                      }`}
+                    >
+                      {expireMutation.isPending ? (
+                        <Loader2 className="w-3.5 h-3.5 text-white animate-spin mx-auto" />
+                      ) : (
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isExpired ? 'translate-x-6' : 'translate-x-1'}`} />
+                      )}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[13px] leading-snug text-gray-500">
+                    Your car will no longer be visible to the public. You can make it public again whenever you like.
+                  </p>
+                  {!canToggle && from && (
+                    <p className="mt-1 text-[12px] font-medium text-[#B3261E]">Available 6 months after posting, from {from}.</p>
+                  )}
                 </div>
               )
             })()}
+
+            {(() => {
+              const life = getAdLifecycle(rawCar)
+              const { listedOn, expiresOn } = getAdDates(rawCar)
+              if (!listedOn && !expiresOn) return null
+              const isExpired = life?.kind === 'expired'
+              const isExpiring = life?.kind === 'expiring'
+              return (
+                <div className="mt-3 rounded-xl border border-gray-200 bg-white px-[34px] py-[22px] text-[18px] leading-snug text-[#212123]">
+                  {listedOn && <p>Listed on {listedOn}</p>}
+                  {expiresOn && isExpired ? (
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <p className="text-[#FF0A3C]">Expired on {expiresOn}</p>
+                      <span className="shrink-0 rounded-[6px] bg-[#FF0A3C] px-3 py-0.5 text-[15px] font-semibold text-white">Expired</span>
+                    </div>
+                  ) : (
+                    expiresOn && <p className="mt-2">Expires on {expiresOn}</p>
+                  )}
+                  {isExpiring && (
+                    <span className="mt-2 inline-block rounded-[6px] border border-[#FF0A3C] px-3 py-0.5 text-[15px] text-[#FF0A3C]">
+                      Your ad will expire soon
+                    </span>
+                  )}
+                  {(isExpired || isExpiring) && (
+                    <button
+                      type="button"
+                      onClick={() => setRenewOpen(true)}
+                      className={`mt-4 h-[48px] w-full rounded-[10px] text-[18px] text-white transition-opacity hover:opacity-90 ${isExpired ? 'bg-[#212123]' : 'bg-[#3D53A0]'}`}
+                    >
+                      {isExpired ? 'Relist' : 'Renew'}
+                    </button>
+                  )}
+                </div>
+              )
+            })()}
+
+            {renewOpen && (() => {
+              const life = getAdLifecycle(rawCar)
+              return life ? (
+                <RenewDialog
+                  car={car as never}
+                  info={life}
+                  onClose={() => setRenewOpen(false)}
+                  onDone={() => {
+                    queryClient.invalidateQueries({ queryKey: ['ad-detail', id] })
+                  }}
+                />
+              ) : null
+            })()}
+
+            {expireConfirmOpen && createPortal(
+              <div
+                className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+                onClick={expireMutation.isPending ? undefined : () => setExpireConfirmOpen(false)}
+              >
+                <div role="dialog" aria-modal="true" className="w-full max-w-[400px] rounded-[20px] bg-white p-7 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                  <h3 className="text-[22px] font-semibold text-[#212123]">Expire this car?</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-[#656565]">
+                    It will no longer be visible to the public. You can relist it whenever you like.
+                  </p>
+                  <div className="mt-6 grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setExpireConfirmOpen(false)}
+                      disabled={expireMutation.isPending}
+                      className="h-[48px] rounded-[10px] border border-[#D8D8D8] text-[16px] font-medium text-[#212123] hover:bg-gray-50 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => expireMutation.mutate()}
+                      disabled={expireMutation.isPending}
+                      className="flex h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#212123] text-[16px] font-medium text-white hover:opacity-90 disabled:opacity-70"
+                    >
+                      {expireMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                      Yes, expire
+                    </button>
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )}
           </div>
 
           <div className="bg-[#181818] rounded-2xl p-4 overflow-hidden shadow-lg">

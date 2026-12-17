@@ -36,14 +36,17 @@ function useSellerAdsWithOffers() {
 }
 
 // ─── Renew / relist confirmation ──────────────────────────────
-function RenewDialog({
+export function RenewDialog({
   car,
   info,
   onClose,
+  onDone,
 }: {
   car: Ad
   info: AdLifecycleInfo
   onClose: () => void
+  /** Called after a successful renew / relist (e.g. to refresh the page that opened the dialog). */
+  onDone?: () => void
 }) {
   const queryClient = useQueryClient()
   const [saving, setSaving] = useState(false)
@@ -57,7 +60,8 @@ function RenewDialog({
     try {
       const res = await renewAd(car.name)
       await queryClient.invalidateQueries({ queryKey: ["userwise-ads"] })
-      toast.success(`${relist ? "Car relisted" : "Listing renewed"} — live until ${res.expiry_date}`)
+      toast.success(`${relist ? "Car relisted" : "Listing renewed"} — live until ${res.expiry_date}`, { duration: 2500 })
+      onDone?.()
       onClose()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong. Please try again.")

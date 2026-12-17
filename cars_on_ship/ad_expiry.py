@@ -108,3 +108,43 @@ def renew_ad():
     frappe.db.commit()
 
     return {"status": AD_ACTIVE, "expiry_date": str(new_expiry)}
+
+
+MIN_MONTHS_BEFORE_MANUAL_EXPIRE = 6
+
+
+@frappe.whitelist()
+def expire_ad():
+    """Seller expires one of their own ads by hand (the "Expire this car" switch on the Seller Car Detail page). Only
+    allowed once the ad was posted more than 6 months ago. The ad becomes Deactive and its expiry date is today, so it
+    can be relisted later with the normal renew flow."""
+    import json
+    from frappe.utils import add_months, getdate
+
+    try:
+        req = frappe._dict(json.loads(frappe.request.data))
+    except Exception:
+        req = frappe._dict()
+    ad_name = req.get("ad_name") or frappe.form_dict.get("ad_name")
+    if not ad_name:
+        frappe.throw("ad_name is required")
+
+    ad = frappe.db.get_value("Ad", ad_name, ["user", "status", "creation"], as_dict=True)
+    if not ad:
+        frappe.throw("Ad not found", frappe.DoesNotExistError)
+    if ad.user != frappe.session.user:
+        frappe.throw("You can only expire your own ads", frappe.PermissionError)
+    if ad.status == AD_DEACTIVE:
+        frappe.throw("This ad is already expired", frappe.ValidationError)
+
+    today = getdate(nowdate())
+    if getdate(ad.creation) > add_months(today, -MIN_MONTHS_BEFORE_MANUAL_EXPIRE):
+        frappe.throw(
+            f"An ad can be expired by hand only after it has been listed for {MIN_MONTHS_BEFORE_MANUAL_EXPIRE} months",
+            frappe.ValidationError,
+        )
+
+    frappe.db.set_value("Ad", ad_name, {"status": AD_DEACTIVE, "expiry_date": today})
+    frappe.db.commit()
+
+    return {"status": AD_DEACTIVE, "expiry_date": str(today)}

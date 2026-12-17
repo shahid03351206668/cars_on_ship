@@ -75,6 +75,23 @@ export function getAdDates(ad: LifecycleSource): { listedOn: string | null; expi
   }
 }
 
+/** An ad can be expired by hand only once it has been listed for this many months. */
+export const MIN_MONTHS_TO_EXPIRE = 6
+
+/** When the "Expire this car" switch becomes usable: 6 months after the ad was posted. */
+export function manualExpireFrom(ad: LifecycleSource): { allowed: boolean; from: string | null } {
+  const listed = ad.creation ? zonedTimeToUtc(ad.creation, SYSTEM_TIMEZONE) : null
+  if (!listed || Number.isNaN(listed.getTime())) return { allowed: false, from: null }
+  const from = new Date(listed)
+  from.setMonth(from.getMonth() + MIN_MONTHS_TO_EXPIRE)
+  return { allowed: from.getTime() <= Date.now(), from: formatDay(dayStart(from)) }
+}
+
+export async function expireAd(adName: string): Promise<{ status: string; expiry_date: string }> {
+  const res = await fetchAPIAuthPost("cars_on_ship.ad_expiry.expire_ad", { ad_name: adName })
+  return res as { status: string; expiry_date: string }
+}
+
 export async function renewAd(adName: string): Promise<{ status: string; expiry_date: string }> {
   const res = await fetchAPIAuthPost("cars_on_ship.ad_expiry.renew_ad", { ad_name: adName })
   return res as { status: string; expiry_date: string }
