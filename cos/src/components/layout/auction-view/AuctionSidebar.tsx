@@ -59,7 +59,6 @@ const RAIL_TOP: RailItem[] = [
 const RAIL_BOTTOM: RailItem[] = [
   { label: "Wallet / Payments", url: "/auction/wallet", icon: ICON.wallet },
   { label: "Payments & Invoice", url: "/auction/payments", icon: InvoiceIcon },
-  { label: "Advance", url: "/auction/advance", icon: ICON.cash },
   { label: "Help & Support", url: "/auction/help-support", icon: ICON.help },
   { label: "Notifications", url: "/auction/notifications", icon: ICON.notifications },
   { label: "Profile & Settings", url: "/auction/profile-settings", icon: ICON.profile },
@@ -82,7 +81,6 @@ const AUCTION: RailItem[] = [
 
 const OTHERS: RailItem[] = [
   { label: "Wallet / Payments", url: "/auction/wallet", icon: ICON.wallet },
-  { label: "Advance", url: "/auction/advance", icon: ICON.cash },
   { label: "Help & Support", url: "/auction/help-support", icon: ICON.help },
   { label: "Notifications", url: "/auction/notifications", icon: ICON.notifications },
   { label: "Profile & Settings", url: "/auction/profile-settings", icon: ICON.profile },
