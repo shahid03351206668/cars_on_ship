@@ -220,7 +220,7 @@ export default function MyCars() {
               <button
                 key={f}
                 onClick={() => setActiveFilter(f)}
-                className={`shrink-0 whitespace-nowrap px-6 py-3 h-[42px] text-[14px] font-medium rounded-[10px] transition-colors ${
+                className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap px-6 h-[42px] text-[14px] leading-none font-medium rounded-[10px] transition-colors ${
                   activeFilter === f
                     ? 'bg-[#212123] text-white'
                     : 'bg-[#F4F4F4] border border-black text-muted-foreground hover:bg-muted'
