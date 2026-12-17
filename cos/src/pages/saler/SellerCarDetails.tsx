@@ -52,6 +52,9 @@ import Registration from "../../assets/Overview/registration.svg";
 
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+
+// The Status dropdown and the To City box on the side card are switched off for now.
+const SHOW_STATUS_AND_CITY = false;
 const DOCTYPE = 'Ad';
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_AUCTION_REPORT_SIZE = 20 * 1024 * 1024;
@@ -1596,36 +1599,41 @@ const holdOfferMutation = useMutation({
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2 px-4 py-3 bg-gray-200/60 rounded-xl h-[35px]">
-              <span className="text-[16px] font-medium text-gray-700">Status</span>
-              <div className="flex min-w-0 items-center gap-1.5">
-                {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 text-gray-500 animate-spin shrink-0" />}
-                <select
-                  value={String(rawCar.vehicle_status ?? '')}
-                  disabled={statusMutation.isPending}
-                  onChange={(e) => statusMutation.mutate(e.target.value)}
-                  className="min-w-0 max-w-[150px] cursor-pointer truncate bg-transparent text-right text-[16px] font-semibold text-gray-900 focus:outline-none disabled:opacity-50"
-                >
-                  {!rawCar.vehicle_status && <option value="" disabled>Not set</option>}
-                  {allOptions.vehicle_status.map((s) => (
-                    <option key={s.name} value={s.name}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/landed/i.test(String(rawCar.vehicle_status ?? '')) && (
-              <div className="px-4 py-3 bg-gray-200/60 rounded-xl">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="text-[16px] font-medium text-gray-700">To City</span>
-                  {cityMutation.isPending && <Loader2 className="w-3.5 h-3.5 text-gray-500 animate-spin shrink-0" />}
+            {/* Status + To City: hidden for now (not needed yet). Set SHOW_STATUS_AND_CITY to true to bring them back. */}
+            {SHOW_STATUS_AND_CITY && (
+              <>
+                <div className="flex items-center justify-between gap-2 px-4 py-3 bg-gray-200/60 rounded-xl h-[35px]">
+                  <span className="text-[16px] font-medium text-gray-700">Status</span>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 text-gray-500 animate-spin shrink-0" />}
+                    <select
+                      value={String(rawCar.vehicle_status ?? '')}
+                      disabled={statusMutation.isPending}
+                      onChange={(e) => statusMutation.mutate(e.target.value)}
+                      className="min-w-0 max-w-[150px] cursor-pointer truncate bg-transparent text-right text-[16px] font-semibold text-gray-900 focus:outline-none disabled:opacity-50"
+                    >
+                      {!rawCar.vehicle_status && <option value="" disabled>Not set</option>}
+                      {allOptions.vehicle_status.map((s) => (
+                        <option key={s.name} value={s.name}>{s.name}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-                <CitySelect
-                  value={String(rawCar.to_city ?? '')}
-                  onChange={(city) => cityMutation.mutate(city)}
-                  inputClassName="w-full text-[14px] text-gray-800 bg-white border border-gray-200 rounded-lg px-2.5 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-orange-300 focus:border-orange-400 transition"
-                />
-              </div>
+
+                {/landed/i.test(String(rawCar.vehicle_status ?? '')) && (
+                  <div className="px-4 py-3 bg-gray-200/60 rounded-xl">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-[16px] font-medium text-gray-700">To City</span>
+                      {cityMutation.isPending && <Loader2 className="w-3.5 h-3.5 text-gray-500 animate-spin shrink-0" />}
+                    </div>
+                    <CitySelect
+                      value={String(rawCar.to_city ?? '')}
+                      onChange={(city) => cityMutation.mutate(city)}
+                      inputClassName="w-full text-[14px] text-gray-800 bg-white border border-gray-200 rounded-lg px-2.5 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-orange-300 focus:border-orange-400 transition"
+                    />
+                  </div>
+                )}
+              </>
             )}
 
             <div className="flex items-center justify-between px-4 py-3 bg-gray-200/60 rounded-xl h-[35px]">
