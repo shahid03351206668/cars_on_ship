@@ -58,7 +58,7 @@ function useTermsContent() {
 
 // One record of the `Terms` doctype: its heading is a link on the left, its
 // content is what shows on the right when that link is picked. The links come
-// in the order the records were created.
+// in the order of their Sort Order (then the order they were created).
 interface TermsSection {
   name: string
   heading: string
@@ -68,7 +68,7 @@ interface TermsSection {
 async function fetchTermsSections(): Promise<TermsSection[]> {
   const url = new URL("/api/resource/Terms", BASE_URL)
   url.searchParams.append("fields", JSON.stringify(["name", "heading", "content"]))
-  url.searchParams.append("order_by", "creation asc")
+  url.searchParams.append("order_by", "sort_order asc, creation asc")
   url.searchParams.append("limit", "0")
 
   const res = await fetch(url.toString(), {

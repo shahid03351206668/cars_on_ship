@@ -2,3 +2,4 @@
 
 [post_model_sync]
 cars_on_ship.patches.seed_terms_headings
+cars_on_ship.patches.number_terms_sort_order

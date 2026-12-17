@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "heading",
+  "sort_order",
   "content"
  ],
  "fields": [
@@ -19,6 +20,14 @@
    "unique": 1
   },
   {
+   "default": "0",
+   "description": "Smaller numbers come first in the left-hand links. Sections with the same number follow the order they were created.",
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Sort Order"
+  },
+  {
    "fieldname": "content",
    "fieldtype": "Text Editor",
    "label": "Content"
@@ -27,7 +36,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-17 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Terms",
@@ -52,7 +61,7 @@
   }
  ],
  "row_format": "Dynamic",
- "sort_field": "creation",
+ "sort_field": "sort_order",
  "sort_order": "ASC",
  "states": []
 }
