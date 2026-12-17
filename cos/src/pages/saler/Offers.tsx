@@ -44,7 +44,7 @@ const TABS: { label: string; value: TabType }[] = [
 // the table widens, with Make/Model just getting a larger share (2fr)
 // since it's the only genuinely variable-length text. Photo and the
 // chevron stay fixed px since they're icon-sized regardless of width.
-const GRID_COLS = "grid-cols-[90px_2fr_1fr_1.2fr_1.2fr_1.2fr_1.2fr_36px]"
+const GRID_COLS = "grid-cols-[90px_2fr_1fr_1.2fr_1fr_1.2fr_1.2fr_1.2fr_36px]"
 
 // ─── Formatting helpers ────────────────────────────────────────
 
@@ -429,15 +429,15 @@ function OffersSubTable({ adName, adSold }: { adName: string; adSold: number }) 
   const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || SYSTEM_TIMEZONE
 
   // Priority = rank by creation time ascending — the offer placed first
-  // gets 01. Rows are now displayed in this same order (priority 1 at
-  // the top), rather than the backend's own newest-first order.
+  // gets 01. Rows are displayed newest first.
   const { sortedOffers, priorityByOffer } = useMemo(() => {
     const ranked = [...offers].sort(
       (a, b) => new Date(a.creation).getTime() - new Date(b.creation).getTime()
     )
     const map = new Map<string, number>()
     ranked.forEach((o, i) => map.set(o.name, i + 1))
-    return { sortedOffers: ranked, priorityByOffer: map }
+    // Newest offer on top (the priority numbers still count from the first offer made).
+    return { sortedOffers: [...ranked].reverse(), priorityByOffer: map }
   }, [offers])
 
   const acceptMutation = useMutation({
@@ -581,6 +581,8 @@ function AdRow({
   const isSold = ad.sold === 1
   const navigate = useNavigate()
   const money = useMoney()
+  // The date of the newest offer, in the time zone of the device the seller is using.
+  const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || SYSTEM_TIMEZONE
   const formatPrice = (price: number | null | undefined) =>
     price != null ? money(price, ad.currency || "PKR") ?? "—" : "—"
 
@@ -641,6 +643,10 @@ function AdRow({
 
         <span className="font-['Fira_Sans'] text-[14px] leading-[14px] font-medium text-[#212123]">
           {ad.offer_count}
+        </span>
+
+        <span className="whitespace-nowrap font-['Fira_Sans'] text-[14px] leading-[14px] font-normal text-[#212123]">
+          {ad.last_offer ? formatDate(ad.last_offer, userTimeZone) : "—"}
         </span>
 
         <AdStatusBadge sold={ad.sold} />
@@ -711,6 +717,7 @@ function TableHeader() {
       <span>Year</span>
       <span>Price</span>
       <span>Offers</span>
+      <span>Date</span>
       <span>Status</span>
       <span>Action</span>
       <span />
@@ -735,16 +742,22 @@ export default function Offers() {
     document.getElementById(`offer-ad-${targetAd}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
   }, [targetAd, isLoading, ads.length])
 
+  // Ads with the newest offer first.
+  const newestFirst = useMemo(
+    () => [...ads].sort((a, b) => (b.last_offer ?? "").localeCompare(a.last_offer ?? "")),
+    [ads]
+  )
+
   const filteredAds = useMemo(() => {
     switch (activeTab) {
       case "active":
-        return ads.filter((a) => a.sold !== 1)
+        return newestFirst.filter((a) => a.sold !== 1)
       case "sold":
-        return ads.filter((a) => a.sold === 1)
+        return newestFirst.filter((a) => a.sold === 1)
       default:
-        return ads
+        return newestFirst
     }
-  }, [ads, activeTab])
+  }, [newestFirst, activeTab])
 
   const soldMutation = useMutation({
     mutationFn: markAdSold,

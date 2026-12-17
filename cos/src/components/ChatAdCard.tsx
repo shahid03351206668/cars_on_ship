@@ -9,8 +9,8 @@ import type { AdCardData } from "@/lib/adCard"
 // that ad (the seller's own view of it for the seller, the buyer's for anyone
 // else).
 //
-// Same frame as ChatMessageOffer (fixed height, 4px orange border, 88px
-// photo), so the two chat cards always match.
+// Same frame as ChatMessageOffer (fixed height, 4px border, 88px photo), but
+// with a grey border: the orange one is kept for the offer cards.
 export default function ChatAdCard({ data }: { data: AdCardData }) {
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
@@ -25,7 +25,7 @@ export default function ChatAdCard({ data }: { data: AdCardData }) {
     <button
       type="button"
       onClick={() => navigate(path)}
-      className="box-border flex h-[112px] w-full items-center gap-3 rounded-[14px] border-4 border-[#F0652E] bg-white p-2 text-left transition-shadow hover:shadow-md sm:gap-4"
+      className="box-border flex h-[112px] w-full items-center gap-3 rounded-[14px] border-4 border-[#D8D8D8] bg-white p-2 text-left transition-shadow hover:shadow-md sm:gap-4"
     >
       <div className="flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#E8E8E8]">
         <CarImage src={image} alt={data.title ?? "Car"} className="h-full w-full object-contain" iconClassName="h-9 w-9" />

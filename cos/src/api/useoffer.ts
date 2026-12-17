@@ -179,6 +179,8 @@ export interface SellerOfferAd {
   sold: number
   image: string | null
   offer_count: number
+  /** When the newest offer on this ad was made. */
+  last_offer?: string | null
 }
 
 export const useSellerOfferAds = () => {

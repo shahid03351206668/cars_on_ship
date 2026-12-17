@@ -1344,6 +1344,7 @@ def get_seller_offer_ads():
             "sold": ad_doc.sold,
             "image": cover_image,
             "offer_count": row["offer_count"],
+            "last_offer": str(row["last_offer"]) if row.get("last_offer") else None,
         })
 
     return result
