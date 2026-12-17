@@ -2,7 +2,7 @@
 // Saler Profile & Settings
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { Camera, Car, Save, X } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/auth'
 import { useUserwiseAds, useMakes } from '@/hooks/useVehicles'
 import { BASE_URL as API_BASE } from '@/api/vehicles'
@@ -728,6 +728,8 @@ function SkeletonRow() {
 export default function ProfileSettings() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  // Someone with both roles reaches this page from /buyer too; My Other Cars is a seller-only section.
+  const inBuyerArea = /^\/buyer(\/|$)/.test(useLocation().pathname)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const isSeller = useAuthStore((s) => !!s.user?.roles?.includes('Sales User'))
   const { data: myAds = [] } = useUserwiseAds()
@@ -1199,7 +1201,7 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
           </div>
         </div>
 
-        {isSeller && (
+        {isSeller && !inBuyerArea && (
           <div className="relative flex flex-1 flex-col overflow-hidden p-4 sm:p-6 bg-white border border-gray-100 shadow-sm rounded-2xl">
             {/* Car picture behind the empty state — shown as-is (the file is already
                 faded), from the site's public files: /files/PersonalCarsBg.png. */}
@@ -1211,7 +1213,7 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
               />
             )}
             <div className="relative flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-base sm:text-[18px] font-semibold text-black">My personal cars collection for sale</h3>
+              <h3 className="text-base sm:text-[18px] font-semibold text-black">My Other Cars</h3>
               {personalAds.length > 0 && (
                 <div className="flex items-center gap-2">
                   <button

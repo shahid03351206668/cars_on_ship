@@ -16,8 +16,8 @@ import type { ParsedVehicleSearch } from "@/lib/parseVehicleSearch"
 // ─── Types ────────────────────────────────────────────────────
 type HeaderSearchFilter = Omit<ParsedVehicleSearch, "reset">
 
-type FilterType = 'All Cars' | 'Sold' | 'Expired' | 'Unsold' | 'Cars with Offers' | 'No Offers Yet' | 'Personal Cars'
-const CAR_FILTERS: FilterType[] = ['All Cars', 'Personal Cars', 'Sold', 'Expired', 'Cars with Offers', 'No Offers Yet', 'Unsold']
+type FilterType = 'All Cars' | 'Sold' | 'Expired' | 'Unsold' | 'Cars with Offers' | 'No Offers Yet' | 'My Other Cars'
+const CAR_FILTERS: FilterType[] = ['All Cars', 'My Other Cars', 'Sold', 'Expired', 'Cars with Offers', 'No Offers Yet', 'Unsold']
 
 // ─── API hooks ────────────────────────────────────────────────
 // Only the hook the "Cars with Offers" / "No Offers Yet" filters actually
@@ -133,10 +133,10 @@ export function RenewDialog({
 export default function MyCars() {
   const location = useLocation()
   // /seller/mycars?filter=personal (from the profile page's "View All") opens
-  // with the Personal Cars filter on.
+  // with the My Other Cars filter on.
   const [searchParams] = useSearchParams()
   const [activeFilter, setActiveFilter] = useState<FilterType>(
-    searchParams.get('filter') === 'personal' ? 'Personal Cars' : 'All Cars'
+    searchParams.get('filter') === 'personal' ? 'My Other Cars' : 'All Cars'
   )
   const [renewTarget, setRenewTarget] = useState<{ car: Ad; info: AdLifecycleInfo } | null>(null)
 
@@ -173,7 +173,7 @@ export default function MyCars() {
     let result = cars
     switch (activeFilter) {
       case 'Sold':             result = cars.filter(c => c.sold === 1); break
-      case 'Personal Cars':    result = cars.filter(c => c.personal_car === 1); break
+      case 'My Other Cars':    result = cars.filter(c => c.personal_car === 1); break
       case 'Expired':          result = cars.filter(c => getAdLifecycle(c) !== null); break
       case 'Unsold':           result = cars.filter(c => c.sold !== 1); break
       case 'Cars with Offers': result = cars.filter(c => adsWithOffers?.has(c.name)); break

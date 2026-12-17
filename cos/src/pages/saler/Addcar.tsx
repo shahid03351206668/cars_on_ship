@@ -1333,7 +1333,7 @@ const handleImageUpload = (
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <p className="text-[15px] font-medium text-[#212123]">
-            {isEditing ? 'Edit your ad' : mode === 'personal' ? 'My personal cars collection for sale' : ''}
+            {isEditing ? 'Edit your ad' : mode === 'personal' ? 'My Other Cars' : ''}
           </p>
         </div>
 

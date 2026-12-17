@@ -22,8 +22,8 @@ interface SellerMessageStats { read: number; unread: number }
 
 type HeaderSearchFilter = Omit<ParsedVehicleSearch, "reset">
 
-type FilterType = 'All Cars' | 'Sold' | 'Unsold' | 'Cars with Offers' | 'No Offers Yet'
-const CAR_FILTERS: FilterType[] = ['All Cars', 'Sold', 'Unsold', 'Cars with Offers', 'No Offers Yet']
+type FilterType = 'All Cars' | 'Sold' | 'Unsold' | 'Cars with Offers' | 'No Offers Yet' | 'My Other Cars'
+const CAR_FILTERS: FilterType[] = ['All Cars', 'Sold', 'Unsold', 'Cars with Offers', 'No Offers Yet', 'My Other Cars']
 
 // ─── API hooks ────────────────────────────────────────────────
 function useSellerOffersCount() {
@@ -125,6 +125,7 @@ export default function SalerHome() {
     let result = cars
     switch (activeFilter) {
       case 'Sold':             result = cars.filter(c => c.sold === 1); break
+      case 'My Other Cars':    result = cars.filter(c => c.personal_car === 1); break
       case 'Unsold':           result = cars.filter(c => c.sold !== 1); break
       case 'Cars with Offers': result = cars.filter(c => adsWithOffers?.has(c.name)); break
       case 'No Offers Yet':    result = cars.filter(c => !adsWithOffers?.has(c.name)); break
