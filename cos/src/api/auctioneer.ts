@@ -82,7 +82,23 @@ export interface Dashboard {
   negotiation: { value: number; change: number }
 }
 
-export const useDashboard = () => useQuery({ queryKey: [...KEY, "dashboard"], queryFn: () => authGet<Dashboard>(method("get_dashboard")), staleTime: 30 * 1000 })
+/** The ranges of the dashboard's filter, in days. */
+export const DASHBOARD_RANGES = [
+  { days: 7, label: "1 week", period: "week" },
+  { days: 30, label: "1 month", period: "month" },
+  { days: 90, label: "3 months", period: "3 months" },
+  { days: 180, label: "6 months", period: "6 months" },
+  { days: 365, label: "1 year", period: "year" },
+  { days: 730, label: "2 years", period: "2 years" },
+] as const
+
+export const useDashboard = (days = 30) =>
+  useQuery({
+    queryKey: [...KEY, "dashboard", days],
+    queryFn: () => authGet<Dashboard>(method("get_dashboard"), { days: String(days) }),
+    staleTime: 30 * 1000,
+    placeholderData: (previous) => previous,
+  })
 
 export interface AuctionDay {
   date: string // YYYY-MM-DD

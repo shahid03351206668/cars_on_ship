@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import toast from "react-hot-toast"
-import { useDashboard, useDays } from "@/api/auctioneer"
+import { DASHBOARD_RANGES, useDashboard, useDays } from "@/api/auctioneer"
 import AuctioneerCalendar from "./AuctioneerCalendar"
-import { AuctioneerDateBanner, AuctioneerPageHeader, AuctioneerStatCard } from "./AuctioneerParts"
+import { AuctioneerDateBanner, AuctioneerPageHeader, AuctioneerRangeSelect, AuctioneerStatCard } from "./AuctioneerParts"
 
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n}`
 
@@ -18,7 +18,9 @@ export default function AuctioneerDashboard() {
   }
   const [view, setView] = useState({ year: today.getFullYear(), month: today.getMonth() + 1 })
 
-  const dash = useDashboard()
+  const [days, setDays] = useState(30) // the cards cover the last 7 / 30 / 90 / 180 / 365 / 730 days
+  const period = (DASHBOARD_RANGES.find((r) => r.days === days) ?? DASHBOARD_RANGES[1]).period
+  const dash = useDashboard(days)
   const month = useDays(view.year, view.month)
 
   const badges = useMemo(() => Object.fromEntries((month.data ?? []).map((d) => [d.date, d.count])), [month.data])
@@ -46,12 +48,16 @@ export default function AuctioneerDashboard() {
 
       <div className="mt-[18px] grid gap-[20px] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.9fr)] xl:gap-x-[32px]">
         <div className="grid grid-cols-1 gap-[20px] sm:grid-cols-2 xl:col-span-2 xl:gap-x-[32px]">
-          <AuctioneerStatCard to="/auctioneer/history" kind="total" title="Total cars" titleColor="#212123" value={v(d?.total.value)} note={d ? signed(d.total.change) : "-"} noteColor="#34c759" rest=" vs previous month" arrow={!!d && d.total.change > 0} />
+          <div className="flex items-center justify-between gap-4 sm:col-span-2">
+            <h2 className="text-[20px] font-medium leading-tight text-[#212123]">Progress Report</h2>
+            <AuctioneerRangeSelect value={days} onChange={setDays} />
+          </div>
+          <AuctioneerStatCard to="/auctioneer/history" kind="total" title="Total cars" titleColor="#212123" value={v(d?.total.value)} note={d ? signed(d.total.change) : "-"} noteColor="#34c759" rest={` vs previous ${period}`} arrow={!!d && d.total.change > 0} />
           <AuctioneerStatCard to="/auctioneer/all-auctions?tab=won" kind="won" title="Won" titleColor="#34c759" value={v(d?.won.value)} note={d ? `${d.won.rate}%` : "-"} noteColor="#34c759" rest=" Success rate" />
           <AuctioneerStatCard to="/auctioneer/all-auctions?tab=awaiting" kind="awaiting" title="Awaiting result" titleColor="#f0652e" value={v(d?.awaiting.value)} note={d ? `${d.awaiting.delay_hours} hours` : "-"} noteColor="#ff383c" rest=" Average delay" restDark />
-          <AuctioneerStatCard to="/auctioneer/all-auctions?tab=unsold" kind="notsold" title="Not Sold" titleColor="#ff383c" value={v(d?.unsold.value)} note={d ? String(d.unsold.last_month) : "-"} noteColor="#ff383c" rest=" last month" />
+          <AuctioneerStatCard to="/auctioneer/all-auctions?tab=unsold" kind="notsold" title="Not Sold" titleColor="#ff383c" value={v(d?.unsold.value)} note={d ? String(d.unsold.last_month) : "-"} noteColor="#ff383c" rest={` in previous ${period}`} />
           <AuctioneerStatCard to="/auctioneer/all-auctions?tab=lost" kind="lost" title="Lost Bids" titleColor="#6155f5" value={v(d?.lost.value)} note={d ? `${d.lost.percent}%` : "-"} noteColor="#6155f5" rest=" of total" />
-          <AuctioneerStatCard to="/auctioneer/all-auctions?tab=negotiation" kind="negotiation" title="Negotiation" titleColor="#212123" value={v(d?.negotiation.value)} note={d ? signed(d.negotiation.change) : "-"} noteColor="#34c759" rest=" vs previous month" />
+          <AuctioneerStatCard to="/auctioneer/all-auctions?tab=negotiation" kind="negotiation" title="Negotiation" titleColor="#212123" value={v(d?.negotiation.value)} note={d ? signed(d.negotiation.change) : "-"} noteColor="#34c759" rest={` vs previous ${period}`} />
         </div>
 
         <div className="xl:h-[445px]">

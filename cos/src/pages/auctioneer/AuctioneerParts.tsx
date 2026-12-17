@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ArrowLeft, ArrowRight, CarFront, Clock } from "lucide-react"
 import toast from "react-hot-toast"
-import { useDays } from "@/api/auctioneer"
+import { DASHBOARD_RANGES, useDays } from "@/api/auctioneer"
 import AuctioneerCalendar from "./AuctioneerCalendar"
 import { fmtDay } from "./format"
 import bannerShip from "../../assets/auctioneer/banner-ship.jpg"
@@ -322,6 +322,65 @@ export function AuctioneerDateBanner({ date, onDate, time = "", onTime, onLoad }
         </button>
       </div>
     </section>
+  )
+}
+
+/** The "last 1 week / 1 month / ... / 2 years" filter above the dashboard cards (a dropdown in the same style as the date picker). */
+export function AuctioneerRangeSelect({ value, onChange }: { value: number; onChange: (days: number) => void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const current = DASHBOARD_RANGES.find((r) => r.days === value) ?? DASHBOARD_RANGES[1]
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    document.addEventListener("mousedown", close)
+    document.addEventListener("keydown", esc)
+    return () => {
+      document.removeEventListener("mousedown", close)
+      document.removeEventListener("keydown", esc)
+    }
+  }, [open])
+
+  return (
+    <div ref={box} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Show figures for"
+        onClick={() => setOpen((o) => !o)}
+        className={`relative h-[40px] min-w-[152px] cursor-pointer rounded-[10px] border bg-white pl-[40px] pr-10 text-left text-[14px] font-medium text-[#212123] outline-none transition-colors ${open ? "border-[#3d53a0]" : "border-[#d8d8d8]"}`}
+      >
+        <img src={calendarCheck} alt="" className="pointer-events-none absolute left-[13px] top-1/2 size-[18px] -translate-y-1/2" />
+        {current.label}
+        <img src={selectChevron} alt="" className={`pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <ul role="listbox" className="absolute right-0 top-[calc(100%+6px)] z-40 w-full min-w-[152px] overflow-hidden rounded-[10px] border border-[#e6e6e6] bg-white py-1 shadow-[0_12px_32px_rgba(0,0,0,0.16)]">
+          {DASHBOARD_RANGES.map((r) => {
+            const on = r.days === value
+            return (
+              <li key={r.days} role="option" aria-selected={on}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(r.days)
+                    setOpen(false)
+                  }}
+                  className={`block w-full cursor-pointer px-4 py-[9px] text-left text-[14px] transition-colors ${on ? "bg-[#3d53a0]/10 font-medium text-[#3d53a0]" : "text-[#212123] hover:bg-[#f4f4f4]"}`}
+                >
+                  {r.label}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }
 

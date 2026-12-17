@@ -13,7 +13,7 @@ in the app; they place them at the auction house in Japan for the Auction Users,
 import json
 
 import frappe
-from frappe.utils import add_months, cint, flt, get_datetime, get_first_day, get_last_day, now_datetime, nowdate
+from frappe.utils import add_days, add_months, cint, flt, get_datetime, get_first_day, get_last_day, now_datetime, nowdate
 
 from cars_on_ship import bid_details
 from cars_on_ship.cos_notify import notify
@@ -285,13 +285,20 @@ def _match(row, search):
 
 
 # ── dashboard ────────────────────────────────────────────────────────────
+DASHBOARD_RANGES = (7, 30, 90, 180, 365, 730)  # days: 1 week, 1 month, 3 months, 6 months, 1 year, 2 years
+
+
 @frappe.whitelist()
-def get_dashboard():
-    """The six count cards: this month against last month."""
+def get_dashboard(days=30):
+    """The six count cards for the last `days` days (today included), with the same number of days before that
+    as the "previous period" the changes are measured against."""
     _require()
+    days = cint(days)
+    if days not in DASHBOARD_RANGES:
+        days = 30
     today = frappe.utils.getdate(nowdate())
-    this_start, this_end = get_first_day(today), get_last_day(today)
-    last_start, last_end = get_first_day(add_months(today, -1)), get_last_day(add_months(today, -1))
+    this_start, this_end = add_days(today, -days), today
+    last_start, last_end = add_days(today, -2 * days), add_days(this_start, -1)
 
     now_lots = _lots(_bids_on(f"{this_start} 00:00:00", f"{this_end} 23:59:59"))
     last_lots = _lots(_bids_on(f"{last_start} 00:00:00", f"{last_end} 23:59:59"))
@@ -300,7 +307,14 @@ def get_dashboard():
     now = now_datetime()
     # a lot whose result was recorded is not waiting, even if some of its bids stay Underbid (the outbid ones in a negotiation)
     decided = set(frappe.get_all(BID_DOCTYPE, filters=_scoped({"status": ["in", list(RESULT_STATUSES)]}), pluck="lot_id"))
-    waiting = _lots([b for b in frappe.get_all(BID_DOCTYPE, filters=_scoped({"status": ["in", list(AWAITING_STATUSES)]}), fields=BID_FIELDS, limit_page_length=0) if b.lot_id not in decided])
+    window_start = get_datetime(f"{this_start} 00:00:00")
+    waiting = _lots(
+        [
+            b
+            for b in frappe.get_all(BID_DOCTYPE, filters=_scoped({"status": ["in", list(AWAITING_STATUSES)]}), fields=BID_FIELDS, limit_page_length=0)
+            if b.lot_id not in decided and (not b.auction_date or get_datetime(b.auction_date) >= window_start)
+        ]
+    )
     delays = [
         (now - get_datetime(b[0].auction_date)).total_seconds() / 3600
         for b in waiting
