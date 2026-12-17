@@ -10,10 +10,9 @@ import { useCounters, useMakes } from "@/api/japanAuction"
 import { useAuthStore } from "@/store/auth"
 import { useRecentlyWatchedLots } from "@/store/useRecentlyWatchedLots"
 import ferryIcon from "@/assets/auction/c-ferry.svg"
-import carIcon from "@/assets/auction/c-car01.svg"
-import eyeIcon from "@/assets/auction/c-eye.svg"
-import heartIcon from "@/assets/auction/c-heart.svg"
-import checkIcon from "@/assets/auction/c-check.svg"
+import watchedIcon from "@/assets/auction/recentlywatched.svg"
+import favoriteIcon from "@/assets/auction/myfavoritecars.svg"
+import trackingIcon from "@/assets/auction/mytracking.svg"
 import walletIcon from "@/assets/auction/c-wallet.svg"
 import bidPrevIcon from "@/assets/auction/bid-prev-bg.svg"
 import bidNextBg from "@/assets/auction/bid-next-bg.svg"
@@ -35,16 +34,6 @@ const yen = (n: number) => `${number(n)} ¥`
 const IconBox = ({ children }: { children: React.ReactNode }) => (
   <span className="flex size-[47px] shrink-0 items-center justify-center rounded-[10px] bg-[#f4f4f4]">{children}</span>
 )
-
-// The small car with a badge (eye / heart / check) used on three stat cards.
-function CarWithBadge({ badge, w, h }: { badge: string; w: number; h: number }) {
-  return (
-    <span className="relative block size-[24px]">
-      <FigIcon src={carIcon} size={24} inset="12.5% 8.33%" pad="-4.17% -3.75%" flipY />
-      <img src={badge} alt="" className="absolute -right-[3px] top-[2px] block" style={{ width: w, height: h }} />
-    </span>
-  )
-}
 
 function StatCard({
   icon,
@@ -359,7 +348,7 @@ export default function AuctionDashboard() {
           to="/auction/bids"
         />
         <StatCard
-          icon={<CarWithBadge badge={eyeIcon} w={10.5} h={7.5} />}
+          icon={<img src={watchedIcon} alt="" className="block" />}
           value={watched?.ids.length ?? 0}
           label="Recently Watched"
           note="View your watch list"
@@ -367,7 +356,7 @@ export default function AuctionDashboard() {
           to="/auction/recently-watched"
         />
         <StatCard
-          icon={<CarWithBadge badge={heartIcon} w={10.5} h={9.5} />}
+          icon={<img src={favoriteIcon} alt="" className="block" />}
           value={dash(d?.favourites)}
           label="My Favorite Cars"
           note="View favorite cars"
@@ -375,7 +364,7 @@ export default function AuctionDashboard() {
           to="/auction/favorites"
         />
         <StatCard
-          icon={<CarWithBadge badge={checkIcon} w={10.5} h={10.5} />}
+          icon={<img src={trackingIcon} alt="" className="block" />}
           value={dash(d ? d.in_shipping + d.departed : undefined)}
           label="My Tracking"
           note={d ? `${d.in_shipping} on the way, ${d.departed} shipped` : "-"}
