@@ -72,6 +72,7 @@ export const getPorts = async (country?: string): Promise<Port[]> => {
 export const getVehicleStatuses = async (): Promise<VehicleStatus[]> => {
   const url = new URL(`/api/resource/Vehicle Status`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -84,6 +85,7 @@ export const getVehicleStatuses = async (): Promise<VehicleStatus[]> => {
 export const getFeatures = async (): Promise<Feature[]> => {
   const url = new URL(`/api/resource/Features`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -96,6 +98,7 @@ export const getFeatures = async (): Promise<Feature[]> => {
 export const getEnginePower = async (): Promise<EnginePower[]> => {
   const url = new URL(`/api/resource/Engine Power`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -108,6 +111,7 @@ export const getEnginePower = async (): Promise<EnginePower[]> => {
 export const getGearboxes = async (): Promise<Gearbox[]> => {
   const url = new URL(`/api/resource/Gearbox`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -134,6 +138,7 @@ export const getBodyTypes = async (): Promise<BodyType[]> => {
 export const getColours = async (): Promise<Colour[]> => {
   const url = new URL(`/api/resource/Colour`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name", "color_code"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -146,6 +151,7 @@ export const getColours = async (): Promise<Colour[]> => {
 export const getDoorOptions = async (): Promise<DoorOption[]> => {
   const url = new URL(`/api/resource/Doors`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -158,6 +164,7 @@ export const getDoorOptions = async (): Promise<DoorOption[]> => {
 export const getSeatOptions = async (): Promise<SeatOption[]> => {
   const url = new URL(`/api/resource/Seats`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -170,6 +177,7 @@ export const getSeatOptions = async (): Promise<SeatOption[]> => {
 export const getFuelTypes = async (): Promise<FuelType[]> => {
   const url = new URL(`/api/resource/Fuel Type`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -182,6 +190,7 @@ export const getFuelTypes = async (): Promise<FuelType[]> => {
 export const getAccelerationRanges = async (): Promise<AccelerationRange[]> => {
   const url = new URL(`/api/resource/Acceleration`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -194,6 +203,7 @@ export const getAccelerationRanges = async (): Promise<AccelerationRange[]> => {
 export const getDriveTypes = async (): Promise<DriveType[]> => {
   const url = new URL(`/api/resource/Drive type`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -206,6 +216,7 @@ export const getDriveTypes = async (): Promise<DriveType[]> => {
 export const getBootSpaces = async (): Promise<BootSpace[]> => {
   const url = new URL(`/api/resource/Boot space`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -218,6 +229,7 @@ export const getBootSpaces = async (): Promise<BootSpace[]> => {
 export const getSellerTypes = async (): Promise<SellerType[]> => {
   const url = new URL(`/api/resource/Seller type`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -310,6 +322,7 @@ export const getVariantFeatures = async (variantName: string): Promise<string[]>
 export const getETAOptions = async (): Promise<ETAOption[]> => {
   const url = new URL(`/api/resource/ETA`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
@@ -326,6 +339,7 @@ export const getETAOptions = async (): Promise<ETAOption[]> => {
 export const getEngineSizes = async (): Promise<EngineSize[]> => {
   const url = new URL(`/api/resource/Engine Size`, BASE_URL);
   url.searchParams.append("fields", JSON.stringify(["name"]));
+  url.searchParams.append("limit", "0"); // all records, not just the first 20
   const res = await fetch(url.toString(), {
     method: "GET",
     credentials: "include",
