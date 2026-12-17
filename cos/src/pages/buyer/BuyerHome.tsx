@@ -21,6 +21,7 @@ import CarFilterBar from "../../components/ui/CarFilterBar"
 import { type CarFilters, applyCarFilters } from "../../lib/carFilters"
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query"
 import { useRecentlyWatched } from "../../store/useRecentlyWatched"
+import { useSavedSpot, useListSpot } from "../../lib/listSpot"
 import { CarCard } from "../../components/ui/CarCard"
 import CarsInTransit from "../../assets/icons/CarsInTransit.svg"
 import MyFavoriteCars from "../../assets/icons/MyFavoriteCars.svg"
@@ -222,17 +223,18 @@ function CarGrid({
   return (
     <div className={`mb-6 grid gap-4 ${cols}`}>
       {cars.map((car) => (
-        <CarCard
-          key={car.name}
-          car={car}
-          isFavorite={favoriteAdIds.has(car.name)}
-          onFavoriteToggle={(e) => {
-            e.stopPropagation()
-            if (isPending) return
-            toggleFavorite({ adName: car.name })
-          }}
-          isLoading={isPending}
-        />
+        <div key={car.name} data-ad-name={car.name} className="contents">
+          <CarCard
+            car={car}
+            isFavorite={favoriteAdIds.has(car.name)}
+            onFavoriteToggle={(e) => {
+              e.stopPropagation()
+              if (isPending) return
+              toggleFavorite({ adName: car.name })
+            }}
+            isLoading={isPending}
+          />
+        </div>
       ))}
     </div>
   )
@@ -266,9 +268,12 @@ export default function BuyerHome() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters | undefined>(undefined)
-  const [carFilters, setCarFilters] = useState<CarFilters>({})
-  const [visibleCount, setVisibleCount] = useState(BATCH)
+  // Back from a car: the tab, filters and how many cars were loaded come back as they were (see lib/listSpot).
+  const saved = useSavedSpot<{ activeFilter: ActiveFilter; advancedFilters?: AdvancedFilters; carFilters: CarFilters; selectedCountry: string }>("buyer-home")
+
+  const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters | undefined>(saved?.extra?.advancedFilters)
+  const [carFilters, setCarFilters] = useState<CarFilters>(saved?.extra?.carFilters ?? {})
+  const [visibleCount, setVisibleCount] = useState(() => Math.max(BATCH, saved?.count ?? 0))
 
   const [filterPanelOpen, setFilterPanelOpen] = useState(true)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
@@ -276,7 +281,7 @@ export default function BuyerHome() {
   const loadMore = useCallback(() => setVisibleCount((n) => n + BATCH), [])
 
   // The Countries dropdown filters the cars by the country they are coming to (Ad.to_country).
-  const [selectedCountry, setSelectedCountry] = useState("")
+  const [selectedCountry, setSelectedCountry] = useState(saved?.extra?.selectedCountry ?? "")
   const { data: allCountries } = useCountries()
   const countryOptions = useMemo(
     () => (allCountries ?? []).map((c) => ({ value: c.name, label: c.name })),
@@ -288,7 +293,7 @@ export default function BuyerHome() {
   const paramToTab = (p: string | null): ContentTab | null =>
     p === "favorites" ? "Favorite Cars" : p === "watchlist" ? "Recently Watched" : null
 
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter>(() => paramToTab(tabParam) ?? "Latest Cars")
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter>(() => saved?.extra?.activeFilter ?? paramToTab(tabParam) ?? "Latest Cars")
   const [prevTabParam, setPrevTabParam] = useState(tabParam)
   if (tabParam !== prevTabParam) {
     setPrevTabParam(tabParam)
@@ -434,6 +439,13 @@ export default function BuyerHome() {
 
   const anyFilterActive = hasActiveCarFilters || isCountryActive ||
     (advancedFilters && Object.values(advancedFilters).some((v) => Array.isArray(v) ? v.length > 0 : Boolean(v)))
+
+  const { onClickCapture: rememberSpot } = useListSpot({
+    id: "buyer-home",
+    saved,
+    ready: !isLoading && !recentLoading && !favLoading && !soldLoading,
+    extra: () => ({ activeFilter, advancedFilters, carFilters, selectedCountry }),
+  })
 
   const pillClass = (active: boolean) =>
     `whitespace-nowrap rounded-lg px-3 sm:px-4 py-2.5 sm:py-3 text-xs font-medium transition-all shrink-0 ${
@@ -648,7 +660,7 @@ export default function BuyerHome() {
             </div>
 
             {/* On desktop only this list scrolls; the filters panel and the tabs row stay where they are. */}
-            <div className="flex-1 dwide:min-h-0 dwide:overflow-y-auto dwide:pr-2 [scrollbar-width:thin] [scrollbar-color:#FC7844_#E5E7EB] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:rounded-sm [&::-webkit-scrollbar-track]:bg-[#E5E7EB] [&::-webkit-scrollbar-thumb]:rounded-sm [&::-webkit-scrollbar-thumb]:bg-[#FC7844] [&::-webkit-scrollbar-thumb:hover]:bg-[#e86a35]">
+            <div onClickCapture={rememberSpot} className="flex-1 dwide:min-h-0 dwide:overflow-y-auto dwide:pr-2 [scrollbar-width:thin] [scrollbar-color:#FC7844_#E5E7EB] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:rounded-sm [&::-webkit-scrollbar-track]:bg-[#E5E7EB] [&::-webkit-scrollbar-thumb]:rounded-sm [&::-webkit-scrollbar-thumb]:bg-[#FC7844] [&::-webkit-scrollbar-thumb:hover]:bg-[#e86a35]">
 
               {contentTab === "Latest Cars" && (
                 <>

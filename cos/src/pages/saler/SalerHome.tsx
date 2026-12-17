@@ -10,6 +10,7 @@ import { CarCard } from "../../components/ui/CarCard"
 import type { Ad } from "@/api/vehicles"
 import { getExpiredBadge } from "@/api/adLifecycle"
 import type { ParsedVehicleSearch } from "@/lib/parseVehicleSearch"
+import { useSavedSpot, useListSpot } from "@/lib/listSpot"
 import myTracking from "../../assets/icons/MyTracking.svg"
 import Mail from "../../assets/icons/Mail.svg"
 import Offers from "../../assets/icons/Offers.svg"
@@ -82,7 +83,9 @@ function StatSkeleton() {
 export default function SalerHome() {
   const navigate = useNavigate()
   const location = useLocation()
-  const [activeFilter, setActiveFilter] = useState<FilterType>('All Cars')
+  // Back from a car: the tab, search and page come back as they were (see lib/listSpot).
+  const saved = useSavedSpot<{ activeFilter: FilterType; searchFilter: HeaderSearchFilter | null; page: number }>('seller-home')
+  const [activeFilter, setActiveFilter] = useState<FilterType>(saved?.extra?.activeFilter ?? 'All Cars')
 
   // ── Header search consumption ───────────────────────────────────────────
   // The Header's search bar parses free text like "honda city" or
@@ -90,7 +93,7 @@ export default function SalerHome() {
   // navigates here with that object in router state. The seller dashboard
   // has no AdvancedSearchPanel/API filter params, so this just filters
   // the seller's own already-loaded ads client-side.
-  const [searchFilter, setSearchFilter] = useState<HeaderSearchFilter | null>(null)
+  const [searchFilter, setSearchFilter] = useState<HeaderSearchFilter | null>(saved?.extra?.searchFilter ?? null)
 
   useEffect(() => {
     const incoming = (location.state as { searchFilters?: (HeaderSearchFilter & { reset?: boolean }) } | null)?.searchFilters
@@ -146,8 +149,16 @@ export default function SalerHome() {
   const { pageItems: pageCars, page, totalPages, setPage } = usePagedItems(
     filteredCars,
     `${activeFilter}|${JSON.stringify(searchFilter)}`,
-    12
+    12,
+    saved?.extra?.page
   )
+
+  const { onClickCapture: rememberSpot } = useListSpot({
+    id: 'seller-home',
+    saved,
+    ready: !isLoading && !!cars,
+    extra: () => ({ activeFilter, searchFilter, page }),
+  })
 
   return (
     <div className="max-w-none space-y-6 mx-auto">
@@ -360,20 +371,21 @@ export default function SalerHome() {
           // Was also a flat `grid-cols-4` — same fix as the stats grid
           // above, following the exact column progression already used
           // for car grids elsewhere in the app (BuyerHome's CarGrid).
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div onClickCapture={rememberSpot} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {pageCars.map((car) => (
-              <CarCard
-                key={car.name}
-                car={car as Ad}
-                isFavorite={false}
-                onFavoriteToggle={() => {}}
-                isLoading={false}
-                showMessageButton={false}
-                showEditButton={true}
-                cardLinkPath={`/seller/car/${car.name}`}
-                editPath={`/seller/addcar?edit=${encodeURIComponent(car.name)}`}
-                lifecycle={getExpiredBadge(car)}
-              />
+              <div key={car.name} data-ad-name={car.name} className="contents">
+                <CarCard
+                  car={car as Ad}
+                  isFavorite={false}
+                  onFavoriteToggle={() => {}}
+                  isLoading={false}
+                  showMessageButton={false}
+                  showEditButton={true}
+                  cardLinkPath={`/seller/car/${car.name}`}
+                  editPath={`/seller/addcar?edit=${encodeURIComponent(car.name)}`}
+                  lifecycle={getExpiredBadge(car)}
+                />
+              </div>
             ))}
           </div>
         )}

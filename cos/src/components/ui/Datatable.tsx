@@ -37,6 +37,8 @@ interface DataTableProps<T extends { id: string | number }> {
   actions?: ActionColumn<T> | ActionColumn<T>[]
   /** Fill the height of the parent: the rows scroll inside the table under a fixed header, with no pagination - more rows load as you reach the bottom. */
   fillHeight?: boolean
+  /** fillHeight mode: how many rows to show to begin with (to come back to a list that was scrolled down). */
+  initialVisible?: number
 }
 
 // The thin orange scrollbar used across the dashboards.
@@ -56,19 +58,22 @@ export default function DataTable<T extends { id: string | number }>({
   emptyMessage = "No results found.",
   actions,
   fillHeight = false,
+  initialVisible,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc")
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(defaultPageSize)
   // fillHeight mode: how many rows are shown so far, and the scroller / end-marker used to load more.
-  const [visible, setVisible] = useState(INFINITE_BATCH)
+  const [visible, setVisible] = useState(Math.max(INFINITE_BATCH, initialVisible ?? 0))
+  const [restoreRows, setRestoreRows] = useState(initialVisible)
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const [endMarker, setEndMarker] = useState<HTMLDivElement | null>(null)
   const [prevData, setPrevData] = useState(data)
   if (data !== prevData) {
     setPrevData(data)
-    setVisible(INFINITE_BATCH)
+    setVisible(Math.max(INFINITE_BATCH, restoreRows ?? 0))
+    setRestoreRows(undefined)
   }
 
   // Normalize actions to an array so callers can pass either a single
@@ -196,6 +201,7 @@ export default function DataTable<T extends { id: string | number }>({
               paged.map((row) => (
                 <tr
                   key={row.id}
+                  data-ad-name={String(row.id)}
                   onClick={() => onRowClick?.(row)}
                   className={[
                     "border-b border-gray-100 last:border-0 transition-colors text-md",

@@ -10,6 +10,7 @@ import { paramFromStatus, statusFromParam } from "../../lib/vehicleStatus"
 import type { Ad } from "../../api/vehicles"
 import { fetchAPIAuthPost, fetchFavoriteAds, getAdsByIds, getSoldAds, type FavoriteAdResponse } from "../../api/vehicles"
 import { useRecentlyWatched } from "../../store/useRecentlyWatched"
+import { useSavedSpot, useListSpot } from "../../lib/listSpot"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useMoney } from "@/lib/useMoney"
@@ -33,15 +34,18 @@ export default function BrowseCarsPage() {
   const statusName = statusFromParam(statusParam, vehicleStatuses)
   const statusKey = `${statusParam ?? ""}|${statusName ?? ""}`
 
+  // Back from a car: the tab, filters and how many rows were loaded come back as they were (see lib/listSpot).
+  const saved = useSavedSpot<{ activeTab: ContentTab; advancedFilters?: AdvancedFilters; carFilters: CarFilters }>("buyer-browse")
+
   const [advancedFilters, setAdvancedFilters] = useState<AdvancedFilters | undefined>(
-    () => (statusName ? ({ vehicleStatuses: [statusName] } as AdvancedFilters) : undefined)
+    () => saved?.extra?.advancedFilters ?? (statusName ? ({ vehicleStatuses: [statusName] } as AdvancedFilters) : undefined)
   )
   const [prevStatusKey, setPrevStatusKey] = useState(statusKey)
   if (statusKey !== prevStatusKey) {
     setPrevStatusKey(statusKey)
     setAdvancedFilters((prev) => ({ ...(prev as AdvancedFilters), vehicleStatuses: statusName ? [statusName] : [] }))
   }
-  const [carFilters, setCarFilters] = useState<CarFilters>({})
+  const [carFilters, setCarFilters] = useState<CarFilters>(saved?.extra?.carFilters ?? {})
 
   // Desktop (2xl+) collapsible rail — same behavior as before.
   const [filterOpen, setFilterOpen] = useState(true)
@@ -83,7 +87,7 @@ export default function BrowseCarsPage() {
     ...(carFilters.mileageTo   ? { mileageTo:   carFilters.mileageTo   } : {}),
   }), [advancedFilters, carFilters.priceFrom, carFilters.priceTo, carFilters.mileageFrom, carFilters.mileageTo])
 
-  const [activeTab, setActiveTab] = useState<ContentTab>("Latest Cars")
+  const [activeTab, setActiveTab] = useState<ContentTab>(saved?.extra?.activeTab ?? "Latest Cars")
 
   const { data: latestAds = [], isLoading: latestLoading } = useAds(apiFilters)
 
@@ -249,6 +253,13 @@ export default function BrowseCarsPage() {
 
   const hasAnyFilter = activeFilterCount > 0 || hasActiveCarFilters
 
+  const { onClickCapture: rememberSpot } = useListSpot({
+    id: "buyer-browse",
+    saved,
+    ready: !isLoading && formattedAds.length > 0,
+    extra: () => ({ activeTab, advancedFilters, carFilters }),
+  })
+
   const resetAllFilters = () => {
     setSearchParams({}, { replace: true })
     setAdvancedFilters(undefined)
@@ -368,7 +379,7 @@ export default function BrowseCarsPage() {
         </div>
 
         {/* Table Container */}
-        <div className="flex min-h-0 flex-1 flex-col px-3 sm:px-6 pb-6">
+        <div onClickCapture={rememberSpot} className="flex min-h-0 flex-1 flex-col px-3 sm:px-6 pb-6">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl">
             {isLoading ? (
               <div className="flex flex-1 min-h-[16rem] flex-col items-center justify-center gap-3">
@@ -385,6 +396,7 @@ export default function BrowseCarsPage() {
               // table also scrolls sideways inside it instead of widening the page.
               <DataTable
                 fillHeight
+                initialVisible={saved?.count}
                 columns={CAR_COLUMNS}
                 data={formattedAds}
                 actions={{
