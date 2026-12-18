@@ -25,11 +25,15 @@ export interface PanelTab {
 
 const text = (item: PanelItem) => `${item.type ?? ""} ${item.category ?? ""} ${item.title}`.toLowerCase()
 
+// An ad that expired or is about to. A login notice such as "logged out: Session Expired" also says "expired" but
+// has nothing to do with an ad, so those are left out.
+const isAdExpiry = (item: PanelItem) => /expire/.test(text(item)) && !/session|logged (in|out)|log ?(in|out)/.test(text(item))
+
 // Buyer and Seller
 export const MARKET_PANEL_TABS: PanelTab[] = [
   { title: "Offers", match: (i) => /offer/.test(text(i)) },
   { title: "Wallet & Payments", match: (i) => /wallet|payment|deposit/.test(text(i)) },
-  { title: "Ad Expires", match: (i) => /expire/.test(text(i)) },
+  { title: "Ad Expires", match: isAdExpiry },
   { title: "Call Back", match: (i) => /call.?back/.test(text(i)) },
 ]
 
@@ -42,7 +46,7 @@ function targetOf(item: PanelItem, viewAllPath: string): string {
   if (area === "seller") {
     if (/call.?back/.test(t)) return "/seller/call-back-requests"
     if (/offer/.test(t)) return "/seller/offers"
-    if (/expire/.test(t)) return "/seller/mycars"
+    if (isAdExpiry(item)) return "/seller/mycars"
     if (/enquir/.test(t)) return "/seller/enquiries"
   } else if (area === "buyer") {
     if (/offer/.test(t)) return "/buyer/myoffer"
@@ -163,7 +167,7 @@ export default function NotificationPanel({
                 <p className="text-[12px] leading-[20px] text-black sm:text-[13px]">
                   <span className="text-[#f0652e]">{formatNotificationTime(n.creation)}</span>
                 </p>
-                {/\bexpire/i.test(text(n)) && (
+                {isAdExpiry(n) && (
                   <button
                     type="button"
                     onClick={(e) => {
