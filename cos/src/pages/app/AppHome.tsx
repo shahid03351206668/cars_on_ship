@@ -1881,42 +1881,50 @@ const ARRIVAL_OPTIONS = [
 
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 
-// Inclusive [from, to] day range, in the viewer's local calendar.
-function arrivalRange(key: string): [number, number] | null {
-  const now = new Date()
-  const today = dayStart(now)
-  const DAY = 24 * 60 * 60 * 1000
-  const sinceMonday = (now.getDay() + 6) % 7
-  const nextMonday = today + (7 - sinceMonday) * DAY
-
-  switch (key) {
-    case "today":
-      return [today, today]
-    case "tomorrow":
-      return [today + DAY, today + DAY]
-    case "week":
-      return [today, nextMonday - DAY]
-    case "next-week":
-      return [nextMonday, nextMonday + 6 * DAY]
-    case "next-month":
-      return [
-        new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime(),
-        new Date(now.getFullYear(), now.getMonth() + 2, 0).getTime(),
-      ]
-    default:
-      return null
-  }
+// A day `n` calendar days after the given day (a plain 24-hour step would drift across a clock change).
+const addDays = (day: number, n: number) => {
+  const d = new Date(day)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime()
 }
 
-// Ad.eta is a date ("YYYY-MM-DD") — parsed by hand so it stays a local day.
-function arrivesIn(eta: string | undefined, key: string): boolean {
+// The arrival choices, as an inclusive range of days counted from today (the viewer's local day):
+// "This Week" on the 12th means the 12th to the 19th.
+const ARRIVAL_DAYS: Record<string, [number, number]> = {
+  today: [0, 0],
+  tomorrow: [1, 1],
+  week: [0, 7],
+  "next-week": [8, 14],
+  "next-month": [15, 45],
+}
+
+function arrivalRange(key: string): [number, number] | null {
+  const days = ARRIVAL_DAYS[key]
+  if (!days) return null
+  const today = dayStart(new Date())
+  return [addDays(today, days[0]), addDays(today, days[1])]
+}
+
+// An ad's ETA is one of the ETA records ("1–3 Days", "1 Week", "2 Weeks", "1 Month", "2–3 Months"): how long
+// after the ad was posted the car arrives. Returns that as [fewest, most] days, or null when it can't be read.
+function etaDays(eta: string | undefined): [number, number] | null {
+  const m = /(\d+)\s*(?:[\u2013\u2014-]\s*(\d+))?\s*(day|week|month)/i.exec(eta ?? "")
+  if (!m) return null
+  const unit = { day: 1, week: 7, month: 30 }[m[3].toLowerCase() as "day" | "week" | "month"]
+  const from = Number(m[1])
+  const to = m[2] ? Number(m[2]) : from
+  return [from * unit, to * unit]
+}
+
+// Does the ad arrive within the chosen range? An ad posted on the 12th with "1–3 Days" arrives between the 13th
+// and the 15th, so it is not arriving today (the 12th) but it is arriving this week (the 12th to the 19th).
+function arrivesIn(ad: { eta?: string; creation?: string }, key: string): boolean {
   const range = arrivalRange(key)
   if (!range) return true
-  if (!eta) return false
-  const [y, m, d] = eta.slice(0, 10).split("-").map(Number)
-  if (!y || !m || !d) return false
-  const day = new Date(y, m - 1, d).getTime()
-  return day >= range[0] && day <= range[1]
+  const days = etaDays(ad.eta)
+  const [y, m, d] = (ad.creation ?? "").slice(0, 10).split("-").map(Number)
+  if (!days || !y || !m || !d) return false
+  const posted = new Date(y, m - 1, d).getTime()
+  return addDays(posted, days[0]) <= range[1] && addDays(posted, days[1]) >= range[0]
 }
 
 interface PanelOption {
@@ -2014,7 +2022,7 @@ function PanelDropdown({
 export function GlobalArrivalSection() {
   const navigate = useNavigate()
   const [count, setCount] = useState(GLOBAL_ARRIVAL_COUNTS[0])
-  // Arrival Calendar dropdown — display only for now, not applied to the list yet.
+  // Arrival Calendar dropdown — keeps only the cars arriving in the chosen range.
   const [calendar, setCalendar] = useState("")
   const [panelOpen, setPanelOpen] = useState(false)
   const [draft, setDraft] = useState<GlobalArrivalFilters>(INITIAL_ARRIVAL_FILTERS)
@@ -2068,7 +2076,7 @@ export function GlobalArrivalSection() {
 
   const loadingAds = !ready || isLoading
 
-  const matching = (ads ?? []).filter((a) => !eff.arrival || arrivesIn(a.eta, eff.arrival))
+  const matching = (ads ?? []).filter((a) => (!eff.arrival || arrivesIn(a, eff.arrival)) && (!calendar || arrivesIn(a, calendar)))
   const visibleAds = matching.slice(0, count)
 
   const comingTo = (country: string) =>
