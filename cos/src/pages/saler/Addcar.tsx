@@ -9,7 +9,7 @@ import {
   useMakes,
   useModels,
   useVariants,
-  useVariantsFeatures,
+  useModelFeatures,
   useGearboxes,
   useDoorOptions,
   useSeatOptions,
@@ -749,16 +749,9 @@ export default function Addcar() {
     }
   }
 
-  // Same "which Variant(s)" logic as Engine Power above, but for the
-  // `features` child table — one specific Variant if chosen, every
-  // Variant matching Year+Model if not, nothing until Year+Make+Model
-  // are all set.
-  const featureVariantNames = !hasYearMakeModel
-    ? []
-    : formData.carInfo.variant
-      ? [formData.carInfo.variant]
-      : variants.map((v: Variant) => v.name);
-  const { data: features } = useVariantsFeatures(featureVariantNames);
+  // Features belong to the Model (its `features` child table), not the Variant:
+  // they appear as soon as a model is chosen.
+  const { data: features } = useModelFeatures(formData.carInfo.model);
 
   const gearboxes = gearboxesQuery.data ?? [];
   const doors = doorsQuery.data ?? [];

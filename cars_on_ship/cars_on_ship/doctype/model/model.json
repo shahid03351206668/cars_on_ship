@@ -11,7 +11,8 @@
  "field_order": [
   "model",
   "make",
-  "year"
+  "year",
+  "features"
  ],
  "fields": [
   {
@@ -30,7 +31,14 @@
    "fieldname": "year",
    "fieldtype": "Link",
    "label": "Year",
-   "options": "Year"
+   "options": "Year",
+   "hidden": 1
+  },
+  {
+   "fieldname": "features",
+   "fieldtype": "Table",
+   "label": "Features",
+   "options": "Ad Features"
   }
  ],
  "index_web_pages_for_search": 1,

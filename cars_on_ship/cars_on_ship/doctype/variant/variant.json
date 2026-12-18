@@ -51,7 +51,8 @@
    "fieldname": "features",
    "fieldtype": "Table",
    "label": "Features",
-   "options": "Ad Features"
+   "options": "Ad Features",
+   "hidden": 1
   },
   {
    "fieldname": "image",

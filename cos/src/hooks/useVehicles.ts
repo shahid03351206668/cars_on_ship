@@ -25,6 +25,7 @@ import {
   getModels,
   getVariants,
   getVariantFeatures,
+  getModelFeatures,
   getETAOptions,
   getEngineSizes,
   getCountries,
@@ -121,6 +122,19 @@ export function useVariantsFeatures(variantNames: string[]): { data: string[]; i
   const isLoading = queries.some((q) => q.isLoading);
   const data = Array.from(new Set(queries.flatMap((q) => q.data ?? [])));
   return { data, isLoading };
+}
+
+// The features of one Model (its `features` child table), for Add Car's Features list.
+// Nothing is fetched until a model is chosen.
+export function useModelFeatures(modelName: string): { data: string[]; isLoading: boolean } {
+  const query = useQuery({
+    queryKey: ["model-features", modelName],
+    queryFn: () => getModelFeatures(modelName),
+    enabled: !!modelName,
+    staleTime: CACHE_TIMES.REFERENCE_DATA,
+    gcTime: CACHE_TIMES.REFERENCE_DATA * 2,
+  });
+  return { data: query.data ?? [], isLoading: query.isLoading };
 }
 
 export const useYears = (): UseQueryResult<Year[], Error> =>

@@ -316,6 +316,23 @@ export const getVariantFeatures = async (variantName: string): Promise<string[]>
 };
 
 /**
+ * The `features` child table of one Model — the feature choices Add Car offers once a model is
+ * picked. Like getVariantFeatures, a child table only comes back on a single-document GET.
+ */
+export const getModelFeatures = async (modelName: string): Promise<string[]> => {
+  const url = new URL(`/api/resource/Model/${encodeURIComponent(modelName)}`, BASE_URL);
+  const res = await fetch(url.toString(), {
+    method: "GET",
+    credentials: "include",
+    headers: { "X-Frappe-CSRF-Token": getCsrfToken() },
+  });
+  if (!res.ok) throw new Error("API Error");
+  const json = await res.json();
+  const rows = (json.data?.features ?? []) as VariantFeatureRow[];
+  return rows.map((r) => r.features).filter(Boolean);
+};
+
+/**
  * ETA doctype — fetches `name` only (e.g. "7 Days", "14 Days", "30 Days").
  * The `name` field is used as both the display label and the submitted filter value.
  */
