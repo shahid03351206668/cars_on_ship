@@ -20,8 +20,7 @@ import {
   markCosNotificationRead,
   type CosNotification,
 } from "@/api/cosNotifications"
-import type { NotificationTab } from "./tabs"
-import { useNotificationTabs } from "./useNotificationTabs"
+import { MARKET_TABS, type NotificationTab } from "./tabs"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -246,10 +245,7 @@ function SectionCard({
 
 const COS_QUERY_KEY = ["cos-notifications", "page"]
 
-export default function NotificationsView({ tabs: tabsOverride }: { tabs?: NotificationTab[] }) {
-  // the tabs follow the person's roles, not the dashboard the page is opened from
-  const roleTabs = useNotificationTabs().pageTabs
-  const tabs = tabsOverride ?? roleTabs
+export default function NotificationsView({ tabs = MARKET_TABS }: { tabs?: NotificationTab[] }) {
   const [tab, setTab] = useState<string>(ALL)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
