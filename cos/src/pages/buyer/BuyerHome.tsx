@@ -372,7 +372,7 @@ export default function BuyerHome() {
     ...(selectedCountry ? { toCountry: selectedCountry } : {}),
   }), [advancedFilters, carFilters.priceFrom, carFilters.priceTo, carFilters.mileageFrom, carFilters.mileageTo, selectedCountry])
 
-  const { data: ads = [], isLoading, error } = useAds(apiFilters)
+  const { data: ads = [], isLoading, error } = useAds(apiFilters, { forVisitorCountry: true })
 
   const filteredAds = useMemo(() => applyCarFilters(ads, carFilters), [ads, carFilters])
 

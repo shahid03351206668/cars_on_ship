@@ -89,7 +89,7 @@ export default function BrowseCarsPage() {
 
   const [activeTab, setActiveTab] = useState<ContentTab>(saved?.extra?.activeTab ?? "Latest Cars")
 
-  const { data: latestAds = [], isLoading: latestLoading } = useAds(apiFilters)
+  const { data: latestAds = [], isLoading: latestLoading } = useAds(apiFilters, { forVisitorCountry: true })
 
   // ── Client-side filter for make/model/year/gearbox/bodyType ──
   const latestFiltered = useMemo(() => applyCarFilters(latestAds, carFilters), [latestAds, carFilters])
