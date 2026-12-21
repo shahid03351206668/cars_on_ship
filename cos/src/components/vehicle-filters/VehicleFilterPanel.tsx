@@ -300,7 +300,7 @@ export default function VehicleFilterPanel({
             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
               <div className="flex items-center gap-[11px]">
                 <button onClick={() => handleStatusQuickSearch(pickOnShipStatus(vehicleStatuses))} className={pillClass}>
-                  On Ship Cars
+                  Cars On Ship
                 </button>
                 <button onClick={() => handleStatusQuickSearch(VEHICLE_STATUS_LANDED)} className={pillClass}>
                   Landed Cars

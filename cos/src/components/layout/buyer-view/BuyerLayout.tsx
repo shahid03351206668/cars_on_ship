@@ -160,7 +160,7 @@ export default function BuyerLayout() {
               aria-pressed={activeStatus === "on-ship"}
               className={statusButtonClass(activeStatus === "on-ship")}
             >
-              On Ship Cars
+              Cars On Ship
             </button>
             <SwitchAccountMenu current="buyer" />
             <button
