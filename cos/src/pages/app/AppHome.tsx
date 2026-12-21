@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowRight,
+  X,
 } from "lucide-react";
 import { CarCard } from "@/components/ui/CarCard"
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query"
@@ -1940,6 +1941,7 @@ function PanelDropdown({
   placeholder,
   tone,
   searchable = false,
+  clearable = false,
 }: {
   value: string
   onChange: (v: string) => void
@@ -1948,6 +1950,8 @@ function PanelDropdown({
   tone: "white" | "soft"
   /** Shows a search box at the top of the list. */
   searchable?: boolean
+  /** Shows an x on the box while something is selected, to cancel the selection. */
+  clearable?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -1977,11 +1981,21 @@ function PanelDropdown({
         }`}
       >
         <span className={`truncate ${selected ? "" : "text-[#656565]"}`}>{selected?.label ?? placeholder}</span>
-        <span className="flex shrink-0 items-center gap-2">
+        <span className={`flex shrink-0 items-center gap-2 ${clearable && selected ? "pr-6" : ""}`}>
           {selected?.hint && <span className="text-[13px] text-[#8B8B93]">{selected.hint}</span>}
           <ChevronDown className={`h-4 w-4 text-[#656565] transition-transform ${open ? "rotate-180" : ""}`} />
         </span>
       </button>
+      {clearable && selected && (
+        <button
+          type="button"
+          aria-label="Clear selection"
+          onClick={() => { onChange(""); setOpen(false) }}
+          className="absolute right-9 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[#656565] hover:bg-[#EDEEF0]"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
 
       {open && (
         <div className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-[12px] border border-[#EDEDED] bg-white shadow-[0_10px_30px_rgba(0,0,0,0.15)]">
@@ -2232,6 +2246,7 @@ export function GlobalArrivalSection() {
               onChange={(v) => setCalendar((c) => (c === v ? "" : v))}
               options={ARRIVAL_OPTIONS}
               placeholder="Arrival Calendar"
+              clearable
             />
           </div>
         </div>
