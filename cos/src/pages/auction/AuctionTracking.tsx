@@ -1,6 +1,7 @@
 import { Fragment } from "react"
 import { Anchor, CircleCheck, ClipboardList, Compass, Download, Heart, Plane, Ship, Truck } from "lucide-react"
 import CarImage from "@/components/ui/CarImage"
+import trackingCar from "@/assets/auction/tracking-car.svg"
 
 // No shipment tracking is recorded yet, so every field shows "-", like the Seller and Buyer tracking pages. It fills in once tracking is recorded.
 const EMPTY = "-"
@@ -167,14 +168,7 @@ function Steps() {
         <div className="relative h-[24px]">
           <span className="absolute inset-y-[10px] left-[3%] right-[3.5%] rounded-full bg-[#efefef]" />
           <span className="absolute left-[3%] top-[9px] h-[5px] w-[13%] rounded-full bg-[#5a5a60]" />
-          <svg viewBox="0 0 90 30" className="absolute -top-[27px] left-[4.5%] h-[32px] w-[96px] text-[#8c8c8c]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
-            <path d="M3 24v-5c0-2 2-3 6-4l13-2c5-5 9-8 17-8h10c8 0 14 4 18 9l14 3c3 1 5 2 5 5v2h-5M3 24h8M27 24h38" />
-            <circle cx="19" cy="24" r="6" />
-            <circle cx="19" cy="24" r="2.4" />
-            <circle cx="73" cy="24" r="6" />
-            <circle cx="73" cy="24" r="2.4" />
-            <path d="M31 14c4-4 8-6 14-6h6v7H31zM57 9c5 0 8 2 11 6H57z" />
-          </svg>
+          <img src={trackingCar} alt="" className="absolute -top-[27px] left-[4.5%] h-[32px] w-auto" />
           <Compass className="absolute -left-[13px] -top-[1px] size-[26px] text-[#9b9b9b]" strokeWidth={1.3} />
           <Anchor className="absolute -right-[13px] -top-[1px] size-[26px] text-[#9b9b9b]" strokeWidth={1.3} />
           {STEPS.map((s) => (
