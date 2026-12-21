@@ -44,6 +44,20 @@ const getStatusBadge = (status: string) => {
           Accepted
         </span>
       )
+    case "rejected":
+      return (
+        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-medium">
+          <div className="w-2 h-2 rounded-full bg-red-500" />
+          Rejected
+        </span>
+      )
+    case "on hold":
+      return (
+        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-medium">
+          <div className="w-2 h-2 rounded-full bg-amber-500" />
+          On Hold
+        </span>
+      )
     default:
       return (
         <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-medium">
