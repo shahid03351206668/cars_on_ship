@@ -14,7 +14,7 @@ import {
   getNotificationDescription,
   type NotificationItem,
 } from '@/api/notifications'
-import NotificationPanel, { MARKET_PANEL_TABS, type PanelItem } from '@/components/notifications/NotificationPanel'
+import NotificationPanel, { usePanelTabs, type PanelItem } from '@/components/notifications/NotificationPanel'
 import { getCosNotifications, markAllCosNotificationsRead, type CosNotification } from '@/api/cosNotifications'
 import { useAuthStore } from '@/store/auth'
 import { useLogoutConfirm } from '@/store/logoutConfirm'
@@ -172,6 +172,7 @@ export default function Header({
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const queryClient = useQueryClient()
+  const notificationTabs = usePanelTabs()
   const role: 'buyer' | 'seller' = pathname.startsWith('/seller') || pathname.startsWith('/app')
     ? 'seller'
     : 'buyer'
@@ -727,7 +728,7 @@ export default function Header({
                 className="z-50"
               >
                 <NotificationPanel
-                  tabs={MARKET_PANEL_TABS}
+                  tabs={notificationTabs}
                   items={displayedUnseen}
                   isLoading={notifLoading || cosLoading}
                   viewAllPath={role === 'seller' ? '/seller/notifications' : '/buyer/notifications'}

@@ -6,8 +6,7 @@ import {
   useCosUnread,
   type CosNotification,
 } from "@/api/cosNotifications"
-import NotificationPanel, { type PanelItem, type PanelTab } from "./NotificationPanel"
-import { AUCTION_TABS, AUCTIONEER_TABS } from "./tabs"
+import NotificationPanel, { usePanelTabs, type PanelItem } from "./NotificationPanel"
 import { useAuthStore } from "@/store/auth"
 import NotificationUnseen from "../../assets/icons/Notification.svg"
 import NotificationSeen from "../../assets/icons/Notification2.svg"
@@ -15,10 +14,7 @@ import NotificationSeen from "../../assets/icons/Notification2.svg"
 // The header bell of the Auction User and the Auctioneer. It works like the Buyer / Seller bell: the dot shows while
 // something is unread; opening the bell lists what is new and marks it all as seen, so the dot goes away.
 export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
-  const panelTabs: PanelTab[] = (viewAllPath.startsWith("/auctioneer") ? AUCTIONEER_TABS : AUCTION_TABS).map((t) => ({
-    title: t.title,
-    match: (i) => t.match({ category: i.category ?? "", notification_type: i.type ?? "" } as never),
-  }))
+  const panelTabs = usePanelTabs()
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user?.name) ?? ""
   const { data: unreadCount = 0 } = useCosUnread()

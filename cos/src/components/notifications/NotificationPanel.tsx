@@ -2,6 +2,8 @@ import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { X } from "lucide-react"
 import { formatNotificationTime } from "@/api/notifications"
+import { useAuthStore } from "@/store/auth"
+import { AUCTION_TABS, AUCTIONEER_TABS, type NotificationTab } from "./tabs"
 
 // The notification dropdown (header bell) of every role, built from the design: tabs with counts, rows with an unread
 // dot and a close button, "View All" and "Clear All" at the bottom. The header decides what goes in the list and which
@@ -36,6 +38,25 @@ export const MARKET_PANEL_TABS: PanelTab[] = [
   { title: "Ad Expires", match: isAdExpiry },
   { title: "Call Back", match: (i) => /call.?back/.test(text(i)) },
 ]
+
+const fromTabs = (tabs: NotificationTab[]): PanelTab[] =>
+  tabs.map((t) => ({
+    title: t.title,
+    match: (i) => t.match({ category: i.category ?? "", notification_type: i.type ?? "" } as never),
+  }))
+const AUCTION_PANEL_TABS = fromTabs(AUCTION_TABS)
+const AUCTIONEER_PANEL_TABS = fromTabs(AUCTIONEER_TABS)
+
+/** The dropdown's tabs follow who the person is, not which dashboard they are on: an Auctioneer and an Auction User
+ *  always get their own tabs (an Auction User also holds the Seller and Buyer roles, so the order matters, the same
+ *  as the default dashboard), a Seller or a Buyer the market tabs. */
+export function usePanelTabs(): PanelTab[] {
+  const user = useAuthStore((s) => s.user)
+  const roles: string[] = user?.roles ?? (user?.role ? [user.role] : [])
+  if (roles.includes("Auctioneer")) return AUCTIONEER_PANEL_TABS
+  if (roles.includes("Auction User")) return AUCTION_PANEL_TABS
+  return MARKET_PANEL_TABS
+}
 
 // Where a notification leads when it carries no link of its own: the page of what it is about, else the full
 // notifications page. So every row of the dropdown opens something.
