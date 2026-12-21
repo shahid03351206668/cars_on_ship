@@ -3,6 +3,7 @@ from frappe.utils.password import update_password, check_password
 import json
 from frappe.utils import cint
 from cars_on_ship.chat import get_or_create_room_for_ad, post_offer_card
+from cars_on_ship.cos_notify import _display_name, car_label, notify
 from cars_on_ship.currency_rates import SHOWN as SHOWN_CURRENCIES, rate_between
 
 #-----------------------------  kace api    -----------------------------------------------#
@@ -544,6 +545,20 @@ def create_offer():
         "status": "Active"
     })
     offer.insert(ignore_permissions=True)
+    # tell the seller about the new offer
+    try:
+        notify(
+            ad_owner,
+            "offer_received",
+            "New offer",
+            f"{_display_name(user)} offered {offer_currency} {amount:,.0f} on {car_label(ad_name)}",
+            link="/seller/offers",
+            actor=user,
+            reference_doctype="Offer",
+            reference_name=offer.name,
+        )
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Offer notification failed")
     frappe.db.commit()
 
     # Put the offer in the chat as a card for the seller to see right away.
@@ -858,6 +873,23 @@ def get_active_deal_partners():
     return [r.other_user for r in rows if r.other_user and r.other_user != user]
  
 
+def _notify_buyer_of_answer(offer, notification_type, title, verb):
+    """Tell the buyer their offer was accepted / rejected by the seller."""
+    try:
+        notify(
+            offer.user,
+            notification_type,
+            title,
+            f"{_display_name(frappe.session.user)} {verb} your offer of {offer.currency or 'PKR'} {offer.amount:,.0f} on {car_label(offer.ad)}",
+            link="/buyer/myoffer",
+            actor=frappe.session.user,
+            reference_doctype="Offer",
+            reference_name=offer.name,
+        )
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Offer answer notification failed")
+
+
 @frappe.whitelist()
 def accept_offer():
     """Seller accepts a buyer's Active offer on one of their ads.
@@ -874,7 +906,7 @@ def accept_offer():
         make_response(success=False, message="offer_id is required", data={})
         return
 
-    offer = frappe.db.get_value("Offer", offer_id, ["name", "ad", "status"], as_dict=True)
+    offer = frappe.db.get_value("Offer", offer_id, ["name", "ad", "status", "user", "amount", "currency"], as_dict=True)
     if not offer:
         make_response(success=False, message="Offer not found", data={})
         return
@@ -893,6 +925,7 @@ def accept_offer():
         return
 
     frappe.db.set_value("Offer", offer_id, "status", "Accepted")
+    _notify_buyer_of_answer(offer, "offer_accepted", "Offer accepted", "accepted")
     frappe.db.commit()
 
     return {
@@ -950,7 +983,7 @@ def reject_offer():
         make_response(success=False, message="offer_id is required", data={})
         return
 
-    offer = frappe.db.get_value("Offer", offer_id, ["name", "ad", "status"], as_dict=True)
+    offer = frappe.db.get_value("Offer", offer_id, ["name", "ad", "status", "user", "amount", "currency"], as_dict=True)
     if not offer:
         make_response(success=False, message="Offer not found", data={})
         return
@@ -969,6 +1002,7 @@ def reject_offer():
         return
 
     frappe.db.set_value("Offer", offer_id, "status", "Rejected")
+    _notify_buyer_of_answer(offer, "offer_rejected", "Offer rejected", "rejected")
     frappe.db.commit()
 
     return {

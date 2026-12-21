@@ -4,3 +4,4 @@
 cars_on_ship.patches.seed_terms_headings
 cars_on_ship.patches.number_terms_sort_order
 cars_on_ship.patches.fill_model_features
+cars_on_ship.patches.add_activity_log_dismissed

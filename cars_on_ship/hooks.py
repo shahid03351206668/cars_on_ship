@@ -141,6 +141,10 @@ doc_events = {
     "Activity Log": {
         "after_insert": "cars_on_ship.cos_notify.push_activity_log",
     },
+    # a buyer's call back request tells the seller of that car
+    "Request Call": {
+        "after_insert": "cars_on_ship.cos_notify.notify_call_back_request",
+    },
     # "User": {
     #     "on_update": "cars_on_ship.main.create_saler_profile",
     # },

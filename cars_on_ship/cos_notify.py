@@ -139,11 +139,14 @@ def _args() -> dict:
 
 
 @frappe.whitelist()
-def get_notifications(category=None, limit=50, start=0):
+def get_notifications(category=None, limit=50, start=0, hide_dismissed=0):
     user = _current_user()
     filters = {"recipient": user}
     if category and category != "All":
         filters["category"] = category
+    # the bell dropdown leaves out what the user cleared from it (the Notifications page still lists everything)
+    if cint(hide_dismissed) and frappe.db.has_column("COS Notification", "dismissed"):
+        filters["dismissed"] = 0
 
     rows = frappe.get_all(
         "COS Notification",
@@ -212,6 +215,48 @@ def mark_all_notifications_read():
     return {"success": True}
 
 
+def _as_list(value) -> list:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            value = [value] if value else []
+    return [v for v in (value or []) if v]
+
+
+@frappe.whitelist()
+def dismiss_notifications():
+    """The x / Clear All of the bell dropdown: the notifications (`cos`: COS Notification names, `logs`: Activity Log
+    names) the user cleared never show in the dropdown again. `all` clears everything the user has."""
+    user = _current_user()
+    args = _args()
+    now = now_datetime()
+    has_log_flag = frappe.db.has_column("Activity Log", "custom_dismissed")
+
+    if cint(args.get("all")):
+        frappe.db.sql(
+            "UPDATE `tabCOS Notification` SET dismissed = 1, is_read = 1, read_at = IFNULL(read_at, %s) WHERE recipient = %s",
+            (now, user),
+        )
+        if has_log_flag:
+            frappe.db.sql("UPDATE `tabActivity Log` SET custom_dismissed = 1, custom_seen = 1 WHERE user = %s", user)
+    else:
+        cos = _as_list(args.get("cos"))
+        logs = _as_list(args.get("logs"))
+        if cos:
+            frappe.db.sql(
+                "UPDATE `tabCOS Notification` SET dismissed = 1, is_read = 1, read_at = IFNULL(read_at, %(now)s) WHERE recipient = %(user)s AND name IN %(names)s",
+                {"now": now, "user": user, "names": tuple(cos)},
+            )
+        if logs and has_log_flag:
+            frappe.db.sql(
+                "UPDATE `tabActivity Log` SET custom_dismissed = 1, custom_seen = 1 WHERE user = %(user)s AND name IN %(names)s",
+                {"user": user, "names": tuple(logs)},
+            )
+    frappe.db.commit()
+    return {"success": True}
+
+
 # ── following a seller (API) ─────────────────────────────────────────────
 
 @frappe.whitelist()
@@ -231,6 +276,14 @@ def follow_seller():
             "follower": user,
             "seller": seller,
         }).insert(ignore_permissions=True)
+        # tell the seller who followed them
+        notify(
+            seller,
+            "new_follower",
+            "New follower",
+            f"{_display_name(user)} started following you",
+            actor=user,
+        )
         frappe.db.commit()
 
     return _follow_state(user, seller)
@@ -278,6 +331,34 @@ def _display_name(user: str) -> str:
         if name:
             return name
     return frappe.db.get_value("User", user, "full_name") or user
+
+
+def car_label(ad_name: str) -> str:
+    """"2022 Toyota Yaris" for an ad, for the text of a notification."""
+    ad = frappe.db.get_value("Ad", ad_name, ["year", "make", "model"], as_dict=True)
+    if not ad:
+        return "a car"
+    return " ".join(str(x) for x in (ad.year, ad.make, ad.model) if x) or "a car"
+
+
+def notify_call_back_request(doc, method=None):
+    """Request Call.after_insert — tell the seller a buyer asked for a call back about their car."""
+    seller = frappe.db.get_value("Ad", doc.get("ad"), "user") if doc.get("ad") else None
+    if not seller:
+        return
+    text = f"{_display_name(doc.get('user'))} asked for a call back about {car_label(doc.ad)}"
+    if doc.get("prefer_time"):
+        text += f" (preferred time: {doc.prefer_time})"
+    notify(
+        seller,
+        "call_back_request",
+        "New call back request",
+        text,
+        link="/seller/call-back-requests",
+        actor=doc.get("user"),
+        reference_doctype="Request Call",
+        reference_name=doc.name,
+    )
 
 
 def notify_followers_of_new_ad(doc, method=None):

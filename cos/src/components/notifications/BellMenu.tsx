@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
+  dismissNotifications,
   getCosNotifications,
   markAllCosNotificationsRead,
   useCosUnread,
@@ -20,7 +21,7 @@ export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
   const { data: unreadCount = 0 } = useCosUnread()
   const bell = useQuery({
     queryKey: ["cos-notifications", "bell", user],
-    queryFn: () => getCosNotifications(undefined, 20),
+    queryFn: () => getCosNotifications(undefined, 20, true),
     enabled: !!user,
     staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
@@ -46,6 +47,16 @@ export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
       document.removeEventListener("keydown", esc)
     }
   }, [open])
+
+  // x / Clear All: remember it on the server and drop it from the cached list, so it never shows in the bell again
+  const dismiss = (key: string) => {
+    dismissNotifications({ cos: [key] })
+    queryClient.setQueryData<CosNotification[]>(["cos-notifications", "bell", user], (old) => (old ?? []).filter((n) => n.name !== key))
+  }
+  const clearAll = () => {
+    dismissNotifications({ all: true })
+    queryClient.setQueryData<CosNotification[]>(["cos-notifications", "bell", user], [])
+  }
 
   const toggle = () => {
     if (open) return setOpen(false)
@@ -83,7 +94,7 @@ export default function BellMenu({ viewAllPath }: { viewAllPath: string }) {
 
       {open && (
         <div className="absolute right-0 top-full z-50">
-          <NotificationPanel items={shown} isLoading={bell.isLoading} tabs={panelTabs} viewAllPath={viewAllPath} onClose={() => setOpen(false)} />
+          <NotificationPanel items={shown} isLoading={bell.isLoading} tabs={panelTabs} viewAllPath={viewAllPath} onClose={() => setOpen(false)} onDismiss={dismiss} onClearAll={clearAll} />
         </div>
       )}
     </div>

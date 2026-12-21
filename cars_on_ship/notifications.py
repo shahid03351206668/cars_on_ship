@@ -11,7 +11,7 @@ import frappe
 
 
 @frappe.whitelist()
-def get_recent():
+def get_recent(hide_dismissed=0):
     """
     Return the current user's 20 most recent Activity Log entries,
     most-recent first, including the custom_seen flag.
@@ -26,11 +26,17 @@ def get_recent():
     if not user or user == "Guest":
         return []
 
+    filters = {"user": user}
+    # the bell dropdown leaves out what the user cleared from it
+    if frappe.utils.cint(hide_dismissed) and frappe.db.has_column("Activity Log", "custom_dismissed"):
+        filters["custom_dismissed"] = 0
+
     logs = frappe.get_all(
         "Activity Log",
-        filters={"user": user},
+        filters=filters,
         fields=[
             "name",
+            "user",
             "subject",
             "creation",
             "operation",

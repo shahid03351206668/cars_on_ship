@@ -15,7 +15,7 @@ import {
   type NotificationItem,
 } from '@/api/notifications'
 import NotificationPanel, { usePanelTabs, type PanelItem } from '@/components/notifications/NotificationPanel'
-import { getCosNotifications, markAllCosNotificationsRead, type CosNotification } from '@/api/cosNotifications'
+import { dismissNotifications, getCosNotifications, markAllCosNotificationsRead, type CosNotification } from '@/api/cosNotifications'
 import { useAuthStore } from '@/store/auth'
 import { useLogoutConfirm } from '@/store/logoutConfirm'
 import { useUnreadCount } from '@/hooks/useUnreadCount'
@@ -211,7 +211,7 @@ export default function Header({
   // ── Notifications (Activity Log) ────────────────────────────────────────
   const { data: notifications = [], isLoading: notifLoading } = useQuery({
     queryKey: ['header-notifications', currentUser],
-    queryFn: getRecentNotifications,
+    queryFn: () => getRecentNotifications(true),
     enabled: !!currentUser,
     staleTime: 1000 * 30,
     refetchOnWindowFocus: true,
@@ -220,7 +220,7 @@ export default function Header({
   // ── Notifications (COS Notification) ────────────────────────────────────
   const { data: cosNotifs = [], isLoading: cosLoading } = useQuery({
     queryKey: ['cos-notifications', 'bell', currentUser],
-    queryFn: () => getCosNotifications(undefined, 20),
+    queryFn: () => getCosNotifications(undefined, 20, true),
     enabled: !!currentUser,
     staleTime: 1000 * 30,
     refetchOnWindowFocus: true,
@@ -238,6 +238,24 @@ export default function Header({
 
   const { mutate: markSeen } = useMutation({ mutationFn: markAllNotificationsSeen })
   const { mutate: markCosRead } = useMutation({ mutationFn: () => markAllCosNotificationsRead() })
+
+  // x / Clear All in the dropdown: remember it on the server and drop it from the cached lists, so it never shows in the
+  // bell again (rows are keyed "cos-<name>" for COS notifications and "log-<name>" for login activity)
+  const dismissOne = (key: string) => {
+    const name = key.slice(key.indexOf('-') + 1)
+    if (key.startsWith('cos-')) {
+      dismissNotifications({ cos: [name] })
+      queryClient.setQueryData<CosNotification[]>(['cos-notifications', 'bell', currentUser], (old) => (old ?? []).filter((n) => n.name !== name))
+    } else {
+      dismissNotifications({ logs: [name] })
+      queryClient.setQueryData<NotificationItem[]>(['header-notifications', currentUser], (old) => (old ?? []).filter((n) => n.name !== name))
+    }
+  }
+  const clearAllNotifications = () => {
+    dismissNotifications({ all: true })
+    queryClient.setQueryData<CosNotification[]>(['cos-notifications', 'bell', currentUser], [])
+    queryClient.setQueryData<NotificationItem[]>(['header-notifications', currentUser], [])
+  }
 
   const handleNotifButtonClick = () => {
     setOpenDropdown((prev) => {
@@ -733,6 +751,8 @@ export default function Header({
                   isLoading={notifLoading || cosLoading}
                   viewAllPath={role === 'seller' ? '/seller/notifications' : '/buyer/notifications'}
                   onClose={() => setOpenDropdown(null)}
+                  onDismiss={dismissOne}
+                  onClearAll={clearAllNotifications}
                 />
               </div>,
               document.body

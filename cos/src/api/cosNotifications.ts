@@ -15,10 +15,20 @@ export interface CosNotification {
   creation: string
 }
 
-export const getCosNotifications = (category?: string, limit = 50) =>
+// hideDismissed: the bell dropdown leaves out what the user cleared from it.
+export const getCosNotifications = (category?: string, limit = 50, hideDismissed = false) =>
   fetchAPIAuthPost<CosNotification[]>("cars_on_ship.cos_notify.get_notifications", {
     ...(category ? { category } : {}),
     limit: String(limit),
+    ...(hideDismissed ? { hide_dismissed: "1" } : {}),
+  })
+
+/** Clear notifications from the bell dropdown for good: COS Notification names and Activity Log names, or all of them. */
+export const dismissNotifications = (what: { cos?: string[]; logs?: string[]; all?: boolean }) =>
+  fetchAPIAuthPost("cars_on_ship.cos_notify.dismiss_notifications", {
+    ...(what.all ? { all: "1" } : {}),
+    ...(what.cos?.length ? { cos: JSON.stringify(what.cos) } : {}),
+    ...(what.logs?.length ? { logs: JSON.stringify(what.logs) } : {}),
   })
 
 export const getCosUnreadCount = () =>

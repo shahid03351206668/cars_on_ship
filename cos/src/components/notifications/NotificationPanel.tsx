@@ -109,12 +109,18 @@ export default function NotificationPanel({
   tabs,
   viewAllPath,
   onClose,
+  onDismiss,
+  onClearAll,
 }: {
   items: PanelItem[]
   isLoading: boolean
   tabs: PanelTab[]
   viewAllPath: string
   onClose: () => void
+  /** A row was cleared with its x: remember it so it never comes back. */
+  onDismiss?: (key: string) => void
+  /** Clear All was pressed: remember that everything is cleared. */
+  onClearAll?: () => void
 }) {
   const navigate = useNavigate()
   const [active, setActive] = useState("All")
@@ -200,7 +206,10 @@ export default function NotificationPanel({
                     Renew
                   </button>
                 )}
-                <CloseDot label="Remove notification" onClick={() => setDismissed((d) => new Set(d).add(n.key))} className="absolute right-4 top-[7px] sm:right-5" />
+                <CloseDot label="Remove notification" onClick={() => {
+                  setDismissed((d) => new Set(d).add(n.key))
+                  onDismiss?.(n.key)
+                }} className="absolute right-4 top-[7px] sm:right-5" />
                 {n.unread && <span className="absolute right-[22px] top-1/2 size-[10px] -translate-y-1/2 rounded-full bg-[#e00000] sm:right-[26px]" />}
               </div>
             ))
@@ -215,7 +224,10 @@ export default function NotificationPanel({
           {visible.length > 0 && (
             <button
               type="button"
-              onClick={() => setDismissed(new Set(items.map((i) => i.key)))}
+              onClick={() => {
+                setDismissed(new Set(items.map((i) => i.key)))
+                onClearAll?.()
+              }}
               className="absolute right-4 flex items-center gap-2 text-[11px] text-[#656565] transition-colors hover:text-[#f0652e] sm:right-5"
             >
               Clear All

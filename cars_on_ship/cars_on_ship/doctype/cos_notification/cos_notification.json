@@ -15,7 +15,8 @@
   "reference_doctype",
   "reference_name",
   "is_read",
-  "read_at"
+  "read_at",
+  "dismissed"
  ],
  "fields": [
   {
@@ -107,12 +108,19 @@
    "fieldtype": "Datetime",
    "label": "Read At",
    "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Cleared from the bell dropdown by the recipient; it never shows there again (the Notifications page still lists it)",
+   "fieldname": "dismissed",
+   "fieldtype": "Check",
+   "label": "Dismissed"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-14 18:57:45.241829",
+ "modified": "2026-12-21 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "COS Notification",

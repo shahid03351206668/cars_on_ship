@@ -12,6 +12,7 @@ export interface NotificationItem {
   reference_doctype?: string
   reference_name?: string
   ip_address?: string
+  user?: string
   custom_seen: 0 | 1
 }
 
@@ -33,7 +34,7 @@ export function getNotificationTitle(n: Pick<NotificationItem, "subject" | "oper
 }
 
 export function getNotificationDescription(
-  n: Pick<NotificationItem, "reference_doctype" | "reference_name" | "status" | "ip_address">
+  n: Pick<NotificationItem, "reference_doctype" | "reference_name" | "status" | "user">
 ): string {
   const parts: string[] = []
   if (n.reference_doctype && n.reference_name) {
@@ -41,7 +42,8 @@ export function getNotificationDescription(
   } else if (n.status) {
     parts.push(n.status)
   }
-  if (n.ip_address) parts.push(`IP: ${n.ip_address}`)
+  // who it was (email / username), not the IP address
+  if (n.user) parts.push(n.user)
   return parts.length > 0 ? parts.join(" • ") : "System event"
 }
 
@@ -85,8 +87,8 @@ export function formatNotificationTime(creation: string | undefined | null): str
  *       Filtered to Activity Log where user == frappe.session.user.
  *       """
  */
-export async function getRecentNotifications(): Promise<NotificationItem[]> {
-  const response = await fetchAPIAuthPost("cars_on_ship.notifications.get_recent", {})
+export async function getRecentNotifications(hideDismissed = false): Promise<NotificationItem[]> {
+  const response = await fetchAPIAuthPost("cars_on_ship.notifications.get_recent", hideDismissed ? { hide_dismissed: "1" } : {})
   return response as NotificationItem[]
 }
 

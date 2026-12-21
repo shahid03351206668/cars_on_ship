@@ -82,13 +82,14 @@ interface ActivityLogRecord {
   reference_doctype?: string
   reference_name?: string
   ip_address?: string
+  user?: string
 }
 
 const getRecentActivityLogs = async (user: string): Promise<ActivityLogRecord[]> => {
   const url = new URL(`/api/resource/Activity Log`, BASE_URL)
   url.searchParams.append("fields", JSON.stringify([
     "name", "subject", "creation", "operation", "status",
-    "reference_doctype", "reference_name", "ip_address",
+    "reference_doctype", "reference_name", "ip_address", "user",
   ]))
   url.searchParams.append("filters", JSON.stringify([["user", "=", user]]))
   url.searchParams.append("order_by", "creation desc")
