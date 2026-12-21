@@ -18,7 +18,7 @@ export default function AuctioneerDashboard() {
   }
   const [view, setView] = useState({ year: today.getFullYear(), month: today.getMonth() + 1 })
 
-  const [days, setDays] = useState(30) // the cards cover the last 7 / 30 / 90 / 180 / 365 / 730 days
+  const [days, setDays] = useState(90) // the cards cover the last 7 / 30 / 90 / 180 / 365 / 730 days
   const period = (DASHBOARD_RANGES.find((r) => r.days === days) ?? DASHBOARD_RANGES[1]).period
   const dash = useDashboard(days)
   const month = useDays(view.year, view.month)
