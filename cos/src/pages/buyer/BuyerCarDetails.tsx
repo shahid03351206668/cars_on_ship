@@ -29,6 +29,7 @@ import ImageGallery from '../../components/ui/ImageGallery'
 import RequestCallBackButton from '../../components/ui/RequestCallBack'
 import ImporterInformationCard from '../../components/ImporterInformationCard'
 import AdQuestionsSection from '../../components/AdQuestionsSection'
+import FeaturesCard from '../../components/FeaturesCard'
 import { useAdDetail, createOffer, getExistingOffer, cancelOffer, useBuyerDistance, useFaqs } from '../../hooks/useVehicles'
 import { useRecentlyWatched } from '../../store/useRecentlyWatched'
 import { getOrCreateChatRoom } from '../../api/useChat'
@@ -912,6 +913,7 @@ export default function BuyerCarDetail() {
                 showMessage={car.enable_system_chat === 1}
               />
             )}
+            <FeaturesCard features={car.features} />
           </div>
 
           <div className="xl:col-span-3 space-y-6 xl:mt-[60px]">

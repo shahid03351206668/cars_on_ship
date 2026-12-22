@@ -5,6 +5,7 @@ import { exteriorFirstUrls } from "@/lib/orderPhotos"
 import { useMoney, useViewerCurrency } from "@/lib/useMoney"
 import { cleanAmount } from "@/lib/cleanAmount"
 import AuctionReportDialog from "@/components/AuctionReportDialog"
+import FeaturesCard from "@/components/FeaturesCard"
 import ETAIcon from "@/assets/icons/ETA.png"
 import verifiedCar from "@/assets/auction/verified-car.svg"
 import unverifiedCar from "@/assets/auction/unverified-car.svg"
@@ -1421,6 +1422,7 @@ export default function AdDetailPage() {
             {!hideMeetSeller && (
               <MeetTheSellerCard sellerProfile={sellerProfile} ad={ad} />
             )}
+            <FeaturesCard features={ad.features} />
           </div>
 
           {/* ── Right sidebar ── */}
