@@ -62,7 +62,7 @@ export function SearchableSelectField({
   if (!searchTerm) return options
 
   const matches = options.filter((opt) =>
-    opt.label.toLowerCase().includes(searchTerm.toLowerCase())
+    opt.label.toLowerCase().startsWith(searchTerm.trim().toLowerCase())
   )
 
   // While actively searching, collapse duplicate values (e.g. a priority
