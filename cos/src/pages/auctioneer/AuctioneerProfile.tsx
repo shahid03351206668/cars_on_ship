@@ -129,7 +129,6 @@ export default function AuctioneerProfile() {
     const mobile = value("personal", "mobile_number")
     const tel = value("personal", "office_tel")
     if (code.length > MAX_CODE_LENGTH) return `Employee code must be ${MAX_CODE_LENGTH} characters or fewer.`
-    if (countryNames.length > 0 && !inList(country, countryNames)) return "Please choose a country from the list."
     if (!isValidPhone(mobile)) return phoneMessage("Mobile number")
     if (!isValidPhone(tel)) return phoneMessage("Office tel")
     return { employee_code: code, country: canonical(country, countryNames) || country.trim(), mobile_number: mobile.trim(), office_tel: tel.trim() }
@@ -236,7 +235,7 @@ export default function AuctioneerProfile() {
               onChange={change("personal")}
               rows={[
                 { key: "employee_code", label: "Employee Code", value: value("personal", "employee_code"), kind: "text", max: MAX_CODE_LENGTH },
-                { key: "country", label: "Country", value: value("personal", "country"), kind: "list", options: countryNames },
+                { key: "country", label: "Country", value: value("personal", "country") },
                 { key: "mobile_number", label: "Mobile Number", value: value("personal", "mobile_number"), kind: "phone", max: E164_MAX_DIGITS + 1 },
                 { key: "office_tel", label: "Office Tel", value: value("personal", "office_tel"), kind: "phone", max: E164_MAX_DIGITS + 1 },
               ]}

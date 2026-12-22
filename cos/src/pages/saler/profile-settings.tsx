@@ -1410,7 +1410,7 @@ if (newEmail && emailChanged) {   // ← added: skip the check entirely if email
                   <SelectRow
                     label="Country:"
                     value={displayPersonal.country}
-                    editing={personalEditing}
+                    editing={false}
                     onChange={(v) => setPersonalField('country', v)}
                     options={countries.map((c) => c.name)}
                     placeholder="Select country…"

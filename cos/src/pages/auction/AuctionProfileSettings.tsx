@@ -264,7 +264,6 @@ export default function AuctionProfileSettings() {
     const direct = value("personal", "sales_direct_contact")
     const tel = value("personal", "office_tel")
     if (code.length > MAX_CODE_LENGTH) return `Customer code must be ${MAX_CODE_LENGTH} characters or fewer.`
-    if (!inList(country, countryNames)) return "Please choose a country from the list."
     if (!isValidPhone(direct)) return phoneMessage("Sales direct contact")
     if (!isValidPhone(tel)) return phoneMessage("Office tel")
     const notReady = importerReady()
@@ -376,7 +375,7 @@ export default function AuctionProfileSettings() {
                 onChange={change("personal")}
                 rows={[
                   { key: "customer_code", label: "Customer Code", value: value("personal", "customer_code"), kind: "text", max: MAX_CODE_LENGTH },
-                  { key: "country", label: "Country", value: value("personal", "country"), kind: "list", options: countryNames },
+                  { key: "country", label: "Country", value: value("personal", "country") },
                   { key: "sales_direct_contact", label: "Sales Direct Contact", value: value("personal", "sales_direct_contact"), kind: "phone", max: E164_MAX_DIGITS + 1 },
                   { key: "office_tel", label: "Office Tel", value: value("personal", "office_tel"), kind: "phone", max: E164_MAX_DIGITS + 1 },
                 ]}

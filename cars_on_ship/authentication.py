@@ -26,6 +26,7 @@ AUCTION_ROLE = "Auction User"
 AUCTIONEER_ROLE = "Auctioneer"
 BUYER_PROFILE_DOCTYPE = "Buyer Profile"
 SALER_PROFILE_DOCTYPE = "Saler Profile"
+SIGNUP_COUNTRIES = ["Pakistan", "United Kingdom", "Japan"]  # the only countries offered at sign-up
 AUCTION_PROFILE_DOCTYPE = "Auction User Profile"
 
 
@@ -119,7 +120,7 @@ def create_user(
         country = (country or "").strip()
         if not country:
             frappe.throw("Please select your country.")
-        if not frappe.db.exists("Country", country):
+        if country not in SIGNUP_COUNTRIES or not frappe.db.exists("Country", country):
             frappe.throw("Please select your country from the list.")
 
         # ── Pre-checks: catch duplicates BEFORE they ever reach the
@@ -253,7 +254,7 @@ def create_user(
 @frappe.whitelist(allow_guest=True)
 def get_signup_countries():
     """Country names for the sign-up form's Country list (open to guests, names only)."""
-    return frappe.get_all("Country", pluck="name", order_by="name asc", limit_page_length=0)
+    return frappe.get_all("Country", filters={"name": ["in", SIGNUP_COUNTRIES]}, pluck="name", order_by="name asc", limit_page_length=0)
 
 
 @frappe.whitelist()
