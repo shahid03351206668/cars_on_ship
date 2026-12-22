@@ -905,6 +905,7 @@ export default function BuyerCarDetail() {
             <DescriptionSection description={car.description} />
             <VehicleHistorySection role="Buyer" />
             <AdQuestionsSection adName={car.name} isAuthenticated canAsk={!isOwnAd} />
+            <FeaturesCard features={car.features} />
             {!hideMeetSeller && (
               <MeetTheSellerSection
                 sellerProfile={sellerProfile}
@@ -914,7 +915,6 @@ export default function BuyerCarDetail() {
                 showMessage={car.enable_system_chat === 1}
               />
             )}
-            <FeaturesCard features={car.features} />
           </div>
 
           <div className="xl:col-span-3 space-y-6 xl:mt-[60px]">

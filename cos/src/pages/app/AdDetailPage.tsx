@@ -1420,10 +1420,10 @@ export default function AdDetailPage() {
             <DescriptionCard description={ad.description} />
             <VehicleHistoryCard role="Guest" />
             <AdQuestionsCard ad={ad} />
+            <FeaturesCard features={ad.features} />
             {!hideMeetSeller && (
               <MeetTheSellerCard sellerProfile={sellerProfile} ad={ad} />
             )}
-            <FeaturesCard features={ad.features} />
           </div>
 
           {/* ── Right sidebar ── */}
