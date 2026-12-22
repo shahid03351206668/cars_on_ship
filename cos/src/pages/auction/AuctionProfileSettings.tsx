@@ -23,8 +23,8 @@ import AuctionGeneralPurchase from "./AuctionGeneralPurchase"
 import AuctionAccountSummary from "./AuctionAccountSummary"
 import AccountHeader from "@/components/profile/AccountHeader"
 
-// An importer (Auction User) keeps the same profile record as a seller: the Saler Profile (name, picture, port,
-// company, e-mail). The importer-only details (country, customer code, contacts, …) live in the Auction User Profile.
+// An Auction User keeps ALL their details (name, picture, port, company, e-mail, country, customer code, contacts, …)
+// in their one Auction User Profile.
 // Each card turns into a form in place when its edit icon is pressed.
 const BASE_URL = import.meta.env.VITE_API_BASE_URL as string
 const TOAST = { duration: 2500 }
@@ -134,17 +134,6 @@ async function fetchImporter(user: string): Promise<ImporterDoc | null> {
   return (((await res.json()) as { data?: ImporterDoc[] }).data ?? [])[0] ?? null
 }
 
-async function saveImporter(existing: ImporterDoc | null, user: string, payload: Record<string, unknown>) {
-  if (existing) return updateProfile(IMPORTER_DOCTYPE, existing.name, payload)
-  const res = await fetch(`${BASE_URL}/api/resource/${encodeURIComponent(IMPORTER_DOCTYPE)}`, {
-    method: "POST",
-    credentials: "include",
-    headers: headers(),
-    body: JSON.stringify({ user, ...payload }),
-  })
-  if (!res.ok) throw await failure(res, "We couldn't save that. Please try again.")
-}
-
 const completion = (p: Profile) => {
   const fields: (keyof Profile)[] = ["full_name", "email", "phone", "date_of_birth", "default_port", "shipping_address", "billing_address", "image", "company"]
   return Math.round((fields.filter((f) => String(p[f] ?? "").trim() !== "").length / fields.length) * 100)
@@ -158,8 +147,8 @@ type Drafts = Partial<Record<Section, Record<string, string>>>
 
 interface SaveJob {
   section: Section
-  profile?: Record<string, unknown> // goes to the Saler Profile
-  importer?: Record<string, unknown> // goes to the Importer Profile
+  profile?: Record<string, unknown> // the general details
+  importer?: Record<string, unknown> // the importer-only details (both are saved to the Auction User Profile)
   newEmail?: string // checked for duplicates before saving
 }
 
@@ -179,7 +168,7 @@ export default function AuctionProfileSettings() {
     retry: false,
   })
   const p = profile.data
-  const doctype = p?.doctype || "Saler Profile"
+  const doctype = p?.doctype || IMPORTER_DOCTYPE
   const importer = useQuery({ queryKey: ["importer-profile", p?.user], queryFn: () => fetchImporter(p!.user), enabled: !!p?.user, retry: false })
   const imp = importer.data ?? null
   const lastLogin = useQuery({ queryKey: ["last-login-ip", p?.user], queryFn: () => fetchLastLoginIp(p!.user), enabled: !!p?.user, staleTime: 5 * 60 * 1000 })
@@ -191,8 +180,9 @@ export default function AuctionProfileSettings() {
   const save = useMutation({
     mutationFn: async (job: SaveJob) => {
       if (job.newEmail) await authPost("/api/method/cars_on_ship.authentication.check_email_available", { email: job.newEmail })
-      if (job.profile) await updateProfile(doctype, p!.name, job.profile)
-      if (job.importer) await saveImporter(imp, p!.user, job.importer)
+      // an Auction User keeps everything in the one Auction User Profile, so it is a single save
+      const fields = { ...(job.profile ?? {}), ...(job.importer ?? {}) }
+      if (Object.keys(fields).length) await updateProfile(doctype, p!.name, fields)
     },
     onSuccess: (_d, job) => {
       setDrafts((d) => ({ ...d, [job.section]: undefined }))

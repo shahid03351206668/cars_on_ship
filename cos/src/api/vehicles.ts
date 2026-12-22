@@ -679,7 +679,7 @@ export interface MyProfile {
   two_factor_authentication?: number
   verification?: number
   image?: string
-  doctype: "Buyer Profile" | "Saler Profile"
+  doctype: "Buyer Profile" | "Saler Profile" | "Auction User Profile"
 }
  
 // `role` is optional and only used server-side to ASSERT the caller
