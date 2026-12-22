@@ -33,7 +33,7 @@ STAFF_ROLES = {"System Manager", "Accounts Manager", "Accounts User"}
 ITEM = "Auction Sheet Verification"  # the Item of the verification invoice (made by hand in ERPNext)
 AD_FIELD = "custom_cos_verification_ad"  # field on the Sales Invoice: the Ad it was made for (added by invoicing.setup)
 HOLDING = ("Pending", "Verified")  # statuses whose fee stays held in the wallet
-PROTECTED = ("verified_auction_sheet", "verification_status", "verification_source", "verification_fee", "verification_payment_entry")
+PROTECTED = ("verified_auction_sheet", "verification_status", "verification_source", "verification_fee", "verification_payment_entry", "verification_invoice", "verification_receipt")
 
 
 def fee():
@@ -120,17 +120,18 @@ def request_verification(ad=None, mode=None, receipt=None):
                 note=f"For the auction sheet verification of ad {ad}.",
                 amount_currency=deposits.company_currency(),
             )["name"]
-        frappe.db.set_value(
-            "Ad",
-            ad,
-            {
-                "verification_status": "Pending",
-                "verification_source": "Paid",
-                "verification_fee": quote["fee"],
-                "verification_payment_entry": entry,
-            },
-            update_modified=False,
-        )
+        values = {
+            "verification_status": "Pending",
+            "verification_source": "Paid",
+            "verification_fee": quote["fee"],
+            "verification_payment_entry": entry,
+        }
+        # the screenshot of the transfer (the first one; all of them are on the Payment Entry) is shown on the Ad too
+        if frappe.get_meta("Ad").has_field("verification_receipt"):
+            shots = frappe.parse_json(receipt) if isinstance(receipt, str) and receipt.strip().startswith("[") else (receipt if isinstance(receipt, list) else [receipt])
+            # no transfer this time (the wallet covered the fee) means no proof, so an older request's screenshot is cleared
+            values["verification_receipt"] = next((str(r).strip() for r in shots if r and str(r).strip()), None) if entry else None
+        frappe.db.set_value("Ad", ad, values, update_modified=False)
     except frappe.ValidationError:
         frappe.db.rollback(save_point="cos_verification")
         raise
@@ -215,6 +216,8 @@ def invoice_verification(doc, method=None):
     frappe.db.savepoint("cos_verification_invoice")
     try:
         name = _make_invoice(doc, amount)
+        if doc.meta.has_field("verification_invoice"):
+            doc.db_set("verification_invoice", name, update_modified=False)
         frappe.msgprint(f"Sales Invoice {name} was made for the auction sheet verification fee.", alert=True)
     except Exception as e:
         frappe.db.rollback(save_point="cos_verification_invoice")

@@ -94,7 +94,9 @@
   "verification_source",
   "column_break_asv",
   "verification_fee",
-  "verification_payment_entry"
+  "verification_payment_entry",
+  "verification_invoice",
+  "verification_receipt"
  ],
  "fields": [
   {
@@ -465,6 +467,23 @@
    "read_only": 1
   },
   {
+   "description": "Made by the system when the verification is approved: the Sales Invoice that took the fee from the seller's wallet.",
+   "fieldname": "verification_invoice",
+   "fieldtype": "Link",
+   "label": "Verification Invoice",
+   "no_copy": 1,
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "description": "The screenshot of the payment the seller attached when their wallet did not cover the fee.",
+   "fieldname": "verification_receipt",
+   "fieldtype": "Attach",
+   "label": "Verification Payment Proof",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "column_break_fygh",
    "fieldtype": "Column Break"
   },
@@ -592,7 +611,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-11 21:03:19.458082",
+ "modified": "2026-12-22 15:50:36.370645",
  "modified_by": "Administrator",
  "module": "Cars on Ship",
  "name": "Ad",
