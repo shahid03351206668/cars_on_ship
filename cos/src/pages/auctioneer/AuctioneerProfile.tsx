@@ -13,7 +13,6 @@ import {
   MAX_EMAIL_LENGTH,
   MAX_FULL_NAME_LENGTH,
   canonical,
-  inList,
   isValidPhone,
   phoneMessage,
   sanitizePhoneInput,
