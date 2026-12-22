@@ -191,8 +191,8 @@ def setup():
 
 
 def _shown_to(countries, country):
-    """True when a Mode of Payment with this "Shown To Countries" text is for someone of `country`. An empty list is for
-    everyone; a person with no country on their profile only sees the accounts that are for everyone."""
+    """True when a Mode of Payment with this "Shown To Countries" text is for someone of `country`. An empty list is
+    shown to nobody, and so is any list to a person with no country on their profile."""
     wanted = set()
     for line in (countries or "").replace(",", "\n").splitlines():
         name = line.strip()
@@ -202,7 +202,7 @@ def _shown_to(countries, country):
             wanted |= {c.lower() for c in EURO_COUNTRIES}
         else:
             wanted.add(name.lower())
-    return not wanted or (country or "").strip().lower() in wanted
+    return bool(wanted) and (country or "").strip().lower() in wanted
 
 
 @frappe.whitelist(allow_guest=True)
