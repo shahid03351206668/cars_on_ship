@@ -300,13 +300,13 @@ function CheckIcon() {
 type FieldName =
   | 'lotNumber' | 'vin' | 'billOfLandingNumber' | 'bookingNumber' | 'containerNumber'
   | 'vesselName' | 'voyageNumber' | 'auctionReport' | 'carInfo' | 'mileage' | 'price'
-  | 'description' | 'vehicleStatus' | 'eta' | 'engineSize' | 'batteryRange' | 'chargingTime'
+  | 'description' | 'vehicleStatus' | 'eta' | 'toCountry' | 'engineSize' | 'batteryRange' | 'chargingTime'
   | 'enginePower' | 'fuelConsumption' | 'co2Emissions' | 'taxPerYear' | 'agreedToTerms';
 
 // The subset that must have a value before the ad can be submitted —
 // these also get a green check once filled in. Everything else in
 // FieldName is an otherwise-optional field with a format/length rule.
-const REQUIRED_FIELDS: FieldName[] = ['carInfo', 'agreedToTerms'];
+const REQUIRED_FIELDS: FieldName[] = ['carInfo', 'toCountry', 'agreedToTerms'];
 
 // Visual top-to-bottom order fields appear in the form — used so "jump to
 // the first error" always lands on whichever one the user would actually
@@ -315,7 +315,7 @@ const REQUIRED_FIELDS: FieldName[] = ['carInfo', 'agreedToTerms'];
 const FIELD_ORDER: FieldName[] = [
   'lotNumber', 'vin', 'billOfLandingNumber', 'bookingNumber', 'containerNumber',
   'vesselName', 'voyageNumber', 'auctionReport', 'carInfo', 'mileage', 'price',
-  'description', 'vehicleStatus', 'eta', 'engineSize', 'batteryRange', 'chargingTime',
+  'description', 'vehicleStatus', 'eta', 'toCountry', 'engineSize', 'batteryRange', 'chargingTime',
   'enginePower', 'fuelConsumption', 'co2Emissions', 'taxPerYear', 'agreedToTerms',
 ];
 
@@ -585,6 +585,7 @@ export default function Addcar() {
     if (!formData.carInfo.year || !formData.carInfo.make || !formData.carInfo.model) {
       e.carInfo = 'Please select the car info (year, make, and model)';
     }
+    if (!formData.toCountry) e.toCountry = 'Please select the To Country';
     if (!formData.contactInfo.agreedToTerms) e.agreedToTerms = 'You must confirm you have legal rights to upload';
 
     // ── Free-text fields with no dropdown/options source — only a
@@ -1964,14 +1965,20 @@ const handleImageUpload = (
                   </select>
                 </div>
 
-                <div>
-                  <label className={labelCls}>To Country</label>
-                  <select value={formData.toCountry} onChange={(e) => setFormData(prev => ({ ...prev, toCountry: e.target.value, toPort: '', toCity: '' }))} className={`${selectCls} ${selectTextCls(formData.toCountry)}`}>
+                <div data-field="toCountry">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-sm font-bold text-gray-800">To Country {req}</label>
+                    {isValid('toCountry') && <CheckIcon />}
+                  </div>
+                  <select value={formData.toCountry} onChange={(e) => setFormData(prev => ({ ...prev, toCountry: e.target.value, toPort: '', toCity: '' }))} className={`${selectCls} ${selectTextCls(formData.toCountry)} ${fieldErrorCls('toCountry')}`}>
                     <option value="" className="text-black">Select To Country</option>
                     {countryList.map((c) => (
                       <option key={c.name} value={c.name} className="text-black">{c.name}</option>
                     ))}
                   </select>
+                  {hasError('toCountry') && (
+                    <p className="mt-1.5 text-xs text-red-600">{fieldErrors.toCountry}</p>
+                  )}
                 </div>
 
                 <div data-field="fromCity">
