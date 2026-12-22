@@ -23,7 +23,7 @@ verification_fee, verification_payment_entry.
 import math
 
 import frappe
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from cars_on_ship import deposits, japan_auction
 from cars_on_ship.customers import get_customer
@@ -168,6 +168,15 @@ def protect_verified(doc, method=None):
     if not doc.meta.has_field("verified_auction_sheet"):
         return
     if STAFF_ROLES & set(frappe.get_roles()):
+        # a decision is final: once an ad is Verified or Rejected its status and tick can no longer be changed
+        before = None if doc.is_new() else doc.get_doc_before_save()
+        if before and before.get("verification_status") in ("Verified", "Rejected"):
+            if (doc.get("verification_status") or "") != before.get("verification_status") or bool(cint(doc.get("verified_auction_sheet"))) != bool(cint(before.get("verified_auction_sheet"))):
+                frappe.throw(
+                    f"The verification of this ad was already decided ({before.get('verification_status')}) and cannot be changed.",
+                    title="Verification is final",
+                )
+            return
         # keep the tick and the status in step
         if doc.get("verification_status") == "Rejected":
             doc.verified_auction_sheet = 0
