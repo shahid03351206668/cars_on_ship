@@ -137,6 +137,7 @@ doc_events = {
         "before_insert": "cars_on_ship.ad_expiry.set_ad_defaults",
         "validate": ["cars_on_ship.ad_expiry.protect_ad_lifecycle_fields", "cars_on_ship.auction_verification.protect_verified", "cars_on_ship.currency_rates.set_price_pkr"],
         "after_insert": "cars_on_ship.cos_notify.notify_followers_of_new_ad",
+        "on_update": "cars_on_ship.auction_verification.invoice_verification",
     },
     "Activity Log": {
         "after_insert": "cars_on_ship.cos_notify.push_activity_log",

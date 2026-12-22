@@ -77,6 +77,24 @@ def setup():
             },
         )
         changed = True
+    from cars_on_ship.auction_verification import AD_FIELD
+
+    if not meta.has_field(AD_FIELD):
+        create_custom_field(
+            INVOICE,
+            {
+                "fieldname": AD_FIELD,
+                "label": "COS Verified Ad",
+                "fieldtype": "Link",
+                "options": "Ad",
+                "insert_after": FIELD,
+                "read_only": 1,
+                "no_copy": 1,
+                "search_index": 1,
+                "description": "Set by the system: the Ad whose auction sheet verification fee this invoice is for.",
+            },
+        )
+        changed = True
     if changed:
         frappe.clear_cache(doctype=INVOICE)
 

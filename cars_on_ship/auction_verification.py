@@ -9,6 +9,9 @@ An Ad shows "Verified" when `verified_auction_sheet` is ticked. It gets ticked i
     difference to one of our accounts and attaches the proof, which makes a Draft Payment Entry for the accounts team.
     The ad is then "Pending"; our team checks the auction report and ticks the box (Desk), which makes it "Verified".
     A fee on a Pending or Verified ad stays held; if the team sets the status to "Rejected" the fee is released.
+    When the team approves it (Verified), a Sales Invoice for the Item "Auction Sheet Verification" is made and
+    submitted for the fee (`invoice_verification`): the customer's wallet money goes into its Advances, so the fee
+    really leaves the wallet, and it stops being "held" (the invoice has taken it).
 
 Sellers can never tick the box themselves: the Ad validate hook (`protect_verified`) puts these fields back unless the
 change comes from our own code or from staff (System Manager / Accounts Manager / Accounts User).
@@ -27,6 +30,8 @@ from cars_on_ship.customers import get_customer
 
 DEFAULT_FEE = 1500  # in the company currency; site config `auction_sheet_verification_fee` changes it
 STAFF_ROLES = {"System Manager", "Accounts Manager", "Accounts User"}
+ITEM = "Auction Sheet Verification"  # the Item of the verification invoice (made by hand in ERPNext)
+AD_FIELD = "custom_cos_verification_ad"  # field on the Sales Invoice: the Ad it was made for (added by invoicing.setup)
 HOLDING = ("Pending", "Verified")  # statuses whose fee stays held in the wallet
 PROTECTED = ("verified_auction_sheet", "verification_status", "verification_source", "verification_fee", "verification_payment_entry")
 
@@ -44,9 +49,15 @@ def held_fees(user):
     """What the user's ads hold in their wallet for auction sheet verification (0 until the Ad fields exist)."""
     if not user or not _has_fields():
         return 0
+    # once the fee has been invoiced (a submitted Sales Invoice) the wallet balance already has it taken out
+    invoiced = (
+        "and not exists (select 1 from `tabSales Invoice` i where i.`%s` = a.name and i.docstatus = 1)" % AD_FIELD
+        if frappe.get_meta("Sales Invoice").has_field(AD_FIELD)
+        else ""
+    )
     row = frappe.db.sql(
-        """select coalesce(sum(verification_fee), 0) from `tabAd`
-        where user = %s and verification_status in ('Pending', 'Verified') and docstatus < 2""",
+        f"""select coalesce(sum(a.verification_fee), 0) from `tabAd` a
+        where a.user = %s and a.verification_status in ('Pending', 'Verified') and a.docstatus < 2 {invoiced}""",
         (user,),
     )
     return flt(row[0][0]) if row else 0
@@ -177,3 +188,96 @@ def protect_verified(doc, method=None):
         if str(doc.get("auction_report") or "") != str(before.get("auction_report") or ""):
             doc.verified_auction_sheet = 0
             doc.verification_status = "Pending"
+
+
+def invoice_verification(doc, method=None):
+    """Ad on_update: when a paid verification becomes Verified, make and submit the Sales Invoice for its fee (once per ad).
+
+    The invoice is in the currency of the customer's wallet ledger and is billed to their wallet account; their unused
+    deposits go into its Advances (oldest first), the same way the invoice of a won car is made. A problem is shown to
+    the person saving the ad and logged, and never stops the approval: the invoice can then be made by hand."""
+    if not _has_fields() or doc.get("verification_status") != "Verified" or doc.get("verification_source") != "Paid":
+        return
+    amount = flt(doc.get("verification_fee"))
+    if amount <= 0 or not frappe.get_meta("Sales Invoice").has_field(AD_FIELD):
+        return
+    if frappe.db.exists("Sales Invoice", {AD_FIELD: doc.name}):
+        return  # made already (even if it was cancelled later, it is not made again by itself)
+    frappe.db.savepoint("cos_verification_invoice")
+    try:
+        name = _make_invoice(doc, amount)
+        frappe.msgprint(f"Sales Invoice {name} was made for the auction sheet verification fee.", alert=True)
+    except Exception as e:
+        frappe.db.rollback(save_point="cos_verification_invoice")
+        frappe.log_error(frappe.get_traceback(), "Auction sheet verification invoice")
+        frappe.msgprint(
+            f"The ad is verified, but its verification invoice could not be made: {e}. Please make the Sales Invoice by hand.",
+            indicator="orange",
+        )
+
+
+def _make_invoice(doc, amount):
+    if not frappe.db.exists("Item", ITEM):
+        frappe.throw(f"The Item '{ITEM}' was not found.")
+    customer = get_customer(doc.user)
+    if not customer:
+        frappe.throw(f"{doc.user} has no Customer, so there is nobody to invoice.")
+
+    base = deposits.company_currency()
+    currency = deposits.ledger_currency(customer)  # the currency of the customer's wallet ledger
+    rate = deposits._rate_to_company(currency, base)
+    if not rate:
+        frappe.throw(f"There is no exchange rate from {currency} to {base}; add one in Currency Exchange.")
+    price = round(deposits.convert(amount, base, currency), deposits._places(currency))
+    if price <= 0:
+        frappe.throw("The verification fee could not be worked out in the wallet currency.")
+
+    def in_wallet_currency(inv):
+        inv.currency = currency
+        inv.conversion_rate = rate
+        inv.price_list_currency = currency
+        inv.plc_conversion_rate = rate
+        inv.debit_to = deposits.ledger_account(customer)
+
+    inv = frappe.new_doc("Sales Invoice")
+    inv.customer = customer
+    inv.company = deposits._company()
+    inv.posting_date = frappe.utils.nowdate()
+    inv.set_posting_time = 0
+    in_wallet_currency(inv)
+    inv.ignore_pricing_rule = 1
+    inv.allocate_advances_automatically = 0  # filled in below, not by ERPNext
+    inv.set(AD_FIELD, doc.name)
+    inv.append(
+        "items",
+        {"item_code": ITEM, "qty": 1, "rate": price, "price_list_rate": price, "description": f"Auction sheet verification of ad {doc.name}"},
+    )
+    inv.set_missing_values()
+    in_wallet_currency(inv)  # set_missing_values may put the defaults back
+    inv.calculate_taxes_and_totals()
+
+    # the fee comes out of the customer's unused deposits in that currency (oldest first)
+    advances = []
+    for pe in frappe.get_all(
+        "Payment Entry",
+        filters={"party_type": "Customer", "party": customer, "payment_type": "Receive", "docstatus": 1, "company": inv.company, "paid_from": inv.debit_to, "unallocated_amount": [">", 0]},
+        fields=["name", "unallocated_amount", "remarks", "source_exchange_rate"],
+        order_by="posting_date asc, creation asc",
+        limit_page_length=0,
+    ):
+        take = min(flt(pe.unallocated_amount), flt(inv.grand_total) - sum(a["allocated_amount"] for a in advances))
+        if take <= 0:
+            break
+        advances.append(
+            {
+                "reference_type": "Payment Entry", "reference_name": pe.name, "advance_amount": flt(pe.unallocated_amount),
+                "allocated_amount": take, "remarks": pe.remarks or "", "ref_exchange_rate": flt(pe.source_exchange_rate) or 1,
+            }
+        )
+    for a in advances:
+        inv.append("advances", a)
+    inv.calculate_taxes_and_totals()
+    inv.flags.ignore_permissions = True
+    inv.insert()
+    inv.submit()
+    return inv.name
