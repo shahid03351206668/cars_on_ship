@@ -24,12 +24,12 @@ import AuctionAccountSummary from "./AuctionAccountSummary"
 import AccountHeader from "@/components/profile/AccountHeader"
 
 // An importer (Auction User) keeps the same profile record as a seller: the Saler Profile (name, picture, port,
-// company, e-mail). The importer-only details (country, customer code, contacts, …) live in the Importer Profile.
+// company, e-mail). The importer-only details (country, customer code, contacts, …) live in the Auction User Profile.
 // Each card turns into a form in place when its edit icon is pressed.
 const BASE_URL = import.meta.env.VITE_API_BASE_URL as string
 const TOAST = { duration: 2500 }
 const PROFILE_KEY = ["saler-profile"]
-const IMPORTER_DOCTYPE = "Importer Profile"
+const IMPORTER_DOCTYPE = "Auction User Profile"
 
 interface Profile {
   name: string

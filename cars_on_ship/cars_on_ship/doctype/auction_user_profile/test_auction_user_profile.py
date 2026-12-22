@@ -5,5 +5,5 @@
 from frappe.tests.utils import FrappeTestCase
 
 
-class TestImporterProfile(FrappeTestCase):
+class TestAuctionUserProfile(FrappeTestCase):
 	pass

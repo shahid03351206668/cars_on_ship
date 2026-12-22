@@ -194,7 +194,7 @@ def get_dashboard(search=None, from_date=None, to_date=None):
         card("Lost Bids", "Total unsuccessful bids", _bids(f, "b.status in ('Lost', 'Unsold')"), RED),
         card("Cars On Sea", "Currently in transit", _ads(f, "locate('sea', lower(a.vehicle_status)) > 0")),
         card("Landed Cars", "Cars arrived at destination", _ads(f, "locate('land', lower(a.vehicle_status)) > 0")),
-        card("Total Registered Importers", "Total registered importers", _count_doctype("Importer Profile", f)),
+        card("Total Registered Importers", "Total registered importers", _count_doctype("Auction User Profile", f)),
         card("All Auction Users", "Total registered auction users", _users_with_role("Auction User", f)),
         card("All Auction Admins", "Total registered auction admins", _users_with_role("Auctioneer", f)),
         card("Number of Showrooms", "Total registered showrooms", _showrooms(f)),

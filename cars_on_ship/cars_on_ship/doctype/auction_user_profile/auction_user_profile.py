@@ -5,5 +5,5 @@
 from frappe.model.document import Document
 
 
-class ImporterProfile(Document):
+class AuctionUserProfile(Document):
 	pass
