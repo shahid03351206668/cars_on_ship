@@ -6,6 +6,8 @@ import { useMoney, useViewerCurrency } from "@/lib/useMoney"
 import { cleanAmount } from "@/lib/cleanAmount"
 import AuctionReportDialog from "@/components/AuctionReportDialog"
 import ETAIcon from "@/assets/icons/ETA.png"
+import verifiedCar from "@/assets/auction/verified-car.svg"
+import unverifiedCar from "@/assets/auction/unverified-car.svg"
 import { useState, useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { useParams, useNavigate } from "react-router-dom"
@@ -1259,13 +1261,6 @@ function AuctionDetailCard({ auctionReport, verified }: { auctionReport?: string
         <Gavel className="w-6 h-6" /> Auction Detail
       </h3>
 
-      {verified && (
-        <div className="mb-4 flex items-center justify-between">
-          <span className="text-sm font-semibold text-white">Auction Sheet</span>
-          <span className="rounded-[6px] bg-[#E6F4EA] px-3 py-1 text-sm font-medium text-[#1E7B34]">✓ Verified</span>
-        </div>
-      )}
-
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-white">Auction Report</span>
         <div className="flex items-center gap-3">
@@ -1286,6 +1281,10 @@ function AuctionDetailCard({ auctionReport, verified }: { auctionReport?: string
             <Download className="w-[24px] h-[24px]" />
           </button>
         </div>
+      </div>
+      <div className="mt-4 flex items-center justify-between">
+        <span className="text-sm font-semibold text-white">Auction Report Status</span>
+        <img src={verified ? verifiedCar : unverifiedCar} alt={verified ? "Verified car" : "Unverified car"} className="h-[40px] w-auto" />
       </div>
       {showReport && auctionReport && (
         <AuctionReportDialog report={auctionReport} onClose={() => setShowReport(false)} />
