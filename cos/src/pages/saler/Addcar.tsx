@@ -1332,6 +1332,17 @@ const handleImageUpload = (
 
         <form onSubmit={handleSubmit} className="space-y-6">
 
+          {/* ====== FIND YOUR CAR IN THE AUCTION (its own box, above Car Information) ====== */}
+          {mode === 'main' && !isEditing && (
+            <div className="bg-white shadow-sm rounded-xl">
+              <div className="px-6 py-6 sm:px-8">
+                <div className="max-w-md mx-auto">
+                  <AuctionCarLookup found={foundCar} onFound={(car) => void applyFoundCar(car)} />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* ====== CAR INFORMATION SECTION ====== */}
           <div className="bg-white shadow-sm rounded-xl">
             <div className="px-6 py-6 sm:px-8">
@@ -1343,10 +1354,6 @@ const handleImageUpload = (
 
             <div className="px-6 py-8 sm:px-8">
               <div className="max-w-md mx-auto space-y-6">
-                {mode === 'main' && !isEditing && (
-                  <AuctionCarLookup found={foundCar} onFound={(car) => void applyFoundCar(car)} />
-                )}
-
                 {mode === 'main' && (
                 <>
                 {/* Lot Number */}
