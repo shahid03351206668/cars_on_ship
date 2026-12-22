@@ -8,7 +8,6 @@ import AuctionReportDialog from "@/components/AuctionReportDialog"
 import FeaturesCard from "@/components/FeaturesCard"
 import ETAIcon from "@/assets/icons/ETA.png"
 import verifiedCar from "@/assets/auction/verified-car.svg"
-import unverifiedCar from "@/assets/auction/unverified-car.svg"
 import { useState, useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { useParams, useNavigate } from "react-router-dom"
@@ -1283,10 +1282,12 @@ function AuctionDetailCard({ auctionReport, verified }: { auctionReport?: string
           </button>
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm font-semibold text-white">Auction Report Status</span>
-        <img src={verified ? verifiedCar : unverifiedCar} alt={verified ? "Verified car" : "Unverified car"} className="h-[40px] w-auto" />
-      </div>
+      {verified && (
+        <div className="mt-4 flex items-center justify-between">
+          <span className="text-sm font-semibold text-white">Auction Report Status</span>
+          <img src={verifiedCar} alt="Verified car" className="h-[40px] w-auto" />
+        </div>
+      )}
       {showReport && auctionReport && (
         <AuctionReportDialog report={auctionReport} onClose={() => setShowReport(false)} />
       )}

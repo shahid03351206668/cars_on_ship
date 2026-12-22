@@ -3,7 +3,6 @@ import { exteriorFirstUrls } from "../../lib/orderPhotos"
 import AuctionReportDialog from '../../components/AuctionReportDialog'
 import ETAIcon from "../../assets/icons/ETA.png"
 import verifiedCar from "@/assets/auction/verified-car.svg"
-import unverifiedCar from "@/assets/auction/unverified-car.svg"
 import { useParams, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useState, useEffect, useRef } from 'react'
@@ -527,10 +526,12 @@ function AuctionDetailCard({ auctionReport, verified }: { auctionReport?: string
           </button>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm xl:text-sm font-semibold text-white">Auction Report Status</span>
-        <img src={verified ? verifiedCar : unverifiedCar} alt={verified ? "Verified car" : "Unverified car"} className="h-[40px] w-auto" />
-      </div>
+      {verified && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm xl:text-sm font-semibold text-white">Auction Report Status</span>
+          <img src={verifiedCar} alt="Verified car" className="h-[40px] w-auto" />
+        </div>
+      )}
       {showReport && auctionReport && (
         <AuctionReportDialog report={auctionReport} onClose={() => setShowReport(false)} />
       )}
