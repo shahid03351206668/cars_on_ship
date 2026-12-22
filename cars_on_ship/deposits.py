@@ -43,8 +43,9 @@ EURO_COUNTRIES = {
 
 
 def _profile_country(user):
-    """The country on the user's profile (Saler Profile for Seller / Auction User, Buyer Profile for a Buyer only)."""
-    for doctype in ("Saler Profile", "Buyer Profile"):
+    """The country on the user's profile (Auction User Profile for an Auction User, Saler Profile for a Seller, Buyer
+    Profile for a Buyer only)."""
+    for doctype in ("Auction User Profile", "Saler Profile", "Buyer Profile"):
         if frappe.get_meta(doctype).has_field("country"):
             country = frappe.db.get_value(doctype, {"user": user}, "country")
             if country:

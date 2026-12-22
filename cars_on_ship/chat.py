@@ -172,7 +172,7 @@ def contact_for_user(user: str):
     """(phone, whatsapp) for a user — profile fields first, then the User
     record. WhatsApp falls back to the phone number."""
     phone = whatsapp = None
-    for doctype in ("Buyer Profile", "Saler Profile"):
+    for doctype in ("Auction User Profile", "Buyer Profile", "Saler Profile"):  # an Auction User's own profile first
         meta = frappe.get_meta(doctype)
         fields = [f for f in ("phone", "whatsapp") if meta.has_field(f)]
         if not fields:
@@ -822,6 +822,8 @@ def _get_other_user_display_info(other_user: str, my_role: str) -> dict:
         ["full_name", "image"],
         as_dict=True,
     )
+    # an Auction User's details are in their own profile
+    profile = frappe.db.get_value("Auction User Profile", {"user": other_user}, ["full_name", "image"], as_dict=True) or profile
 
     if profile and profile.get("full_name"):
         return {

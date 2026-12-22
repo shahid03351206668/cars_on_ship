@@ -2,6 +2,7 @@ import frappe
 from frappe.utils.password import update_password, check_password
 import json
 from frappe.utils import cint
+from cars_on_ship import profiles
 from cars_on_ship.chat import get_or_create_room_for_ad, post_offer_card
 from cars_on_ship.cos_notify import _display_name, car_label, notify
 from cars_on_ship.currency_rates import SHOWN as SHOWN_CURRENCIES, rate_between
@@ -402,7 +403,8 @@ def get_my_profile(role=None):
     # asking (i.e. actually holds that role) — it no longer picks which
     # doctype gets queried. A Buyer-only account (no Sales User role)
     # still gets its own Buyer Profile as before.
-    doctype = "Saler Profile" if has_seller else "Buyer Profile"
+    # an Auction User has everything in their Auction User Profile
+    doctype = profiles.AUCTION if "Auction User" in user_roles else ("Saler Profile" if has_seller else "Buyer Profile")
 
     profile_fields = [
             "name", "user", "full_name", "company", "email", "phone", "whatsapp",
@@ -814,7 +816,8 @@ def get_offers_for_ad(ad_name=None):
                         ["full_name", "image"],
                         as_dict=True,
                     )
-                buyer = buyer or {}
+                # an Auction User's details are in their own profile
+                buyer = profiles.auction_profile(offer["user"], ["full_name", "image"]) or buyer or {}
             except Exception:
                 buyer = {}
 
@@ -1088,12 +1091,14 @@ def get_seller_profile(user=None,):
         return
 
     seller_fields = ["name", "user", "full_name", "company", "phone", "whatsapp", "website_url", "image", "creation"]
-    has_hide = frappe.get_meta("Saler Profile").has_field("hide_identity")
+    # an Auction User is listed from their own profile, everyone else from the Saler Profile
+    seller_doctype = profiles.AUCTION if frappe.db.exists(profiles.AUCTION, {"user": user}) else "Saler Profile"
+    has_hide = frappe.get_meta(seller_doctype).has_field("hide_identity")
     if has_hide:
         seller_fields.append("hide_identity")
 
     profile = frappe.db.get_value(
-        "Saler Profile",
+        seller_doctype,
         filters={"user": user},
         fieldname=seller_fields,
         as_dict=True
@@ -1126,16 +1131,17 @@ def get_all_sellers():
     matches get_seller_profile above — this is the same public-facing
     profile info already shown on ad detail pages, just listed in bulk.
     """
-    profiles = frappe.get_all(
-        "Saler Profile",
-        fields=["name", "user", "full_name", "email", "image", "creation", "verification"],
-        order_by="creation desc",
-    )
+    fields = ["name", "user", "full_name", "email", "image", "creation", "verification"]
+    # Auction Users are listed from their own profile; their old Saler Profile (if any) is not listed twice
+    auction_rows = frappe.get_all(profiles.AUCTION, fields=fields)
+    auction_users = {p.user for p in auction_rows}
+    sellers = [p for p in frappe.get_all("Saler Profile", fields=fields) if p.user not in auction_users]
+    all_profiles = sorted(sellers + list(auction_rows), key=lambda p: str(p.creation or ""), reverse=True)
 
-    if not profiles:
+    if not all_profiles:
         return []
 
-    user_names = [p.user for p in profiles if p.user]
+    user_names = [p.user for p in all_profiles if p.user]
 
     # Ad count per seller, in one query rather than one-per-profile.
     counts_raw = frappe.get_all(
@@ -1147,7 +1153,7 @@ def get_all_sellers():
     counts = {row.user: row.cnt for row in counts_raw}
 
     result = []
-    for p in profiles:
+    for p in all_profiles:
         result.append({
             "user": p.user,
             "full_name": p.full_name or p.user,
@@ -1181,7 +1187,7 @@ def get_seller_profile_detail(user=None):
         return
 
     profile = frappe.db.get_value(
-        "Saler Profile",
+        profiles.AUCTION if frappe.db.exists(profiles.AUCTION, {"user": user}) else "Saler Profile",
         filters={"user": user},
         fieldname=[
             "name", "user", "full_name", "email", "phone", "whatsapp", "image",
@@ -1305,7 +1311,8 @@ def get_seller_active_offers():
                 buyer = frappe.db.get_value(
                     "Saler Profile", {"user": offer["user"]}, ["full_name", "image"], as_dict=True
                 )
-            buyer = buyer or {}
+            # an Auction User's details are in their own profile
+            buyer = profiles.auction_profile(offer["user"], ["full_name", "image"]) or buyer or {}
         except Exception:
             buyer = {}
 
@@ -1783,7 +1790,7 @@ def get_buyer_distance(ad):
     if not has_seller and not has_buyer:
         return {"distance_km": None, "reason": "no_valid_role"}
 
-    profile_doctype = "Saler Profile" if has_seller else "Buyer Profile"
+    profile_doctype = profiles.AUCTION if "Auction User" in user_roles else ("Saler Profile" if has_seller else "Buyer Profile")
     user_city_name = frappe.db.get_value(profile_doctype, {"user": user}, "city")
 
     if not user_city_name:

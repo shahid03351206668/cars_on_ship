@@ -326,6 +326,9 @@ def _follow_state(user: str, seller: str) -> dict:
 # ── hooks ────────────────────────────────────────────────────────────────
 
 def _display_name(user: str) -> str:
+    name = frappe.db.get_value("Auction User Profile", {"user": user}, "full_name")  # an Auction User's own profile
+    if name:
+        return name
     if frappe.get_meta("Saler Profile").has_field("full_name"):
         name = frappe.db.get_value("Saler Profile", {"user": user}, "full_name")
         if name:

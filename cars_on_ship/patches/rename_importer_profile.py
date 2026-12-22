@@ -10,4 +10,8 @@ def execute():
     old, new = "Importer Profile", "Auction User Profile"
     if frappe.db.exists("DocType", old) and not frappe.db.exists("DocType", new):
         frappe.rename_doc("DocType", old, new, force=True)
-        frappe.db.commit()
+    # whatever was set in the Role Permission Manager / Customize Form for the old name follows it (a no-op when the
+    # rename above already moved it)
+    for table, column in (("tabCustom DocPerm", "parent"), ("tabCustom Field", "dt"), ("tabProperty Setter", "doc_type")):
+        frappe.db.sql(f"update `{table}` set `{column}` = %s where `{column}` = %s", (new, old))
+    frappe.db.commit()

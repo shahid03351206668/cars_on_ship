@@ -26,6 +26,7 @@ AUCTION_ROLE = "Auction User"
 AUCTIONEER_ROLE = "Auctioneer"
 BUYER_PROFILE_DOCTYPE = "Buyer Profile"
 SALER_PROFILE_DOCTYPE = "Saler Profile"
+AUCTION_PROFILE_DOCTYPE = "Auction User Profile"
 
 
 # ─────────────────────────────────────────────────────────────
@@ -194,7 +195,10 @@ def create_user(
         # switch_to_buyer's docstring both already assume this). Creating
         # a second Buyer Profile doc here was dead data: get_my_profile
         # never reads it back for anyone with the Sales User role.
-        if role in (SELLER_ROLE, AUCTION_ROLE):
+        if role == AUCTION_ROLE:
+            # an Auction User keeps ALL their details in their own profile (no Saler / Buyer Profile)
+            _create_profile_if_missing(AUCTION_PROFILE_DOCTYPE, user_doc, phone, company_name, country)
+        elif role == SELLER_ROLE:
             _create_profile_if_missing(SALER_PROFILE_DOCTYPE, user_doc, phone, company_name, country)
         elif role == BUYER_ROLE:
             _create_profile_if_missing(BUYER_PROFILE_DOCTYPE, user_doc, phone, company_name, country)
@@ -765,10 +769,10 @@ def check_email_available(email):
             make_response(success=False, message="This email is already in use on another account.")
             return
 
-        # 3. Saler Profile — same check.
+        # 3. Saler Profile / Auction User Profile — same check.
         existing_saler = frappe.db.get_value(
             SALER_PROFILE_DOCTYPE, {"email": email, "user": ["!=", user]}, "name"
-        )
+        ) or frappe.db.get_value(AUCTION_PROFILE_DOCTYPE, {"email": email, "user": ["!=", user]}, "name")
         if existing_saler:
             make_response(success=False, message="This email is already in use on another account.")
             return
@@ -828,7 +832,7 @@ def update_phone_number(phone, profile_doctype=None, profile_name=None):
 
         existing_saler = frappe.db.get_value(
             SALER_PROFILE_DOCTYPE, {"phone": cleaned, "user": ["!=", user]}, "name"
-        )
+        ) or frappe.db.get_value(AUCTION_PROFILE_DOCTYPE, {"phone": cleaned, "user": ["!=", user]}, "name")
         if existing_saler:
             make_response(
                 success=False,
@@ -836,7 +840,7 @@ def update_phone_number(phone, profile_doctype=None, profile_name=None):
             )
             return
 
-        if profile_doctype not in (BUYER_PROFILE_DOCTYPE, SALER_PROFILE_DOCTYPE):
+        if profile_doctype not in (BUYER_PROFILE_DOCTYPE, SALER_PROFILE_DOCTYPE, AUCTION_PROFILE_DOCTYPE):
             make_response(success=False, message="Invalid profile type.")
             return
 
