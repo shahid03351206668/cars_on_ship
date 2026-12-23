@@ -227,6 +227,7 @@ def create_user(
         # Deferring the commit to here means nothing is persisted unless
         # the whole registration genuinely succeeds end-to-end.
         frappe.db.commit()
+        _send_welcome_email(user_doc.email, user, password)
         make_response(success=True, message="User created", data=user_details)
     except Exception as e:
         # Undo any partial insert from this request (e.g. the User row
@@ -479,6 +480,28 @@ def _ensure_role(role_name):
         frappe.get_doc({"doctype": "Role", "role_name": role_name, "desk_access": 0}).insert(
             ignore_permissions=True
         )
+
+
+def _send_welcome_email(email, name, password):
+    """The sign-up e-mail with the login e-mail and password, sent through the default outgoing Email Account set in
+    ERPNext. It is queued (the scheduler sends it), and a problem here is only logged: it never stops a sign-up."""
+    try:
+        site = frappe.utils.get_url()
+        frappe.sendmail(
+            recipients=[email],
+            subject="Welcome to Cars on Ship",
+            message=(
+                f"<p>Hello {frappe.utils.escape_html(name)},</p>"
+                "<p>Your Cars on Ship account has been created. Your login details are:</p>"
+                f"<p><b>Email:</b> {frappe.utils.escape_html(email)}<br>"
+                f"<b>Password:</b> {frappe.utils.escape_html(password)}</p>"
+                f'<p>You can log in at <a href="{site}">{site}</a>.</p>'
+                "<p>Please keep this e-mail safe, or delete it after you have noted your password.</p>"
+            ),
+            now=False,
+        )
+    except Exception:
+        create_log("welcome_email", frappe.get_traceback())
 
 
 def _normalize_email(email):
