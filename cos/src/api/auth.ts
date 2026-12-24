@@ -295,7 +295,22 @@ export const loginUser = async (
 // ─── Forgot password ──────────────────────────────────────────
 // Frappe's own function: it e-mails the person a link to Frappe's standard "Update Password" page.
 export const requestPasswordReset = async (email: string): Promise<void> => {
-  await postForm("/api/method/frappe.core.doctype.user.user.reset_password", { user: email.trim() });
+  // Frappe answers a good request with a plain notice ("Password reset instructions have been sent to your email"),
+  // which postForm would read as an error, so this checks the reply itself.
+  const res = await fetch(`${BASE_URL}/api/method/frappe.core.doctype.user.user.reset_password`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": getCsrfToken() },
+    body: JSON.stringify({ user: email.trim() }),
+  });
+  if (res.ok) return;
+  let message = "";
+  try {
+    message = parseError(await res.json()) || "";
+  } catch {
+    /* not JSON */
+  }
+  throw new Error(message || "We could not send the reset link. Please try again.");
 };
 
 // ─── Role status (does this user already have a Buyer Profile?) ───

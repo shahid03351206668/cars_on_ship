@@ -9,7 +9,7 @@ import { useLogin } from "../../hooks/useAuth";
 const fieldInputClass =
   "h-12 rounded-xl border-0 bg-white px-4 text-sm shadow-none placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-[#FC7844]/40";
 
-export default function LoginFields({ redirectTo, onSuccess }: { redirectTo?: string; onSuccess?: () => void }) {
+export default function LoginFields({ redirectTo, onSuccess, onForgotChange }: { redirectTo?: string; onSuccess?: () => void; onForgotChange?: (forgot: boolean) => void }) {
   const [form, setForm] = useState({ email: "", password: "" });
   const { mutate: login, isPending, error } = useLogin(redirectTo, onSuccess);
 
@@ -22,7 +22,11 @@ export default function LoginFields({ redirectTo, onSuccess }: { redirectTo?: st
   };
 
   // Forgot password: asks for the e-mail and sends Frappe's standard reset link
-  const [forgot, setForgot] = useState(false);
+  const [forgot, setForgotState] = useState(false);
+  const setForgot = (v: boolean) => {
+    setForgotState(v);
+    onForgotChange?.(v);
+  };
   const reset = useMutation({
     mutationFn: () => requestPasswordReset(form.email),
     onSuccess: () => toast.success("Password reset instructions have been sent to your email.", { duration: 2500 }),
@@ -56,7 +60,7 @@ export default function LoginFields({ redirectTo, onSuccess }: { redirectTo?: st
         )}
         {reset.isSuccess && (
           <p className="px-3 py-2 text-sm text-center text-green-700 rounded-md bg-green-50">
-            Check your email for the reset link.
+            Password reset instructions have been sent to your email.
           </p>
         )}
         <button
