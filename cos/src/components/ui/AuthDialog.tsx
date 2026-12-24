@@ -1,9 +1,11 @@
 import { useState } from "react";
 import AuthForm from "@/form/auth/AuthForm";
 import type { AuthType } from "@/form/auth/AuthForm";
+import { ForgotPasswordForm, ForgotPasswordSent } from "@/form/auth/ForgotPassword";
 
 import loginImg from "@/assets/auth/login.jpg";
 import registerImg from "@/assets/auth/register.jpg";
+import forgotImg from "@/assets/auth/forgot-password.jpg";
 
 interface AuthDialogProps {
   onClose?: () => void;
@@ -16,19 +18,26 @@ interface AuthDialogProps {
 export default function AuthDialog({ onClose, loginImage, redirectTo }: AuthDialogProps) {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<AuthType>("login");
+  // login form, the forgot-password form, or the "Check your Email" notice
+  const [view, setView] = useState<"form" | "forgot" | "sent">("form");
 
   const openAs = (t: AuthType) => {
     setType(t);
+    setView("form");
     setOpen(true);
   };
 
   const handleClose = () => {
     setOpen(false);
+    setView("form");
     onClose?.();
   };
 
-  const currentImg = type === "login" ? loginImage ?? loginImg : registerImg;
-  const isRegister = type === "register";
+  const forgot = type === "login" && view === "forgot";
+  const sent = type === "login" && view === "sent";
+  const currentImg = forgot ? forgotImg : type === "login" ? loginImage ?? loginImg : registerImg;
+  // the register and forgot-password popups share the white, picture-in-a-frame look
+  const isRegister = type === "register" || forgot;
 
   return (
     <>
@@ -75,13 +84,13 @@ export default function AuthDialog({ onClose, loginImage, redirectTo }: AuthDial
             no way to reach the submit button.
           */}
           <div
-            className={`relative w-full max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden ${isRegister ? "max-w-[1060px]" : "max-w-[900px]"}`}
+            className={`relative w-full max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden ${sent ? "max-w-[493px]" : isRegister ? "max-w-[1060px]" : "max-w-[900px]"}`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button — outside the scrollable content, always visible */}
             <button
               onClick={handleClose}
-              className={`absolute z-10 transition-colors ${isRegister ? "top-6 right-7 text-xl font-bold text-[#161a3a] hover:opacity-70" : "text-lg text-gray-400 top-4 right-4 hover:text-gray-700"}`}
+              className={`absolute z-10 transition-colors ${isRegister || sent ? "top-6 right-7 text-xl font-bold text-[#161a3a] hover:opacity-70" : "text-lg text-gray-400 top-4 right-4 hover:text-gray-700"}`}
               aria-label="Close dialog"
             >
               ✕
@@ -89,6 +98,9 @@ export default function AuthDialog({ onClose, loginImage, redirectTo }: AuthDial
 
             {/* Scrollable content area — if content ever exceeds 90vh,
                 this scrolls instead of clipping or overflowing the screen. */}
+            {sent ? (
+              <ForgotPasswordSent onLogin={() => setView("form")} />
+            ) : (
             <div className={`grid max-h-[90vh] overflow-y-auto ${isRegister ? "md:grid-cols-[45fr_55fr]" : "md:grid-cols-2"}`}>
               {/* LEFT IMAGE
                   `key={type}` forces React to remount the img element whenever
@@ -98,9 +110,18 @@ export default function AuthDialog({ onClose, loginImage, redirectTo }: AuthDial
                 <img
                   key={type}
                   src={currentImg}
-                  alt={type === "login" ? "Login" : "Register"}
+                  alt={forgot ? "Forgot password" : type === "login" ? "Login" : "Register"}
                   className={`object-cover w-full h-full ${isRegister ? "rounded-[18px]" : ""}`}
                 />
+                {forgot && (
+                  <button
+                    type="button"
+                    onClick={() => { setType("register"); setView("form"); }}
+                    className="absolute left-7 top-7 rounded-[8px] bg-white px-7 py-2.5 text-base text-[#212123] transition-colors hover:bg-gray-100"
+                  >
+                    Register
+                  </button>
+                )}
                 {!isRegister && <div className="absolute inset-0 bg-black/30" />}
                 {!isRegister && <div className="absolute text-white bottom-6 left-6 right-6">
                   <h3 className="text-xl font-semibold">
@@ -118,9 +139,14 @@ export default function AuthDialog({ onClose, loginImage, redirectTo }: AuthDial
                   smallest screens (was a fixed p-8 everywhere) so there's
                   more usable width for the inputs on narrow phones. */}
               <div className={`flex flex-col items-center justify-center p-6 sm:p-8 ${isRegister ? "bg-white md:px-12 md:py-10" : "bg-[#E8E8E8]"}`}>
-                <AuthForm type={type} redirectTo={redirectTo} onSuccess={handleClose} />
+                {forgot ? (
+                  <ForgotPasswordForm onSent={() => setView("sent")} />
+                ) : (
+                  <AuthForm type={type} redirectTo={redirectTo} onSuccess={handleClose} onForgot={() => setView("forgot")} />
+                )}
 
                 {/* Switch type link — lets user toggle without closing */}
+                {!forgot && (
                 <p className="mt-6 text-sm text-center text-gray-500">
                   {type === "login" ? (
                     <>
@@ -144,8 +170,10 @@ export default function AuthDialog({ onClose, loginImage, redirectTo }: AuthDial
                     </>
                   )}
                 </p>
+                )}
               </div>
             </div>
+            )}
           </div>
         </div>
       )}
