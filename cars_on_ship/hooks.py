@@ -191,6 +191,7 @@ scheduler_events = {
         "cars_on_ship.currency_rates.refresh_ad_prices",
         "cars_on_ship.currency_rates.update_currency_exchange",
         "cars_on_ship.cos_notify.cleanup_old_notifications",
+        "cars_on_ship.auction_access.disable_expired",
     ],
 }
 

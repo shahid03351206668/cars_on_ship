@@ -4,6 +4,7 @@ import frappe
 from frappe.utils import cint, get_datetime, now_datetime
 from frappe.utils.password import update_password
 
+from cars_on_ship import auction_access
 from cars_on_ship.customers import CUSTOMER_ROLE, ensure_customer
 
 # Our own sign-up rules. They replace Frappe's built-in checks (the password-strength test, the username format and
@@ -38,6 +39,10 @@ def login(usr, pwd):
     try:
         login_manager = frappe.auth.LoginManager()
         login_manager.authenticate(user=_normalize_email(usr), pwd=pwd)
+        # an Auction User whose account was switched off (see auction_access.py): no session; the page offers "Renew"
+        if auction_access.is_disabled(login_manager.user):
+            make_response(success=False, message=auction_access.DISABLED_MESSAGE, data={"account_disabled": 1})
+            return
         login_manager.post_login()
 
         user_details = get_user_details()

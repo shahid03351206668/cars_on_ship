@@ -264,6 +264,9 @@ export const registerUser = async (
 
 
 // ─── Login ────────────────────────────────────────────────────
+// Thrown when the e-mail and password are right but the Auction User account has been switched off (it can be renewed).
+export class AccountDisabledError extends Error {}
+
 export const loginUser = async (
   payload: LoginPayload
 ): Promise<AuthUser> => {
@@ -280,6 +283,7 @@ export const loginUser = async (
   const data = await res.json()
 
   if (data?.message?.success === false) {
+    if (data.message.data?.account_disabled) throw new AccountDisabledError(data.message.message)
     throw new Error(data.message.message || "Invalid login credentials")
   }
 
@@ -291,6 +295,18 @@ export const loginUser = async (
   return user as AuthUser
 }
 
+
+// Switches a disabled Auction User account back on (free for now); needs the e-mail and password again.
+export const renewAccount = async (payload: LoginPayload): Promise<void> => {
+  const res = await fetch(`${BASE_URL}/api/method/cars_on_ship.auction_access.renew`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": "fetch" },
+    body: JSON.stringify({ usr: payload.email.trim(), pwd: payload.password }),
+  })
+  const data = await res.json()
+  if (!data?.message?.success) throw new Error(data?.message?.message || "We couldn't renew your account. Please try again.")
+}
 
 // ─── Forgot password ──────────────────────────────────────────
 // Frappe's own function: it e-mails the person a link to Frappe's standard "Update Password" page.

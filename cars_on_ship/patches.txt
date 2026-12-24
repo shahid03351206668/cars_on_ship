@@ -7,3 +7,4 @@ cars_on_ship.patches.number_terms_sort_order
 cars_on_ship.patches.fill_model_features
 cars_on_ship.patches.add_activity_log_dismissed
 cars_on_ship.patches.move_auction_users_to_auction_user_profile
+cars_on_ship.patches.start_auction_user_validity
